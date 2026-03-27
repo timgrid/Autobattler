@@ -1,0 +1,50 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="City Guard Manager"
+run/main_scene="res://scenes/main/game_world.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+EventBus="*res://scripts/autoloads/event_bus.gd"
+TimeManager="*res://scripts/autoloads/time_manager.gd"
+GameManager="*res://scripts/autoloads/game_manager.gd"
+GuardManager="*res://scripts/managers/guard_manager.gd"
+SquadManager="*res://scripts/managers/squad_manager.gd"
+EconomyManager="*res://scripts/managers/economy_manager.gd"
+DistrictManager="*res://scripts/managers/district_manager.gd"
+RouteManager="*res://scripts/managers/route_manager.gd"
+CrimeManager="*res://scripts/managers/crime_manager.gd"
+ReputationManager="*res://scripts/managers/reputation_manager.gd"
+FatigueSystem="*res://scripts/systems/fatigue_system.gd"
+MoraleSystem="*res://scripts/systems/morale_system.gd"
+InjurySystem="*res://scripts/systems/injury_system.gd"
+TrainingSystem="*res://scripts/systems/training_system.gd"
+InvestigationManager="*res://scripts/managers/investigation_manager.gd"
+GangManager="*res://scripts/managers/gang_manager.gd"
+EventManager="*res://scripts/managers/event_manager.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/godot_mcp/plugin.cfg")
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+rendering_device/driver.windows="d3d12"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://bgbxulrb0ufca"]
+
+[ext_resource type="Script" uid="uid://vv7ufljpwsh3" path="res://scripts/ui/city_map.gd" id="1_vp0bm"]
+
+[node name="CityMap" type="Node2D" unique_id=253884022]
+script = ExtResource("1_vp0bm")
+
+[node name="Districts" type="Node2D" parent="." unique_id=1248382781]
+
+[node name="Buildings" type="Node2D" parent="." unique_id=1661944178]
+
+[node name="PatrolRoutes" type="Node2D" parent="." unique_id=2000503005]
+
+[node name="CrimeMarkers" type="Node2D" parent="." unique_id=576769233]

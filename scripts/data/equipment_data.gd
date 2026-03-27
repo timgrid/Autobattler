@@ -1,0 +1,45 @@
+class_name EquipmentData
+extends Resource
+## A piece of equipment that can be assigned to a guard.
+
+enum Slot { MAIN_WEAPON, ARMOR, ACCESSORY }
+enum Quality { COMMON, GOOD, EXCELLENT, MASTERWORK }
+
+@export var item_name: String = ""
+@export var slot: Slot = Slot.MAIN_WEAPON
+@export var quality: Quality = Quality.COMMON
+@export var cost: int = 10
+
+# Stat bonuses
+@export var attack_bonus: int = 0
+@export var defense_bonus: int = 0
+@export var perception_bonus: int = 0
+@export var speed_modifier: float = 1.0
+@export var is_lethal: bool = true
+
+# Durability
+@export var max_durability: int = 100
+@export var durability: int = 100
+
+# Special
+@export var special_ability: String = ""  # "night_vision", "arrest_bonus", "call_backup"
+
+func get_effectiveness() -> float:
+	if max_durability == 0: return 1.0 # Indestructible?
+	var pct = float(durability) / float(max_durability)
+	if pct <= 0.0: return 0.0 # Broken
+	if pct <= 0.25: return 0.5 # Severely damaged
+	if pct <= 0.5: return 0.8 # Damaged
+	return 1.0
+
+func get_effective_attack() -> int:
+	return int(attack_bonus * get_effectiveness())
+
+func get_effective_defense() -> int:
+	return int(defense_bonus * get_effectiveness())
+
+func damage_equipment(amount: int) -> void:
+	durability = max(0, durability - amount)
+
+func repair_equipment() -> void:
+	durability = max_durability

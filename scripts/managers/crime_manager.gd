@@ -1,0 +1,74 @@
+extends Node
+## Tracks active crimes, generates new ones, ages cold cases.
+
+var _crimes: Dictionary = {}  # id -> CrimeEvent
+var _next_id: int = 1
+
+func _ready() -> void:
+	EventBus.day_started.connect(_on_day_started)
+
+func get_crime(id: int) -> CrimeEvent:
+	return _crimes.get(id)
+
+func get_active_crimes() -> Array[CrimeEvent]:
+	var result: Array[CrimeEvent] = []
+	for c: CrimeEvent in _crimes.values():
+		if c.status == CrimeEvent.CrimeStatus.ACTIVE or c.status == CrimeEvent.CrimeStatus.DETECTED:
+			result.append(c)
+	return result
+
+func get_all_crimes() -> Array[CrimeEvent]:
+	var result: Array[CrimeEvent] = []
+	for c in _crimes.values():
+		result.append(c)
+	return result
+
+func register_crime(crime: CrimeEvent) -> void:
+	crime.id = _next_id
+	_next_id += 1
+	_crimes[crime.id] = crime
+	EventBus.crime_occurred.emit(crime)
+
+func resolve_crime(crime_id: int, result: CombatResult) -> void:
+	var crime: CrimeEvent = _crimes.get(crime_id)
+	if crime == null:
+		return
+	crime.status = CrimeEvent.CrimeStatus.RESOLVED
+	EventBus.crime_resolved.emit(crime, result)
+
+func detect_crime(crime_id: int, squad_id: int) -> void:
+	var crime: CrimeEvent = _crimes.get(crime_id)
+	if crime == null:
+		return
+	crime.status = CrimeEvent.CrimeStatus.DETECTED
+	EventBus.crime_detected.emit(crime, squad_id)
+
+func get_crimes_in_radius(position: Vector2, radius: float) -> Array[CrimeEvent]:
+	var result: Array[CrimeEvent] = []
+	for crime: CrimeEvent in _crimes.values():
+		if crime.status == CrimeEvent.CrimeStatus.ACTIVE:
+			if crime.location.distance_to(position) <= radius:
+				result.append(crime)
+	return result
+
+func _on_day_started(_day: int) -> void:
+	_age_crimes()
+
+func _age_crimes() -> void:
+	for crime: CrimeEvent in _crimes.values():
+		if crime.status == CrimeEvent.CrimeStatus.ACTIVE or crime.status == CrimeEvent.CrimeStatus.DETECTED:
+			crime.days_active += 1
+			if crime.is_expired():
+				crime.status = CrimeEvent.CrimeStatus.COLD_CASE
+				EventBus.crime_went_cold.emit(crime)
+
+func get_day_stats() -> Dictionary:
+	var stats := {"occurred": 0, "resolved": 0, "cold": 0, "active": 0}
+	for crime: CrimeEvent in _crimes.values():
+		if crime.day_occurred == TimeManager.current_day:
+			stats["occurred"] += 1
+		match crime.status:
+			CrimeEvent.CrimeStatus.RESOLVED: stats["resolved"] += 1
+			CrimeEvent.CrimeStatus.COLD_CASE: stats["cold"] += 1
+			CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED: stats["active"] += 1
+	return stats

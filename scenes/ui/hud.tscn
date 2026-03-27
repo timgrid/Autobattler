@@ -1,0 +1,80 @@
+[gd_scene format=3 uid="uid://b182cayu6nema"]
+
+[ext_resource type="Script" uid="uid://cjbxxvvk3dear" path="res://scripts/ui/hud.gd" id="1_0mwgc"]
+
+[node name="HUD" type="CanvasLayer" unique_id=273202665]
+script = ExtResource("1_0mwgc")
+
+[node name="TopBar" type="HBoxContainer" parent="." unique_id=1773420528]
+offset_right = 1152.0
+offset_bottom = 40.0
+
+[node name="DayLabel" type="Label" parent="TopBar" unique_id=1955329415]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+text = "День 1"
+
+[node name="TimeLabel" type="Label" parent="TopBar" unique_id=332975007]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+text = "🕐 06:00"
+
+[node name="PhaseLabel" type="Label" parent="TopBar" unique_id=1452777215]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "🌅 Утро"
+
+[node name="GoldLabel" type="Label" parent="TopBar" unique_id=1675561775]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+text = "💰 200"
+
+[node name="ReputationLabel" type="Label" parent="TopBar" unique_id=1381546051]
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+text = "⭐ 50%"
+
+[node name="GuardCountLabel" type="Label" parent="TopBar" unique_id=1642133804]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+text = "👤 0"
+
+[node name="Spacer" type="Control" parent="TopBar" unique_id=885429899]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PauseBtn" type="Button" parent="TopBar" unique_id=1557370127]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+text = "⏸"
+
+[node name="PlayBtn" type="Button" parent="TopBar" unique_id=1614813439]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+text = "▶"
+
+[node name="FastBtn" type="Button" parent="TopBar" unique_id=153866732]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+text = "⏩"
+
+[node name="NextDayBtn" type="Button" parent="TopBar" unique_id=1228081054]
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+text = "⏭ День"
+
+[node name="EventLog" type="PanelContainer" parent="." unique_id=718601011]
+anchors_preset = -1
+anchor_top = 1.0
+anchor_right = 0.4
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -200.0
+offset_bottom = -8.0
+
+[node name="LogText" type="RichTextLabel" parent="EventLog" unique_id=2013242283]
+layout_mode = 2
+bbcode_enabled = true
+text = "Журнал событий
+"
+scroll_following = true
