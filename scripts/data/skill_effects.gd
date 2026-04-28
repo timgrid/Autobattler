@@ -30,6 +30,6 @@ static func get_interrogation_bonus(guard: GuardData) -> float:
 	return guard.skills.get("interrogation", 0) * 5.0 + guard.strength * 1.5 + guard.perception * 1.0
 
 static func _get_weapon_skill_name(guard: GuardData) -> String:
-	# Simplified: MVP only supports swords/clubs
-	# If bows exist, this would check weapon data.
+	if guard.weapon and guard.weapon.special_ability in ["bow", "crossbow"]:
+		return "archery"
 	return "swordsmanship"

@@ -10,6 +10,9 @@ func _ready() -> void:
 
 func change_reputation(amount: float) -> void:
 	var old: float = overall_reputation
+	# Inspection triples negative reputation changes
+	if amount < 0 and EventManager.has_active_event("inspection"):
+		amount *= 3.0
 	overall_reputation = clampf(overall_reputation + amount, 0.0, 100.0)
 	if absf(amount) > 0.01:
 		EventBus.reputation_changed.emit(overall_reputation, amount)
@@ -36,7 +39,8 @@ func get_budget_modifier() -> float:
 
 func _on_crime_resolved(crime: CrimeEvent, result: CombatResult) -> void:
 	if result.is_success():
-		change_reputation(crime.reward_reputation)
+		var rep_gain: float = crime.reward_reputation * BuildingManager.get_court_reputation_mult()
+		change_reputation(rep_gain)
 	else:
 		change_reputation(-crime.reward_reputation * 0.5)
 

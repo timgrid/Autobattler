@@ -133,12 +133,44 @@ static func spyglass() -> EquipmentData:
 	item.perception_bonus = 5
 	return item
 
+static func guard_sword() -> EquipmentData:
+	var item := EquipmentData.new()
+	item.item_name = "Гвардейский меч"
+	item.slot = EquipmentData.Slot.MAIN_WEAPON
+	item.quality = EquipmentData.Quality.EXCELLENT
+	item.cost = 100
+	item.attack_bonus = 12
+	item.is_lethal = true
+	item.special_ability = "morale_boost"
+	return item
+
+static func heavy_armor() -> EquipmentData:
+	var item := EquipmentData.new()
+	item.item_name = "Тяжёлый доспех"
+	item.slot = EquipmentData.Slot.ARMOR
+	item.quality = EquipmentData.Quality.EXCELLENT
+	item.cost = 120
+	item.defense_bonus = 12
+	item.speed_modifier = 0.75
+	return item
+
+static func holy_symbol() -> EquipmentData:
+	var item := EquipmentData.new()
+	item.item_name = "Священный символ"
+	item.slot = EquipmentData.Slot.ACCESSORY
+	item.quality = EquipmentData.Quality.GOOD
+	item.cost = 40
+	item.perception_bonus = 2
+	item.special_ability = "holy_protection"
+	return item
+
 # --- Shop ---
 static func get_shop_weapons() -> Array[EquipmentData]:
-	return [club(), short_sword(), long_sword(), spear(), crossbow()]
+	return [club(), short_sword(), long_sword(), spear(), crossbow(), guard_sword()]
 
 static func get_shop_armor() -> Array[EquipmentData]:
-	return [padded_armor(), leather_armor(), chainmail()]
+	return [padded_armor(), leather_armor(), chainmail(), heavy_armor()]
 
 static func get_shop_accessories() -> Array[EquipmentData]:
-	return [lantern(), whistle(), handcuffs(), healing_potion(), spyglass()]
+	return [lantern(), whistle(), handcuffs(), healing_potion(), spyglass(), holy_symbol()]
+

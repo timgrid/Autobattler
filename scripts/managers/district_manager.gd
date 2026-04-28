@@ -2,6 +2,7 @@ extends Node
 ## Manages city districts and their state.
 
 var _districts: Dictionary = {}  # id -> DistrictData
+var _next_id: int = 0
 
 func _ready() -> void:
 	EventBus.day_started.connect(_on_day_started)
@@ -27,7 +28,7 @@ func add_district(district: DistrictData) -> void:
 	print("[DistrictManager] Added district: %s" % district.district_name)
 
 func setup_default_districts() -> void:
-	## Create the 3 MVP districts.
+	## Create the 4 MVP districts.
 	var residential := DistrictData.new()
 	residential.district_name = "Жилой квартал"
 	residential.district_type = DistrictData.DistrictType.RESIDENTIAL
@@ -61,6 +62,51 @@ func setup_default_districts() -> void:
 	slums.map_size = Vector2(350, 200)
 	add_district(slums)
 
+	var port := DistrictData.new()
+	port.district_name = "Порт"
+	port.district_type = DistrictData.DistrictType.PORT
+	port.base_crime_rate = 0.45
+	port.current_crime_rate = 0.45
+	port.population = 300
+	port.wealth_level = 2
+	port.map_position = Vector2(500, 350)
+	port.map_size = Vector2(250, 250)
+	add_district(port)
+
+	var temple := DistrictData.new()
+	temple.district_name = "Храмовый квартал"
+	temple.district_type = DistrictData.DistrictType.TEMPLE
+	temple.base_crime_rate = 0.15
+	temple.current_crime_rate = 0.15
+	temple.population = 200
+	temple.wealth_level = 4
+	temple.map_position = Vector2(50, 350)
+	temple.map_size = Vector2(200, 200)
+	add_district(temple)
+
+	var palace := DistrictData.new()
+	palace.district_name = "Дворцовый квартал"
+	palace.district_type = DistrictData.DistrictType.PALACE
+	palace.base_crime_rate = 0.10
+	palace.current_crime_rate = 0.10
+	palace.population = 150
+	palace.wealth_level = 5
+	palace.map_position = Vector2(300, 0)
+	palace.map_size = Vector2(200, 150)
+	add_district(palace)
+
+	# Generate waypoints for all districts
+	for d in _districts.values():
+		_generate_waypoints(d)
+
+func _generate_waypoints(district: DistrictData) -> void:
+	district.waypoints.clear()
+	for i in range(4):
+		district.waypoints.append(Vector2(
+			district.map_position.x + randf() * district.map_size.x,
+			district.map_position.y + randf() * district.map_size.y
+		))
+
 func _on_day_started(_day: int) -> void:
 	_update_all_districts()
 
@@ -90,3 +136,18 @@ func boost_patrol_coverage(district_id: int, amount: float) -> void:
 	var district: DistrictData = _districts.get(district_id)
 	if district:
 		district.patrol_coverage = minf(district.patrol_coverage + amount, 1.0)
+
+func serialize_all() -> Array:
+	var result: Array = []
+	for d: DistrictData in _districts.values():
+		result.append(d.to_dict())
+	return result
+
+func deserialize_all(data: Array) -> void:
+	_districts.clear()
+	_next_id = 0
+	for d in data:
+		var dd := DistrictData.from_dict(d)
+		_districts[dd.id] = dd
+		if dd.id >= _next_id:
+			_next_id = dd.id + 1

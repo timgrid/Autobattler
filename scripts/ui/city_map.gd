@@ -34,6 +34,10 @@ func _build_map() -> void:
 	# Ensure districts are set up
 	if DistrictManager.get_all_districts().is_empty():
 		DistrictManager.setup_default_districts()
+	if FactionManager.get_all_factions().is_empty():
+		FactionManager.setup_default_factions()
+	if BuildingManager.get_all_buildings().is_empty():
+		BuildingManager.setup_default_buildings()
 
 	# Create visual for each district
 	for district: DistrictData in DistrictManager.get_all_districts():
@@ -61,6 +65,14 @@ func _create_district_visual(district: DistrictData) -> void:
 			tex_path = "res://assets/sprites/map/district_commercial.png"
 		DistrictData.DistrictType.SLUMS:
 			tex_path = "res://assets/sprites/map/district_slums.png"
+		DistrictData.DistrictType.PORT:
+			tex_path = "res://assets/sprites/map/district_commercial.png" # Fallback
+		DistrictData.DistrictType.TEMPLE:
+			tex_path = "res://assets/sprites/map/district_residential.png" # Fallback
+		DistrictData.DistrictType.PALACE:
+			tex_path = "res://assets/sprites/map/district_commercial.png" # Fallback
+		_:
+			tex_path = "res://assets/sprites/map/district_residential.png"
 
 	var tex: Texture2D = load(tex_path)
 	sprite.texture = tex

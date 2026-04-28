@@ -9,6 +9,8 @@ func simulate_hour(squad: SquadData, route: PatrolRoute) -> Array[Dictionary]:
 		return events
 	if squad.current_status != SquadData.SquadStatus.ON_DUTY:
 		return events
+	if not _is_on_schedule(squad):
+		return events
 
 	# Advance patrol progress
 	var speed: float = 0.05  # 5% of route per hour
@@ -55,8 +57,29 @@ func _calc_detection_chance(squad: SquadData, crime: CrimeEvent) -> float:
 	var det_power: float = SquadManager.get_squad_detection_power(squad.id)
 	var base_chance: float = (det_power / 20.0) * (1.0 - crime.detection_difficulty)
 
-	# Night penalty
+	# Night penalty (cancelled by night_vision / lantern)
 	if TimeManager.current_phase == TimeManager.Phase.NIGHT:
-		base_chance *= Constants.NIGHT_DETECTION_MODIFIER
+		if not _squad_has_ability(squad, "night_vision"):
+			base_chance *= Constants.NIGHT_DETECTION_MODIFIER
+
+	# Watchtower bonus
+	base_chance += BuildingManager.get_detection_bonus()
 
 	return clampf(base_chance, Constants.MIN_DETECTION_CHANCE, Constants.MAX_DETECTION_CHANCE)
+
+func _squad_has_ability(squad: SquadData, ability: String) -> bool:
+	for gid in squad.member_ids:
+		var g = GuardManager.get_guard(gid)
+		if g and g.accessory and g.accessory.special_ability == ability:
+			return true
+	return false
+
+func _is_on_schedule(squad: SquadData) -> bool:
+	match squad.schedule:
+		SquadData.Schedule.FULL:
+			return true
+		SquadData.Schedule.DAY:
+			return TimeManager.current_phase in [TimeManager.Phase.MORNING, TimeManager.Phase.DAY]
+		SquadData.Schedule.NIGHT:
+			return TimeManager.current_phase in [TimeManager.Phase.EVENING, TimeManager.Phase.NIGHT]
+	return true

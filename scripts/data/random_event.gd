@@ -16,3 +16,26 @@ extends Resource
 
 func is_expired() -> bool:
 	return days_active >= duration_days
+
+func to_dict() -> Dictionary:
+	return {
+		"id": id, "title": title, "description": description,
+		"duration_days": duration_days, "days_active": days_active,
+		"effect_crime_rate": effect_crime_rate, "effect_economy_mult": effect_economy_mult,
+		"effect_morale": effect_morale, "effect_combat_difficulty": effect_combat_difficulty,
+		"target_district": target_district,
+	}
+
+static func from_dict(d: Dictionary) -> RandomEvent:
+	var e := RandomEvent.new()
+	e.id = d.get("id", "")
+	e.title = d.get("title", "")
+	e.description = d.get("description", "")
+	e.duration_days = d.get("duration_days", 1)
+	e.days_active = d.get("days_active", 0)
+	e.effect_crime_rate = d.get("effect_crime_rate", 0.0)
+	e.effect_economy_mult = d.get("effect_economy_mult", 1.0)
+	e.effect_morale = d.get("effect_morale", 0.0)
+	e.effect_combat_difficulty = d.get("effect_combat_difficulty", 1.0)
+	e.target_district = d.get("target_district", "")
+	return e

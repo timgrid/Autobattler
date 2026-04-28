@@ -72,3 +72,19 @@ func get_day_stats() -> Dictionary:
 			CrimeEvent.CrimeStatus.COLD_CASE: stats["cold"] += 1
 			CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED: stats["active"] += 1
 	return stats
+
+func serialize_all() -> Array:
+	var result: Array = []
+	for c: CrimeEvent in _crimes.values():
+		if c.status == CrimeEvent.CrimeStatus.ACTIVE or c.status == CrimeEvent.CrimeStatus.DETECTED:
+			result.append(c.to_dict())
+	return result
+
+func deserialize_all(data: Array) -> void:
+	_crimes.clear()
+	_next_id = 1
+	for d in data:
+		var c := CrimeEvent.from_dict(d)
+		_crimes[c.id] = c
+		if c.id >= _next_id:
+			_next_id = c.id + 1

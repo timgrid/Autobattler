@@ -34,6 +34,13 @@ TrainingSystem="*res://scripts/systems/training_system.gd"
 InvestigationManager="*res://scripts/managers/investigation_manager.gd"
 GangManager="*res://scripts/managers/gang_manager.gd"
 EventManager="*res://scripts/managers/event_manager.gd"
+StatsTracker="*res://scripts/autoloads/stats_tracker.gd"
+SaveManager="*res://scripts/autoloads/save_manager.gd"
+FactionManager="*res://scripts/managers/faction_manager.gd"
+DilemmaManager="*res://scripts/managers/dilemma_manager.gd"
+BuildingManager="*res://scripts/managers/building_manager.gd"
+MentorshipSystem="*res://scripts/systems/mentorship_system.gd"
+StoryManager="*res://scripts/managers/story_manager.gd"
 
 [editor_plugins]
 

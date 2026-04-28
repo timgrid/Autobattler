@@ -140,3 +140,18 @@ func get_squad_detection_power(squad_id: int) -> float:
 		if guard and guard.is_alive():
 			best = maxf(best, guard.get_detection_power())
 	return best
+
+func serialize_all() -> Array:
+	var result: Array = []
+	for s: SquadData in _squads.values():
+		result.append(s.to_dict())
+	return result
+
+func deserialize_all(data: Array) -> void:
+	_squads.clear()
+	_next_id = 1
+	for d in data:
+		var s := SquadData.from_dict(d)
+		_squads[s.id] = s
+		if s.id >= _next_id:
+			_next_id = s.id + 1

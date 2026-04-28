@@ -32,11 +32,15 @@ func _on_guard_died(dead_guard: GuardData) -> void:
 		# Trait logic
 		if "brave" in guard.traits:
 			guard.morale = minf(guard.morale + 7.0, 100.0)
+		if "coward" in guard.traits:
+			guard.morale = maxf(guard.morale - 10.0, 0.0)
 
 func _on_payday(total_wages: int) -> void:
 	for guard: GuardData in GuardManager.get_all_guards():
 		if guard.is_alive():
 			guard.morale = minf(guard.morale + 3.0, 100.0)
+			if "greedy" in guard.traits and guard.daily_wage < 6:
+				guard.morale = maxf(guard.morale - 5.0, 0.0)
 
 func on_salary_missed() -> void:
 	# When economy manager fails to pay
@@ -49,10 +53,34 @@ func _on_level_up(guard: GuardData) -> void:
 	guard.morale = minf(guard.morale + 10.0, 100.0)
 
 func daily_check(day: int) -> void:
+	# Morale boost from equipment (applies to squad mates)
+	for squad in SquadManager.get_all_squads():
+		var has_boost := false
+		for gid in squad.member_ids:
+			var g = GuardManager.get_guard(gid)
+			if g:
+				for eq in [g.weapon, g.armor, g.accessory]:
+					if eq and eq.special_ability == "morale_boost":
+						has_boost = true
+						break
+			if has_boost:
+				break
+		if has_boost:
+			for gid2 in squad.member_ids:
+				var g2 = GuardManager.get_guard(gid2)
+				if g2 and g2.is_alive():
+					g2.morale = minf(g2.morale + 3.0, 100.0)
+
 	for guard: GuardData in GuardManager.get_all_guards():
 		if not guard.is_alive():
 			continue
-			
+
+		# Corrupt trait: 5% chance to steal 5 gold
+		if "corrupt" in guard.traits and randf() < 0.05:
+			if EconomyManager.gold >= 5:
+				EconomyManager.gold -= 5
+				EventBus.notification_requested.emit("💰 %s украл 5 золотых!" % guard.guard_name, "warning")
+
 		if guard.morale < 15.0:
 			var desert_chance = (15.0 - guard.morale) * 0.005 # 7.5% max
 			

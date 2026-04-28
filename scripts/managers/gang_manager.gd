@@ -1,4 +1,3 @@
-class_name GangManagerScript
 extends Node
 
 var gangs: Array[GangData] = []
@@ -174,3 +173,14 @@ func _random_position_in_district(district_name: String) -> Vector2:
 	if district and district.waypoints.size() > 0:
 		return district.waypoints.pick_random()
 	return Vector2(400, 300)
+
+func serialize_all() -> Array:
+	var result: Array = []
+	for g in gangs:
+		result.append(g.to_dict())
+	return result
+
+func deserialize_all(data: Array) -> void:
+	gangs.clear()
+	for d in data:
+		gangs.append(GangData.from_dict(d))

@@ -7,6 +7,13 @@ func resolve(squad_id: int, crime: CrimeEvent) -> CombatResult:
 	result.crime_id = crime.id
 
 	var guard_power: float = SquadManager.get_squad_combat_power(squad_id)
+
+	# Leader trait: +15% if commander has it
+	var squad_check: SquadData = SquadManager.get_squad(squad_id)
+	if squad_check and squad_check.commander_id >= 0:
+		var commander = GuardManager.get_guard(squad_check.commander_id)
+		if commander and "leader" in commander.traits:
+			guard_power *= 1.15
 	
 	var difficulty_mult: float = 1.0
 	var district: DistrictData = DistrictManager.get_district(crime.district_id)
@@ -16,12 +23,20 @@ func resolve(squad_id: int, crime: CrimeEvent) -> CombatResult:
 	var crime_power: float = crime.get_total_threat() * difficulty_mult
 
 	var ratio: float = guard_power / maxf(crime_power, 0.1)
-	var roll: float = randf()
-
+	
 	var squad: SquadData = SquadManager.get_squad(squad_id)
 	var squad_size: int = squad.get_size() if squad else 1
 	if squad:
 		result.participating_guard_ids = squad.member_ids.duplicate()
+	
+	# Equipment special abilities
+	if squad and _squad_has_ability(squad, "call_backup"):
+		guard_power *= 1.10  # Whistle: +10% effective power
+		ratio = guard_power / maxf(crime_power, 0.1)
+	if squad and _squad_has_ability(squad, "arrest_bonus"):
+		ratio *= 1.15  # Handcuffs: +15% arrest effectiveness
+	
+	var roll: float = randf()
 
 	if ratio > 2.0:
 		# Decisive victory
@@ -42,7 +57,7 @@ func resolve(squad_id: int, crime: CrimeEvent) -> CombatResult:
 			result.outcome = CombatResult.Outcome.PYRRHIC_VICTORY
 			result.criminals_caught = maxi(1, crime.perpetrator_count - randi_range(0, 1))
 			result.criminals_escaped = crime.perpetrator_count - result.criminals_caught
-			result.guards_injured = randi_range(1, maxi(1, squad_size / 2))
+			result.guards_injured = randi_range(1, maxi(1, int(squad_size / 2.0)))
 			_apply_injuries(squad, result.guards_injured)
 			result.xp_earned = _get_xp_for_severity(crime.severity) - 5
 		else:
@@ -91,6 +106,13 @@ func _apply_injury(squad: SquadData, heavy: bool) -> void:
 	if squad == null or squad.member_ids.is_empty():
 		return
 	var target_id: int = squad.member_ids[randi() % squad.member_ids.size()]
+	var guard = GuardManager.get_guard(target_id)
+	# C3: Healing potion can prevent injury
+	if guard and guard.accessory and guard.accessory.special_ability == "heal":
+		if randf() < 0.4:
+			guard.accessory.damage_equipment(30)
+			EventBus.notification_requested.emit("🧪 %s использовал лечебное зелье!" % guard.guard_name, "success")
+			return
 	GuardManager.injure_guard(target_id, heavy)
 
 func _apply_injuries(squad: SquadData, count: int) -> void:
@@ -101,6 +123,14 @@ func _apply_death(squad: SquadData) -> void:
 	if squad == null or squad.member_ids.is_empty():
 		return
 	var target_id: int = squad.member_ids[randi() % squad.member_ids.size()]
+	var guard = GuardManager.get_guard(target_id)
+	# Holy protection: 20% chance to survive as heavy injury
+	if guard:
+		for eq in [guard.weapon, guard.armor, guard.accessory]:
+			if eq and eq.special_ability == "holy_protection" and randf() < 0.20:
+				GuardManager.injure_guard(target_id, true)
+				EventBus.notification_requested.emit("✨ Священный символ спас %s от гибели!" % guard.guard_name, "success")
+				return
 	GuardManager.kill_guard(target_id)
 
 func _apply_equipment_damage(squad: SquadData) -> void:
@@ -111,6 +141,15 @@ func _apply_equipment_damage(squad: SquadData) -> void:
 			if guard.weapon: guard.weapon.damage_equipment(randi_range(2, 6))
 			if guard.armor: guard.armor.damage_equipment(randi_range(3, 8))
 			if guard.accessory: guard.accessory.damage_equipment(randi_range(1, 3))
+			# Warn on critically damaged equipment
+			for eq in [guard.weapon, guard.armor, guard.accessory]:
+				if eq and eq.max_durability > 0:
+					var pct: float = float(eq.durability) / float(eq.max_durability)
+					if pct <= 0.1 and pct > 0.0:
+						EventBus.notification_requested.emit(
+							"⚠️ У %s вот-вот сломается %s! (%.0f%%)" % [guard.guard_name, eq.item_name, pct * 100],
+							"warning"
+						)
 
 func _distribute_xp(squad: SquadData, total_xp: int) -> void:
 	if squad == null:
@@ -126,6 +165,14 @@ func _distribute_xp(squad: SquadData, total_xp: int) -> void:
 				
 			if "fast_learner" in guard.traits:
 				personal_xp = int(personal_xp * 1.2)
+
+			# Library bonus
+			var lib_bonus := BuildingManager.get_library_xp_bonus()
+			if lib_bonus > 0:
+				personal_xp = int(personal_xp * (1.0 + lib_bonus))
+
+			# Mentorship bonus
+			personal_xp = int(personal_xp * MentorshipSystem.get_xp_multiplier(member_id))
 				
 			var weapon_skill = "swordsmanship" # Default for MVP
 			if guard.weapon and guard.weapon.special_ability in ["bow", "crossbow"]:
@@ -139,3 +186,10 @@ func _distribute_xp(squad: SquadData, total_xp: int) -> void:
 			if guard.add_xp(personal_xp):
 				EventBus.guard_leveled_up.emit(guard)
 				EventBus.notification_requested.emit("⬆️ %s достиг уровня %d!" % [guard.guard_name, guard.level], "success")
+
+func _squad_has_ability(squad: SquadData, ability: String) -> bool:
+	for gid in squad.member_ids:
+		var g = GuardManager.get_guard(gid)
+		if g and g.accessory and g.accessory.special_ability == ability:
+			return true
+	return false

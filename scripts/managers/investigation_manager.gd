@@ -1,9 +1,10 @@
-class_name InvestigationManagerScript
 extends Node
+
+const InvestigationGeneratorClass = preload("res://scripts/systems/investigation_generator.gd")
 
 var active_investigations: Array[InvestigationData] = []
 var closed_investigations: Array[InvestigationData] = []
-var generator: InvestigationGenerator = InvestigationGenerator.new()
+var generator = InvestigationGeneratorClass.new()
 
 signal investigation_opened(inv: InvestigationData)
 signal investigation_updated(inv: InvestigationData)
@@ -49,7 +50,7 @@ func assign_squad(inv_id: int, squad_id: int) -> bool:
 	
 	inv.assigned_squad_id = squad_id
 	inv.current_phase = InvestigationData.InvestigationPhase.GATHERING_CLUES
-	squad.assignment_type = "investigate"
+	squad.assignment_type = SquadData.AssignmentType.INVESTIGATE
 	squad.current_status = SquadData.SquadStatus.ON_DUTY
 	
 	EventBus.notification_requested.emit(
@@ -102,7 +103,7 @@ func _find_clue(inv: InvestigationData):
 	inv.clues_found += 1
 	
 	# Выбрать описание улики из шаблона
-	var template = InvestigationGenerator.TEMPLATES.get(inv.crime_type, {})
+	var template = InvestigationGeneratorClass.TEMPLATES.get(inv.crime_type, {})
 	var possible_clues = template.get("possible_clues", ["Найдена улика"])
 	var clue_index = mini(inv.clues_found - 1, possible_clues.size() - 1)
 	var clue_text = possible_clues[clue_index]
@@ -385,7 +386,7 @@ func execute_operation(inv_id: int, squad_id: int) -> Dictionary:
 	closed_investigations.append(inv)
 	investigation_resolved.emit(inv, operation_result.success)
 	
-	squad.assignment_type = "idle"
+	squad.assignment_type = SquadData.AssignmentType.IDLE
 	squad.current_status = SquadData.SquadStatus.IDLE
 	
 	return operation_result
@@ -441,3 +442,20 @@ func _get_escalation_type(current_type: String) -> String:
 		"smuggling": return ["conspiracy", "kidnapping"].pick_random()
 		"conspiracy": return "conspiracy"
 	return "murder"
+
+func serialize_all() -> Dictionary:
+	var active: Array = []
+	for inv in active_investigations:
+		active.append(inv.to_dict())
+	var closed: Array = []
+	for inv in closed_investigations:
+		closed.append(inv.to_dict())
+	return {"active": active, "closed": closed}
+
+func deserialize_all(data: Dictionary) -> void:
+	active_investigations.clear()
+	closed_investigations.clear()
+	for d in data.get("active", []):
+		active_investigations.append(InvestigationData.from_dict(d))
+	for d in data.get("closed", []):
+		closed_investigations.append(InvestigationData.from_dict(d))

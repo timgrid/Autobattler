@@ -55,6 +55,19 @@ var _district_weights: Dictionary = {
 		CrimeEvent.CrimeType.BRAWL: 4,
 		CrimeEvent.CrimeType.ROBBERY: 4,
 	},
+	DistrictData.DistrictType.PORT: {
+		CrimeEvent.CrimeType.THEFT: 2,
+		CrimeEvent.CrimeType.BRAWL: 3,
+		CrimeEvent.CrimeType.ROBBERY: 5,
+	},
+	DistrictData.DistrictType.TEMPLE: {
+		CrimeEvent.CrimeType.THEFT: 2,
+		CrimeEvent.CrimeType.ROBBERY: 1,
+	},
+	DistrictData.DistrictType.PALACE: {
+		CrimeEvent.CrimeType.THEFT: 1,
+		CrimeEvent.CrimeType.ROBBERY: 1,
+	},
 }
 
 func generate_daily_crimes() -> Array[CrimeEvent]:

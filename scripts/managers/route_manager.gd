@@ -38,3 +38,18 @@ func set_covered_districts(route_id: int, district_ids: Array[int]) -> void:
 	var route: PatrolRoute = _routes.get(route_id)
 	if route:
 		route.covered_district_ids = district_ids
+
+func serialize_all() -> Array:
+	var result: Array = []
+	for r: PatrolRoute in _routes.values():
+		result.append(r.to_dict())
+	return result
+
+func deserialize_all(data: Array) -> void:
+	_routes.clear()
+	_next_id = 1
+	for d in data:
+		var r := PatrolRoute.from_dict(d)
+		_routes[r.id] = r
+		if r.id >= _next_id:
+			_next_id = r.id + 1

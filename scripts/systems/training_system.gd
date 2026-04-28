@@ -28,7 +28,7 @@ func start_training(guard_id: int, skill_name: String) -> bool:
 		EventBus.notification_requested.emit("Недостаточно золота для тренировки", "warning")
 		return false
 		
-	EconomyManager.spend(total_cost, "Тренировка: %s" % guard.guard_name)
+	EconomyManager.spend_gold(total_cost, "Тренировка: %s" % guard.guard_name)
 	
 	training_slots[guard_id] = {
 		"skill": skill_name,

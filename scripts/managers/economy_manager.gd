@@ -34,7 +34,8 @@ func _on_day_started(_day: int) -> void:
 func _process_payday() -> void:
 	# Income: city budget
 	var mult = EventManager.get_economy_multiplier()
-	last_day_income = int(daily_budget * mult)
+	var faction_mult = FactionManager.get_budget_modifier()
+	last_day_income = int(daily_budget * mult * faction_mult)
 	add_gold(last_day_income, "city budget")
 
 	# Expenses: guard wages
@@ -63,3 +64,15 @@ func _on_crime_resolved(crime: CrimeEvent, result: CombatResult) -> void:
 
 func get_daily_balance() -> int:
 	return last_day_income - last_day_expenses
+
+func serialize_all() -> Dictionary:
+	return {
+		"gold": gold, "daily_budget": daily_budget,
+		"last_day_income": last_day_income, "last_day_expenses": last_day_expenses,
+	}
+
+func deserialize_all(data: Dictionary) -> void:
+	gold = data.get("gold", Constants.STARTING_GOLD)
+	daily_budget = data.get("daily_budget", Constants.BASE_CITY_BUDGET)
+	last_day_income = data.get("last_day_income", 0)
+	last_day_expenses = data.get("last_day_expenses", 0)

@@ -116,10 +116,71 @@ func _show_report_deferred(report: Dictionary) -> void:
 	var balance_color: Color = Color.GREEN if balance >= 0 else Color.RED
 	_add_stat("Баланс", "%+d" % balance, balance_color)
 
+	# === Morale & Fatigue ===
+	_add_section("📊 Состояние гарнизона")
+	var morale_val: float = report.get("avg_morale", 75.0)
+	var fatigue_val: float = report.get("avg_fatigue", 0.0)
+	var morale_color: Color = Color.GREEN if morale_val > 60 else (Color.YELLOW if morale_val > 30 else Color.RED)
+	var fatigue_color: Color = Color.GREEN if fatigue_val < 0.3 else (Color.YELLOW if fatigue_val < 0.6 else Color.RED)
+	_add_stat("Средняя мораль", "%.0f%%" % morale_val, morale_color)
+	_add_stat("Средняя усталость", "%.0f%%" % (fatigue_val * 100), fatigue_color)
+	if report.get("damaged_equip_count", 0) > 0:
+		_add_stat("Повреждённое снаряжение", "%d стражников" % report.damaged_equip_count, Color.ORANGE)
+		_add_stat("Стоимость ремонта", "%d💰" % report.total_repair_cost, Color.ORANGE)
+
+	# === Investigations ===
+	if report.get("active_investigations", 0) > 0:
+		_add_section("🔍 Расследования")
+		for inv in InvestigationManager.active_investigations:
+			var phase_names := {0: "Открыто", 1: "Сбор улик", 2: "Улика найдена", 3: "Допрос",
+				4: "Решение", 5: "Операция", 6: "Раскрыто", 7: "Провалено", 8: "Висяк"}
+			var phase_text: String = phase_names.get(inv.current_phase, "?")
+			var days_left: int = inv.get_days_remaining()
+			var inv_color: Color = Color.GREEN if days_left > 5 else (Color.YELLOW if days_left > 2 else Color.RED)
+			_add_stat(inv.title, "%s | %d дн." % [phase_text, days_left], inv_color)
+
+	# === Gangs ===
+	if report.get("gangs_known", 0) > 0:
+		_add_section("🏴 Банды")
+		for gang in GangManager.get_known_gangs():
+			var status_name := {0: "?", 1: "Подозревается", 2: "Известна", 3: "Ослаблена", 4: "Уничтожена"}
+			_add_stat(gang.gang_name, "Сила: %d | %s" % [gang.strength, status_name.get(gang.status, "?")], Color.INDIAN_RED)
+
+	# === Events ===
+	if report.get("active_events", 0) > 0:
+		_add_section("🔔 Городские события")
+		for ev in EventManager.active_events:
+			var days_left: int = ev.duration_days - ev.days_active
+			_add_stat(ev.title, "%d дн. осталось" % days_left, Color.GOLD)
+
 	# === Reputation ===
 	_add_section("⭐ Репутация")
 	_add_stat("Общая", "%.0f%%" % ReputationManager.overall_reputation)
 	_add_stat("Уровень", _translate_reputation(ReputationManager.get_reputation_level()))
+
+	# === Factions ===
+	_add_section("🏛 Фракции")
+	for faction in FactionManager.get_all_factions():
+		var level_name := FactionManager._translate_level(faction.get_standing_level())
+		var faction_color: Color
+		match faction.get_standing_level():
+			"allied": faction_color = Color.GREEN
+			"friendly": faction_color = Color.CYAN
+			"neutral": faction_color = Color.WHITE
+			"displeased": faction_color = Color.ORANGE
+			"hostile": faction_color = Color.RED
+			_: faction_color = Color.WHITE
+		_add_stat(faction.faction_name, "%s (%.0f)" % [level_name, faction.standing], faction_color)
+
+	# === Buildings ===
+	var upgrading_buildings: Array = []
+	for building in BuildingManager.get_all_buildings():
+		if building.is_upgrading:
+			upgrading_buildings.append(building)
+	if not upgrading_buildings.is_empty():
+		_add_section("🔨 Строительство")
+		for b in upgrading_buildings:
+			_add_stat("%s %s" % [b.icon, b.building_name], "Улучшение: %d дн." % b.upgrade_days_left, Color.YELLOW)
 
 	# === Districts ===
 	_add_section("🏘 Районы")

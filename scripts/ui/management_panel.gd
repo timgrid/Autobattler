@@ -1,17 +1,19 @@
 extends CanvasLayer
-## Right-side management panel with tabs: Guards, Squads, Hire.
+## Right-side management panel with categorized sidebar navigation.
 
-var main_panel: PanelContainer
-var tab_container: TabContainer
+# Content tabs (all point to content_container after init)
 var guards_tab: VBoxContainer
 var squads_tab: VBoxContainer
 var hire_tab: VBoxContainer
 var shop_tab: VBoxContainer
 var inv_tab: VBoxContainer
 var gang_tab: VBoxContainer
+var stats_tab: VBoxContainer
+var buildings_tab: VBoxContainer
+var factions_tab: VBoxContainer
 
-# Detail panel
-var detail_panel: PanelContainer
+# Detail panel (modal overlay)
+var detail_panel: Control
 var detail_content: VBoxContainer
 
 # State
@@ -19,152 +21,286 @@ var selected_guard_id: int = -1
 var selected_squad_id: int = -1
 var hire_candidates: Array[GuardData] = []
 
+# Navigation
+var sidebar: VBoxContainer
+var sidebar_bg: PanelContainer
+var content_panel: PanelContainer
+var subtab_bar: HBoxContainer
+var content_container: VBoxContainer
+var category_buttons: Array[Button] = []
+var subtab_buttons: Array[Button] = []
+var collapse_btn: Button
+var current_category: int = 0
+var current_subtab: int = 0
+var is_collapsed: bool = false
+
+var _categories: Array = [
+	{"icon": "👥", "name": "Стража", "subtabs": ["Список", "Отряды", "Найм", "Магазин"]},
+	{"icon": "⚔", "name": "Операции", "subtabs": ["Сыск", "Банды"]},
+	{"icon": "🏗", "name": "Город", "subtabs": ["Здания", "Фракции", "Статистика"]},
+]
+
 func _ready() -> void:
 	layer = 1
-	_build_ui()
-	EventBus.guard_hired.connect(func(_g): _refresh_guards_list(); _refresh_shop())
-	EventBus.guard_fired.connect(func(_g): _refresh_guards_list(); _refresh_shop())
-	EventBus.guard_died.connect(func(_g): _refresh_guards_list(); _refresh_shop())
-	EventBus.squad_formed.connect(func(_s): _refresh_squads_list())
-	EventBus.squad_disbanded.connect(func(_s): _refresh_squads_list())
-	InvestigationManager.investigation_opened.connect(func(_i): _refresh_investigations_list())
-	InvestigationManager.investigation_updated.connect(func(_i): _refresh_investigations_list(); if detail_panel.visible: _show_inv_detail(_i.investigation_id))
-	InvestigationManager.investigation_resolved.connect(func(_i, _s): _refresh_investigations_list(); _refresh_gangs_list())
+	_build_ui_new()
+	EventBus.guard_hired.connect(func(_g): _refresh_active_tab())
+	EventBus.guard_fired.connect(func(_g): _refresh_active_tab())
+	EventBus.guard_died.connect(func(_g): _refresh_active_tab())
+	EventBus.squad_formed.connect(func(_s): _refresh_active_tab())
+	EventBus.squad_disbanded.connect(func(_s): _refresh_active_tab())
+	InvestigationManager.investigation_opened.connect(func(_i): _refresh_active_tab())
+	InvestigationManager.investigation_updated.connect(func(_i): _refresh_active_tab(); if detail_panel.visible: _show_inv_detail(_i.investigation_id))
+	InvestigationManager.investigation_resolved.connect(func(_i, _s): _refresh_active_tab())
 	call_deferred("_refresh_all")
 
-func _build_ui() -> void:
-	# --- Main panel (right side) ---
-	main_panel = PanelContainer.new()
-	main_panel.name = "ManagementPanel"
-	main_panel.anchor_left = 1.0
-	main_panel.anchor_right = 1.0
-	main_panel.anchor_top = 0.0
-	main_panel.anchor_bottom = 1.0
-	main_panel.offset_left = -320
-	main_panel.offset_top = 48
-	main_panel.offset_bottom = 0
-	main_panel.offset_right = 0
+func _build_ui_new() -> void:
+	# === SIDEBAR (right edge, 48px wide) ===
+	sidebar_bg = PanelContainer.new()
+	sidebar_bg.name = "SidebarBG"
+	sidebar_bg.anchor_left = 1.0
+	sidebar_bg.anchor_right = 1.0
+	sidebar_bg.anchor_top = 0.0
+	sidebar_bg.anchor_bottom = 1.0
+	sidebar_bg.offset_left = -48
+	sidebar_bg.offset_top = 48
+	sidebar_bg.offset_right = 0
+	sidebar_bg.offset_bottom = 0
+	var sb_style := StyleBoxFlat.new()
+	sb_style.bg_color = Color(0.08, 0.08, 0.12, 0.95)
+	sb_style.content_margin_left = 2
+	sb_style.content_margin_right = 2
+	sb_style.content_margin_top = 6
+	sb_style.content_margin_bottom = 6
+	sidebar_bg.add_theme_stylebox_override("panel", sb_style)
+	add_child(sidebar_bg)
 
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.12, 0.16, 0.92)
-	style.corner_radius_top_left = 6
-	style.content_margin_left = 8
-	style.content_margin_right = 8
-	style.content_margin_top = 8
-	style.content_margin_bottom = 8
-	main_panel.add_theme_stylebox_override("panel", style)
-	add_child(main_panel)
+	sidebar = VBoxContainer.new()
+	sidebar.add_theme_constant_override("separation", 4)
+	sidebar_bg.add_child(sidebar)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
-	main_panel.add_child(vbox)
+	for i in range(_categories.size()):
+		_add_category_btn(_categories[i]["icon"], _categories[i]["name"], i)
 
-	# Tab container
-	tab_container = TabContainer.new()
-	tab_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(tab_container)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sidebar.add_child(spacer)
 
-	# --- Guards Tab ---
-	var guards_scroll := ScrollContainer.new()
-	guards_scroll.name = "Стражники"
-	guards_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tab_container.add_child(guards_scroll)
-	guards_tab = VBoxContainer.new()
-	guards_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	guards_tab.add_theme_constant_override("separation", 4)
-	guards_scroll.add_child(guards_tab)
+	collapse_btn = Button.new()
+	collapse_btn.text = "◀"
+	collapse_btn.tooltip_text = "Свернуть панель"
+	collapse_btn.custom_minimum_size = Vector2(44, 36)
+	collapse_btn.pressed.connect(_toggle_collapse)
+	_style_sidebar_btn(collapse_btn, false)
+	sidebar.add_child(collapse_btn)
 
-	# --- Squads Tab ---
-	var squads_scroll := ScrollContainer.new()
-	squads_scroll.name = "Отряды"
-	squads_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tab_container.add_child(squads_scroll)
-	squads_tab = VBoxContainer.new()
-	squads_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	squads_tab.add_theme_constant_override("separation", 4)
-	squads_scroll.add_child(squads_tab)
+	# === CONTENT PANEL (380px wide, next to sidebar) ===
+	content_panel = PanelContainer.new()
+	content_panel.name = "ContentPanel"
+	content_panel.anchor_left = 1.0
+	content_panel.anchor_right = 1.0
+	content_panel.anchor_top = 0.0
+	content_panel.anchor_bottom = 1.0
+	content_panel.offset_left = -428
+	content_panel.offset_right = -48
+	content_panel.offset_top = 48
+	content_panel.offset_bottom = 0
+	var cp_style := StyleBoxFlat.new()
+	cp_style.bg_color = Color(0.12, 0.12, 0.16, 0.92)
+	cp_style.corner_radius_top_left = 6
+	cp_style.content_margin_left = 8
+	cp_style.content_margin_right = 8
+	cp_style.content_margin_top = 8
+	cp_style.content_margin_bottom = 8
+	content_panel.add_theme_stylebox_override("panel", cp_style)
+	add_child(content_panel)
 
-	# --- Hire Tab ---
-	var hire_scroll := ScrollContainer.new()
-	hire_scroll.name = "Найм"
-	hire_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tab_container.add_child(hire_scroll)
-	hire_tab = VBoxContainer.new()
-	hire_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hire_tab.add_theme_constant_override("separation", 4)
-	hire_scroll.add_child(hire_tab)
+	var main_vbox := VBoxContainer.new()
+	main_vbox.add_theme_constant_override("separation", 4)
+	content_panel.add_child(main_vbox)
 
-	# --- Shop Tab ---
-	var shop_scroll := ScrollContainer.new()
-	shop_scroll.name = "Магазин"
-	shop_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tab_container.add_child(shop_scroll)
-	shop_tab = VBoxContainer.new()
-	shop_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shop_tab.add_theme_constant_override("separation", 4)
-	shop_scroll.add_child(shop_tab)
+	subtab_bar = HBoxContainer.new()
+	subtab_bar.add_theme_constant_override("separation", 2)
+	main_vbox.add_child(subtab_bar)
 
-	# --- Investigations Tab ---
-	var inv_scroll := ScrollContainer.new()
-	inv_scroll.name = "Сыск"
-	inv_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tab_container.add_child(inv_scroll)
-	inv_tab = VBoxContainer.new()
-	inv_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inv_tab.add_theme_constant_override("separation", 4)
-	inv_scroll.add_child(inv_tab)
+	main_vbox.add_child(HSeparator.new())
 
-	# --- Gangs Tab ---
-	var gang_scroll := ScrollContainer.new()
-	gang_scroll.name = "Банды"
-	gang_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tab_container.add_child(gang_scroll)
-	gang_tab = VBoxContainer.new()
-	gang_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gang_tab.add_theme_constant_override("separation", 4)
-	gang_scroll.add_child(gang_tab)
+	var content_scroll := ScrollContainer.new()
+	content_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_vbox.add_child(content_scroll)
 
-	# --- Detail panel (popup, hidden by default) ---
-	detail_panel = PanelContainer.new()
-	detail_panel.name = "DetailPanel"
-	detail_panel.anchor_left = 1.0
-	detail_panel.anchor_right = 1.0
-	detail_panel.anchor_top = 0.0
-	detail_panel.anchor_bottom = 1.0
-	detail_panel.offset_left = -660
-	detail_panel.offset_right = -324
-	detail_panel.offset_top = 48
-	detail_panel.offset_bottom = 0
+	content_container = VBoxContainer.new()
+	content_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content_container.add_theme_constant_override("separation", 4)
+	content_scroll.add_child(content_container)
+
+	guards_tab = content_container
+	squads_tab = content_container
+	hire_tab = content_container
+	shop_tab = content_container
+	inv_tab = content_container
+	gang_tab = content_container
+	stats_tab = content_container
+	buildings_tab = content_container
+	factions_tab = content_container
+
+	_build_detail_modal()
+	_switch_category(0)
+
+func _build_detail_modal() -> void:
+	detail_panel = Control.new()
+	detail_panel.name = "DetailOverlay"
+	detail_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	detail_panel.visible = false
-
-	var detail_style := StyleBoxFlat.new()
-	detail_style.bg_color = Color(0.14, 0.14, 0.2, 0.95)
-	detail_style.corner_radius_top_left = 6
-	detail_style.corner_radius_bottom_left = 6
-	detail_style.content_margin_left = 10
-	detail_style.content_margin_right = 10
-	detail_style.content_margin_top = 10
-	detail_style.content_margin_bottom = 10
-	detail_panel.add_theme_stylebox_override("panel", detail_style)
+	detail_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(detail_panel)
+
+	var dim_bg := ColorRect.new()
+	dim_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim_bg.color = Color(0, 0, 0, 0.5)
+	dim_bg.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed:
+			detail_panel.visible = false
+	)
+	detail_panel.add_child(dim_bg)
+
+	var detail_box := PanelContainer.new()
+	detail_box.anchor_left = 0.1
+	detail_box.anchor_right = 0.6
+	detail_box.anchor_top = 0.03
+	detail_box.anchor_bottom = 0.97
+	var ds := StyleBoxFlat.new()
+	ds.bg_color = Color(0.14, 0.14, 0.2, 0.97)
+	ds.corner_radius_top_left = 8
+	ds.corner_radius_top_right = 8
+	ds.corner_radius_bottom_left = 8
+	ds.corner_radius_bottom_right = 8
+	ds.border_color = Color(0.3, 0.3, 0.45)
+	ds.border_width_top = 1
+	ds.border_width_bottom = 1
+	ds.border_width_left = 1
+	ds.border_width_right = 1
+	ds.content_margin_left = 14
+	ds.content_margin_right = 14
+	ds.content_margin_top = 12
+	ds.content_margin_bottom = 12
+	detail_box.add_theme_stylebox_override("panel", ds)
+	detail_panel.add_child(detail_box)
 
 	var detail_scroll := ScrollContainer.new()
 	detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_panel.add_child(detail_scroll)
+	detail_box.add_child(detail_scroll)
 
 	detail_content = VBoxContainer.new()
 	detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_content.add_theme_constant_override("separation", 6)
 	detail_scroll.add_child(detail_content)
 
+# === NAVIGATION ===
+
+func _add_category_btn(icon: String, tip: String, idx: int) -> void:
+	var btn := Button.new()
+	btn.text = icon
+	btn.tooltip_text = tip
+	btn.custom_minimum_size = Vector2(44, 44)
+	btn.pressed.connect(_switch_category.bind(idx))
+	_style_sidebar_btn(btn, idx == current_category)
+	sidebar.add_child(btn)
+	category_buttons.append(btn)
+
+func _style_sidebar_btn(btn: Button, active: bool) -> void:
+	var s := StyleBoxFlat.new()
+	if active:
+		s.bg_color = Color(0.22, 0.22, 0.38, 0.95)
+		s.border_color = Color(0.5, 0.55, 0.9)
+		s.border_width_left = 3
+	else:
+		s.bg_color = Color(0.12, 0.12, 0.18, 0.6)
+	s.corner_radius_top_left = 4
+	s.corner_radius_top_right = 4
+	s.corner_radius_bottom_left = 4
+	s.corner_radius_bottom_right = 4
+	s.content_margin_left = 4
+	s.content_margin_right = 4
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
+	btn.add_theme_stylebox_override("normal", s)
+	btn.add_theme_font_size_override("font_size", 20)
+	var h := s.duplicate()
+	h.bg_color = h.bg_color.lightened(0.15)
+	btn.add_theme_stylebox_override("hover", h)
+
+func _switch_category(category: int) -> void:
+	current_category = category
+	current_subtab = 0
+	for i in range(category_buttons.size()):
+		_style_sidebar_btn(category_buttons[i], i == current_category)
+	_update_subtab_bar()
+	_refresh_active_tab()
+
+func _update_subtab_bar() -> void:
+	for child in subtab_bar.get_children():
+		child.queue_free()
+	subtab_buttons.clear()
+	var subtabs: Array = _categories[current_category]["subtabs"]
+	for i in range(subtabs.size()):
+		var btn := Button.new()
+		btn.text = subtabs[i]
+		btn.pressed.connect(_switch_subtab.bind(i))
+		btn.custom_minimum_size.y = 30
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_subtab_btn(btn, i == current_subtab)
+		subtab_bar.add_child(btn)
+		subtab_buttons.append(btn)
+
+func _style_subtab_btn(btn: Button, active: bool) -> void:
+	var s := StyleBoxFlat.new()
+	if active:
+		s.bg_color = Color(0.2, 0.2, 0.32, 0.95)
+		s.border_color = Color(0.45, 0.5, 0.8)
+		s.border_width_bottom = 2
+	else:
+		s.bg_color = Color(0.12, 0.12, 0.18, 0.4)
+	s.corner_radius_top_left = 4
+	s.corner_radius_top_right = 4
+	s.content_margin_left = 6
+	s.content_margin_right = 6
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
+	btn.add_theme_stylebox_override("normal", s)
+	btn.add_theme_font_size_override("font_size", 12)
+	var h := s.duplicate()
+	h.bg_color = h.bg_color.lightened(0.1)
+	btn.add_theme_stylebox_override("hover", h)
+
+func _switch_subtab(subtab: int) -> void:
+	current_subtab = subtab
+	for i in range(subtab_buttons.size()):
+		_style_subtab_btn(subtab_buttons[i], i == current_subtab)
+	_refresh_active_tab()
+
+func _toggle_collapse() -> void:
+	is_collapsed = !is_collapsed
+	content_panel.visible = !is_collapsed
+	collapse_btn.text = "▶" if is_collapsed else "◀"
+
+func _refresh_active_tab() -> void:
+	var key := Vector2i(current_category, current_subtab)
+	match key:
+		Vector2i(0, 0): _refresh_guards_list()
+		Vector2i(0, 1): _refresh_squads_list()
+		Vector2i(0, 2): _refresh_hire_list()
+		Vector2i(0, 3): _refresh_shop()
+		Vector2i(1, 0): _refresh_investigations_list()
+		Vector2i(1, 1): _refresh_gangs_list()
+		Vector2i(2, 0): _refresh_buildings_list()
+		Vector2i(2, 1): _refresh_factions_list()
+		Vector2i(2, 2): _refresh_stats()
+
 func _refresh_all() -> void:
-	_refresh_guards_list()
-	_refresh_squads_list()
-	_refresh_hire_list()
-	_refresh_shop()
-	_refresh_investigations_list()
-	_refresh_gangs_list()
+	_refresh_active_tab()
+
 
 # ====================== GUARDS TAB ======================
 
@@ -693,7 +829,7 @@ func _create_new_squad() -> void:
 	var names: Array[String] = ["Альфа", "Бета", "Гамма", "Дельта", "Эпсилон", "Зета"]
 	var name_idx: int = (squad_num - 1) % names.size()
 	SquadManager.create_squad("Отряд %s" % names[name_idx])
-	_refresh_squads_list()
+	_refresh_active_tab()
 
 func _deploy_squad(squad_id: int) -> void:
 	var routes := RouteManager.get_all_routes()
@@ -725,7 +861,7 @@ func _deploy_squad(squad_id: int) -> void:
 		btn.pressed.connect(func():
 			SquadManager.assign_patrol(squad_id, route.id)
 			detail_panel.visible = false
-			_refresh_squads_list()
+			_refresh_active_tab()
 		)
 		detail_content.add_child(btn)
 
@@ -734,8 +870,8 @@ func _start_route_editor() -> void:
 	if editor and editor.has_method("start_editing"):
 		editor.start_editing()
 		# Subscribe to close event to refresh UI
-		if not editor.editor_closed.is_connected(_refresh_squads_list):
-			editor.editor_closed.connect(_refresh_squads_list)
+		if not editor.editor_closed.is_connected(_refresh_active_tab):
+			editor.editor_closed.connect(_refresh_active_tab)
 
 func _delete_route(route_id: int) -> void:
 	# Check if any squads are using it
@@ -750,7 +886,7 @@ func _delete_route(route_id: int) -> void:
 		return
 		
 	RouteManager.delete_route(route_id)
-	_refresh_squads_list()
+	_refresh_active_tab()
 	
 	# Need to trigger map redraw
 	var city_map = get_tree().root.find_child("CityMap", true, false)
@@ -759,17 +895,15 @@ func _delete_route(route_id: int) -> void:
 
 func _recall_squad(squad_id: int) -> void:
 	SquadManager.recall_squad(squad_id)
-	_refresh_squads_list()
+	_refresh_active_tab()
 
 func _disband_squad(squad_id: int) -> void:
 	SquadManager.disband_squad(squad_id)
-	_refresh_squads_list()
-	_refresh_guards_list()
+	_refresh_active_tab()
 
 func _assign_guard_to_squad(guard_id: int, squad_id: int) -> void:
 	SquadManager.add_member(squad_id, guard_id)
-	_refresh_guards_list()
-	_refresh_squads_list()
+	_refresh_active_tab()
 	# Refresh detail if open
 	if detail_panel.visible:
 		if selected_squad_id == squad_id:
@@ -779,13 +913,13 @@ func _assign_guard_to_squad(guard_id: int, squad_id: int) -> void:
 
 func _remove_from_squad(squad_id: int, guard_id: int) -> void:
 	SquadManager.remove_member(squad_id, guard_id)
-	_refresh_guards_list()
+	_refresh_active_tab()
 	_show_squad_detail(squad_id)
 
 func _fire_guard(guard_id: int) -> void:
 	GuardManager.fire_guard(guard_id)
 	detail_panel.visible = false
-	_refresh_guards_list()
+	_refresh_active_tab()
 
 func _generate_candidates() -> void:
 	hire_candidates.clear()
@@ -798,7 +932,7 @@ func _generate_candidates() -> void:
 	for i in range(count):
 		var candidate: GuardData = gen.generate_guard(quality * randf_range(0.7, 1.3))
 		hire_candidates.append(candidate)
-	_refresh_hire_list()
+	_refresh_active_tab()
 
 func _hire_candidate(guard: GuardData, cost: int) -> void:
 	if not EconomyManager.spend_gold(cost, "найм"):
@@ -806,8 +940,7 @@ func _hire_candidate(guard: GuardData, cost: int) -> void:
 		return
 	GuardManager.hire_guard(guard)
 	hire_candidates.erase(guard)
-	_refresh_hire_list()
-	_refresh_guards_list()
+	_refresh_active_tab()
 
 # ====================== HELPERS ======================
 
@@ -924,7 +1057,7 @@ func _show_shop_for_guard(guard_id: int) -> void:
 				if guard.armor: guard.armor.repair_equipment()
 				if guard.accessory: guard.accessory.repair_equipment()
 				_show_shop_for_guard(guard_id)
-				_refresh_shop()
+				_refresh_active_tab()
 		)
 		detail_content.add_child(rep_btn)
 		
@@ -996,7 +1129,7 @@ func _buy_item(guard_id: int, item: EquipmentData) -> void:
 		EquipmentData.Slot.ACCESSORY: guard.accessory = item
 	EventBus.notification_requested.emit("%s получил: %s" % [guard.guard_name, item.item_name], "success")
 	_show_shop_for_guard(guard_id)  # refresh
-	_refresh_guards_list()
+	_refresh_active_tab()
 
 # ====================== INVESTIGATIONS TAB ======================
 
@@ -1208,7 +1341,7 @@ func _show_inv_detail(inv_id: int) -> void:
 			add_child(popup)
 			popup.popup_centered(Vector2(300, 200))
 			detail_panel.visible = false
-			_refresh_investigations_list()
+			_refresh_active_tab()
 		)
 		detail_content.add_child(btn)
 
@@ -1271,3 +1404,240 @@ func _create_gang_card(gang: GangData) -> PanelContainer:
 	vbox.add_child(info)
 	
 	return card
+
+# ====================== STATS TAB ======================
+
+func _refresh_stats() -> void:
+	for child in stats_tab.get_children():
+		child.queue_free()
+	
+	var header := Label.new()
+	header.text = "📊 Статистика кампании"
+	header.add_theme_font_size_override("font_size", 16)
+	header.add_theme_color_override("font_color", Color.GOLD)
+	stats_tab.add_child(header)
+	
+	stats_tab.add_child(HSeparator.new())
+	
+	_add_stat_line("🗓 Дней сыграно", str(StatsTracker.days_played))
+	_add_stat_line("💰 Заработано золота", str(StatsTracker.total_gold_earned), Color.GREEN)
+	_add_stat_line("💸 Потрачено золота", str(StatsTracker.total_gold_spent), Color.ORANGE_RED)
+	
+	stats_tab.add_child(HSeparator.new())
+	
+	_add_stat_line("🔴 Преступлений всего", str(StatsTracker.total_crimes_occurred))
+	_add_stat_line("✅ Раскрыто", str(StatsTracker.total_crimes_resolved), Color.GREEN)
+	_add_stat_line("❄ Глухих дел", str(StatsTracker.total_crimes_cold), Color.CORNFLOWER_BLUE)
+	
+	stats_tab.add_child(HSeparator.new())
+	
+	_add_stat_line("👤 Нанято стражников", str(StatsTracker.total_guards_hired))
+	_add_stat_line("💀 Погибло стражников", str(StatsTracker.total_guards_lost), Color.RED)
+	
+	stats_tab.add_child(HSeparator.new())
+	
+	_add_stat_line("🔍 Расследований закрыто", str(StatsTracker.total_investigations_resolved))
+	_add_stat_line("❌ Провалено расследований", str(StatsTracker.total_investigations_failed), Color.RED)
+	_add_stat_line("🏴 Банд уничтожено", str(StatsTracker.total_gangs_destroyed))
+	
+	stats_tab.add_child(HSeparator.new())
+	
+	_add_stat_line("⭐ Макс. репутация", "%.0f%%" % StatsTracker.highest_reputation, Color.GREEN)
+	_add_stat_line("⬇ Мин. репутация", "%.0f%%" % StatsTracker.lowest_reputation, Color.RED)
+
+func _add_stat_line(label_text: String, value_text: String, color: Color = Color.WHITE) -> void:
+	var hbox := HBoxContainer.new()
+	stats_tab.add_child(hbox)
+	var label := Label.new()
+	label.text = label_text
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.7))
+	hbox.add_child(label)
+	var value := Label.new()
+	value.text = value_text
+	value.add_theme_font_size_override("font_size", 12)
+	value.add_theme_color_override("font_color", color)
+	hbox.add_child(value)
+
+# ====================== SPECIALIZATION ======================
+
+func _choose_specialization(guard_id: int, spec: GuardData.Specialization) -> void:
+	var guard := GuardManager.get_guard(guard_id)
+	if guard:
+		guard.set_specialization(spec)
+		_show_guard_detail(guard_id)
+		_refresh_active_tab()
+
+# ====================== MENTORSHIP ======================
+
+func _assign_mentorship(mentor_id: int, student_id: int) -> void:
+	if MentorshipSystem.assign_mentor(mentor_id, student_id):
+		_show_guard_detail(mentor_id)
+		_refresh_active_tab()
+
+# ====================== BUILDINGS TAB ======================
+
+func _refresh_buildings_list() -> void:
+	for child in buildings_tab.get_children():
+		child.queue_free()
+
+	var buildings := BuildingManager.get_all_buildings()
+	if buildings.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "Нет доступных зданий"
+		empty_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
+		buildings_tab.add_child(empty_label)
+		return
+
+	for building: BuildingData in buildings:
+		var card := _create_building_card(building)
+		buildings_tab.add_child(card)
+
+func _create_building_card(building: BuildingData) -> PanelContainer:
+	var card := PanelContainer.new()
+	var card_style := StyleBoxFlat.new()
+	card_style.bg_color = Color(0.14, 0.18, 0.2, 0.8)
+	card_style.corner_radius_top_left = 4
+	card_style.corner_radius_top_right = 4
+	card_style.corner_radius_bottom_left = 4
+	card_style.corner_radius_bottom_right = 4
+	card_style.content_margin_left = 8
+	card_style.content_margin_right = 8
+	card_style.content_margin_top = 6
+	card_style.content_margin_bottom = 6
+	card.add_theme_stylebox_override("panel", card_style)
+
+	var vbox := VBoxContainer.new()
+	card.add_child(vbox)
+
+	var hbox_title := HBoxContainer.new()
+	hbox_title.add_theme_constant_override("separation", 6)
+	vbox.add_child(hbox_title)
+
+	var title := Label.new()
+	title.text = "%s %s (ур. %d/%d)" % [building.icon, building.building_name, building.level, building.max_level]
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0))
+	hbox_title.add_child(title)
+
+	if building.is_upgrading:
+		var prog := Label.new()
+		prog.text = "🔨 %d дн." % building.upgrade_days_left
+		prog.add_theme_font_size_override("font_size", 11)
+		prog.add_theme_color_override("font_color", Color.YELLOW)
+		hbox_title.add_child(prog)
+	elif building.can_upgrade():
+		var cost := building.get_upgrade_cost()
+		var btn := Button.new()
+		btn.text = "⬆ %d💰" % cost
+		btn.custom_minimum_size = Vector2(60, 26)
+		btn.disabled = not EconomyManager.can_afford(cost)
+		btn.pressed.connect(_upgrade_building.bind(building.id))
+		hbox_title.add_child(btn)
+
+	var desc := Label.new()
+	desc.text = building.description
+	desc.add_theme_font_size_override("font_size", 10)
+	desc.add_theme_color_override("font_color", Color(0.55, 0.55, 0.6))
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(desc)
+
+	return card
+
+func _upgrade_building(building_id: String) -> void:
+	if BuildingManager.upgrade_building(building_id):
+		_refresh_active_tab()
+
+# ====================== FACTIONS TAB ======================
+
+func _refresh_factions_list() -> void:
+	for child in factions_tab.get_children():
+		child.queue_free()
+
+	var factions := FactionManager.get_all_factions()
+	if factions.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "Нет данных о фракциях"
+		empty_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
+		factions_tab.add_child(empty_label)
+		return
+
+	for faction: FactionData in factions:
+		var card := _create_faction_card(faction)
+		factions_tab.add_child(card)
+
+func _create_faction_card(faction: FactionData) -> PanelContainer:
+	var card := PanelContainer.new()
+	var card_style := StyleBoxFlat.new()
+
+	# Color based on standing
+	var stand_color: Color
+	if faction.standing >= 70: stand_color = Color(0.1, 0.2, 0.1, 0.8)
+	elif faction.standing >= 40: stand_color = Color(0.15, 0.15, 0.2, 0.8)
+	else: stand_color = Color(0.2, 0.1, 0.1, 0.8)
+	card_style.bg_color = stand_color
+	card_style.corner_radius_top_left = 4
+	card_style.corner_radius_top_right = 4
+	card_style.corner_radius_bottom_left = 4
+	card_style.corner_radius_bottom_right = 4
+	card_style.content_margin_left = 8
+	card_style.content_margin_right = 8
+	card_style.content_margin_top = 6
+	card_style.content_margin_bottom = 6
+	card.add_theme_stylebox_override("panel", card_style)
+
+	var vbox := VBoxContainer.new()
+	card.add_child(vbox)
+
+	var title := Label.new()
+	var level_str := FactionManager.get_standing_level(faction.id)
+	var level_icon: String
+	match level_str:
+		"allied": level_icon = "💚"
+		"friendly": level_icon = "🟢"
+		"neutral": level_icon = "🟡"
+		"displeased": level_icon = "🟠"
+		"hostile": level_icon = "🔴"
+		_: level_icon = "⚪"
+	title.text = "%s %s (%.0f)" % [level_icon, faction.faction_name, faction.standing]
+	title.add_theme_font_size_override("font_size", 14)
+	title.add_theme_color_override("font_color", Color(0.9, 0.9, 0.95))
+	vbox.add_child(title)
+
+	var desc := Label.new()
+	desc.text = faction.description
+	desc.add_theme_font_size_override("font_size", 10)
+	desc.add_theme_color_override("font_color", Color(0.6, 0.6, 0.65))
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(desc)
+
+	# Active quest
+	if faction.has_quest():
+		var quest_label := Label.new()
+		quest_label.text = "📜 %s (осталось %d дн.)" % [faction.active_quest.get("title", ""), faction.active_quest.get("days_left", 0)]
+		quest_label.add_theme_font_size_override("font_size", 11)
+		quest_label.add_theme_color_override("font_color", Color(0.9, 0.8, 0.4))
+		vbox.add_child(quest_label)
+
+	# Bonus info
+	var bonus_label := Label.new()
+	match faction.id:
+		"council": bonus_label.text = "💰 Бюджет: %+.0f%%" % ((faction.standing - 50) * 0.2)
+		"guild": bonus_label.text = "🏪 Цены: %+.0f%%" % ((50 - faction.standing) * 0.2)
+		"church": bonus_label.text = "🏥 Лечение: %+.0f%%" % ((50 - faction.standing) * 0.3)
+		"thieves": bonus_label.text = "🔍 Инфо о бандах: %+.0f%%" % ((faction.standing - 30) * 0.2)
+	bonus_label.add_theme_font_size_override("font_size", 10)
+	bonus_label.add_theme_color_override("font_color", Color(0.6, 0.7, 0.6))
+	vbox.add_child(bonus_label)
+
+	return card
+
+# ====================== REPAIR HELPER ======================
+
+func _repair_single_item(guard_id: int, eq: EquipmentData, cost: int) -> void:
+	if EconomyManager.spend_gold(cost, "Ремонт: " + eq.item_name):
+		eq.repair_equipment()
+		_show_shop_for_guard(guard_id)
+		_refresh_active_tab()

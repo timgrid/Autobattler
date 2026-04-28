@@ -49,3 +49,23 @@ func get_position_at(progress: float) -> Vector2:
 		accumulated += seg_length
 
 	return points[-1]
+
+func to_dict() -> Dictionary:
+	var wps: Array = []
+	for w in waypoints:
+		wps.append({"x": w.x, "y": w.y})
+	return {
+		"id": id, "route_name": route_name, "waypoints": wps,
+		"is_loop": is_loop, "covered_district_ids": covered_district_ids.duplicate(),
+	}
+
+static func from_dict(d: Dictionary) -> PatrolRoute:
+	var r := PatrolRoute.new()
+	r.id = d.get("id", -1)
+	r.route_name = d.get("route_name", "")
+	for w in d.get("waypoints", []):
+		r.waypoints.append(Vector2(w.get("x", 0), w.get("y", 0)))
+	r.is_loop = d.get("is_loop", true)
+	for did in d.get("covered_district_ids", []):
+		r.covered_district_ids.append(did)
+	return r

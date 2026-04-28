@@ -41,6 +41,10 @@ func end_day() -> void:
 
 	var report: Dictionary = _generate_day_report()
 	EventBus.day_report_ready.emit(report)
+	
+	# Auto-save every 3 days
+	SaveManager.auto_save()
+	
 	print("[GameManager] Day %d report ready" % TimeManager.current_day)
 
 func proceed_to_planning() -> void:
@@ -69,11 +73,53 @@ func _on_guard_died(_guard: GuardData) -> void:
 	total_guards_lost += 1
 
 func _generate_day_report() -> Dictionary:
+	var guards = GuardManager.get_alive_guards()
+	var avg_morale := 0.0
+	var avg_fatigue := 0.0
+	var injured_count := 0
+	var damaged_equip_count := 0
+	var total_repair_cost := 0
+	for g in guards:
+		avg_morale += g.morale
+		avg_fatigue += g.fatigue
+		if g.status == GuardData.Status.INJURED_LIGHT or g.status == GuardData.Status.INJURED_HEAVY:
+			injured_count += 1
+		# Equipment state
+		var has_damaged := false
+		for eq in [g.weapon, g.armor, g.accessory]:
+			if eq and eq.durability < eq.max_durability:
+				has_damaged = true
+				total_repair_cost += (eq.max_durability - eq.durability) / 5
+		if has_damaged:
+			damaged_equip_count += 1
+	if guards.size() > 0:
+		avg_morale /= guards.size()
+		avg_fatigue /= guards.size()
+
+	var gang_strength := 0
+	for gang in GangManager.get_known_gangs():
+		gang_strength += gang.strength
+
+	var district_summary: Array = []
+	for d in DistrictManager.get_all_districts():
+		district_summary.append({
+			"name": d.district_name, "crime_rate": d.current_crime_rate,
+			"danger": d.get_danger_level(), "coverage": d.patrol_coverage,
+		})
+
 	return {
 		"day": TimeManager.current_day,
 		"total_crimes_resolved": total_crimes_resolved,
 		"total_guards_lost": total_guards_lost,
 		"active_investigations": InvestigationManager.active_investigations.size(),
 		"gangs_known": GangManager.get_known_gangs().size(),
-		"active_events": EventManager.active_events.size()
+		"active_events": EventManager.active_events.size(),
+		"guard_count": guards.size(),
+		"avg_morale": avg_morale,
+		"avg_fatigue": avg_fatigue,
+		"injured_count": injured_count,
+		"damaged_equip_count": damaged_equip_count,
+		"total_repair_cost": total_repair_cost,
+		"gang_total_strength": gang_strength,
+		"districts": district_summary,
 	}

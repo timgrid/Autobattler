@@ -90,6 +90,14 @@ func _build_ui() -> void:
 	next_day_btn.custom_minimum_size.x = 80
 	hbox.add_child(next_day_btn)
 
+	var sep2 := VSeparator.new()
+	hbox.add_child(sep2)
+
+	var save_btn := _create_button("💾", _on_save_pressed)
+	hbox.add_child(save_btn)
+	var load_btn := _create_button("📂", _on_load_pressed)
+	hbox.add_child(load_btn)
+
 	# --- Event Log (bottom-left) ---
 	var log_panel := PanelContainer.new()
 	log_panel.name = "EventLogPanel"
@@ -310,3 +318,141 @@ func _on_fast_button_pressed() -> void:
 func _on_next_day_button_pressed() -> void:
 	GameManager.run_full_day()
 	_log("⏭ Симуляция дня...", Color.GRAY)
+
+func _on_save_pressed() -> void:
+	_show_save_load_dialog("save")
+
+func _on_load_pressed() -> void:
+	_show_save_load_dialog("load")
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_S and event.ctrl_pressed:
+			SaveManager.save_game(0)
+			get_viewport().set_input_as_handled()
+
+var _save_load_popup: CanvasLayer = null
+
+func _show_save_load_dialog(mode: String) -> void:
+	if _save_load_popup:
+		_save_load_popup.queue_free()
+	
+	_save_load_popup = CanvasLayer.new()
+	_save_load_popup.layer = 20
+	add_child(_save_load_popup)
+	
+	var overlay := ColorRect.new()
+	overlay.anchor_right = 1; overlay.anchor_bottom = 1
+	overlay.color = Color(0, 0, 0, 0.5)
+	_save_load_popup.add_child(overlay)
+	
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.25; panel.anchor_right = 0.75
+	panel.anchor_top = 0.15; panel.anchor_bottom = 0.85
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.12, 0.12, 0.18, 0.97)
+	style.corner_radius_top_left = 10; style.corner_radius_top_right = 10
+	style.corner_radius_bottom_left = 10; style.corner_radius_bottom_right = 10
+	style.border_color = Color(0.4, 0.35, 0.25)
+	style.border_width_top = 2; style.border_width_bottom = 2
+	style.border_width_left = 2; style.border_width_right = 2
+	style.content_margin_left = 20; style.content_margin_right = 20
+	style.content_margin_top = 16; style.content_margin_bottom = 16
+	panel.add_theme_stylebox_override("panel", style)
+	_save_load_popup.add_child(panel)
+	
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	panel.add_child(vbox)
+	
+	var title := Label.new()
+	title.text = "💾 Сохранение" if mode == "save" else "📂 Загрузка"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color.GOLD)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(title)
+	
+	var sep := HSeparator.new()
+	vbox.add_child(sep)
+	
+	# Slot buttons
+	var slots := [0, 1, 2, SaveManager.AUTO_SAVE_SLOT]
+	var slot_names := ["Слот 1", "Слот 2", "Слот 3", "Автосэйв"]
+	
+	for i in range(slots.size()):
+		var slot: int = slots[i]
+		var slot_name: String = slot_names[i]
+		var info: Dictionary = SaveManager.get_save_info(slot)
+		
+		var slot_panel := PanelContainer.new()
+		var sp_style := StyleBoxFlat.new()
+		sp_style.bg_color = Color(0.16, 0.16, 0.22, 0.8)
+		sp_style.corner_radius_top_left = 6; sp_style.corner_radius_top_right = 6
+		sp_style.corner_radius_bottom_left = 6; sp_style.corner_radius_bottom_right = 6
+		sp_style.content_margin_left = 12; sp_style.content_margin_right = 12
+		sp_style.content_margin_top = 8; sp_style.content_margin_bottom = 8
+		slot_panel.add_theme_stylebox_override("panel", sp_style)
+		vbox.add_child(slot_panel)
+		
+		var slot_hbox := HBoxContainer.new()
+		slot_hbox.add_theme_constant_override("separation", 12)
+		slot_panel.add_child(slot_hbox)
+		
+		var slot_info := VBoxContainer.new()
+		slot_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot_hbox.add_child(slot_info)
+		
+		var name_label := Label.new()
+		name_label.text = slot_name
+		name_label.add_theme_font_size_override("font_size", 16)
+		name_label.add_theme_color_override("font_color", Color.WHITE)
+		slot_info.add_child(name_label)
+		
+		if info.is_empty():
+			var empty := Label.new()
+			empty.text = "— пусто —"
+			empty.add_theme_font_size_override("font_size", 12)
+			empty.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
+			slot_info.add_child(empty)
+		else:
+			var detail := Label.new()
+			detail.text = "День %d | 💰%d | 👤%d | ⭐%.0f%% | %s" % [
+				info.get("day", 0), info.get("gold", 0), info.get("guards", 0),
+				info.get("reputation", 50), info.get("date", "?")]
+			detail.add_theme_font_size_override("font_size", 12)
+			detail.add_theme_color_override("font_color", Color(0.7, 0.7, 0.8))
+			slot_info.add_child(detail)
+		
+		if mode == "save" and slot != SaveManager.AUTO_SAVE_SLOT:
+			var save_btn := Button.new()
+			save_btn.text = "💾 Сохранить"
+			save_btn.custom_minimum_size = Vector2(120, 32)
+			save_btn.pressed.connect(_do_save.bind(slot))
+			slot_hbox.add_child(save_btn)
+		elif mode == "load" and not info.is_empty():
+			var load_btn := Button.new()
+			load_btn.text = "📂 Загрузить"
+			load_btn.custom_minimum_size = Vector2(120, 32)
+			load_btn.pressed.connect(_do_load.bind(slot))
+			slot_hbox.add_child(load_btn)
+	
+	var close_btn := Button.new()
+	close_btn.text = "✕ Закрыть"
+	close_btn.custom_minimum_size = Vector2(120, 36)
+	close_btn.pressed.connect(func(): _save_load_popup.queue_free(); _save_load_popup = null)
+	var center := CenterContainer.new()
+	center.add_child(close_btn)
+	vbox.add_child(center)
+
+func _do_save(slot: int) -> void:
+	SaveManager.save_game(slot)
+	if _save_load_popup:
+		_save_load_popup.queue_free()
+		_save_load_popup = null
+
+func _do_load(slot: int) -> void:
+	SaveManager.load_game(slot)
+	if _save_load_popup:
+		_save_load_popup.queue_free()
+		_save_load_popup = null
+	_update_all()

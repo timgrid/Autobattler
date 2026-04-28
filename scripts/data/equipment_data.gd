@@ -43,3 +43,28 @@ func damage_equipment(amount: int) -> void:
 
 func repair_equipment() -> void:
 	durability = max_durability
+
+func to_dict() -> Dictionary:
+	return {
+		"item_name": item_name, "slot": slot, "quality": quality, "cost": cost,
+		"attack_bonus": attack_bonus, "defense_bonus": defense_bonus,
+		"perception_bonus": perception_bonus, "speed_modifier": speed_modifier,
+		"is_lethal": is_lethal, "max_durability": max_durability,
+		"durability": durability, "special_ability": special_ability,
+	}
+
+static func from_dict(d: Dictionary) -> EquipmentData:
+	var item := EquipmentData.new()
+	item.item_name = d.get("item_name", "")
+	item.slot = d.get("slot", 0)
+	item.quality = d.get("quality", 0)
+	item.cost = d.get("cost", 10)
+	item.attack_bonus = d.get("attack_bonus", 0)
+	item.defense_bonus = d.get("defense_bonus", 0)
+	item.perception_bonus = d.get("perception_bonus", 0)
+	item.speed_modifier = d.get("speed_modifier", 1.0)
+	item.is_lethal = d.get("is_lethal", true)
+	item.max_durability = d.get("max_durability", 100)
+	item.durability = d.get("durability", 100)
+	item.special_ability = d.get("special_ability", "")
+	return item

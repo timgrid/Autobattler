@@ -87,12 +87,8 @@ func _on_hour_passed(hour: int) -> void:
 					EventBus.notification_requested.emit("⬆️ %s достиг уровня %d!" % [guard.guard_name, guard.level], "success")
 
 func _on_phase_changed(phase_name: String) -> void:
-	# Generate new crimes at night
-	if phase_name == "night":
-		var crimes: Array[CrimeEvent] = crime_generator_node.generate_daily_crimes()
-		for crime: CrimeEvent in crimes:
-			if randf() < 0.5:  # Not all crimes happen at once
-				CrimeManager.register_crime(crime)
+	# Phase change notifications only (crimes generated in _on_day_started)
+	pass
 
 func _on_crime_detected(crime: CrimeEvent, squad_id: int) -> void:
 	# Give Detection XP

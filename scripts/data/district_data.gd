@@ -2,7 +2,7 @@ class_name DistrictData
 extends Resource
 ## Data for a city district.
 
-enum DistrictType { RESIDENTIAL, COMMERCIAL, SLUMS }
+enum DistrictType { RESIDENTIAL, COMMERCIAL, SLUMS, PORT, TEMPLE, PALACE }
 
 @export var id: int = -1
 @export var district_name: String = ""
@@ -15,6 +15,7 @@ enum DistrictType { RESIDENTIAL, COMMERCIAL, SLUMS }
 @export var reputation: float = 50.0  # local reputation with district residents
 @export var map_position: Vector2 = Vector2.ZERO
 @export var map_size: Vector2 = Vector2(200, 200)
+@export var waypoints: Array[Vector2] = []
 
 func update_daily(patrol_was_present: bool) -> void:
 	# Crime rate grows naturally, suppressed by patrols
@@ -35,3 +36,34 @@ func get_danger_level() -> String:
 		return "high"
 	else:
 		return "critical"
+
+func to_dict() -> Dictionary:
+	var wps: Array = []
+	for w in waypoints:
+		wps.append({"x": w.x, "y": w.y})
+	return {
+		"id": id, "district_name": district_name, "district_type": district_type,
+		"base_crime_rate": base_crime_rate, "current_crime_rate": current_crime_rate,
+		"population": population, "wealth_level": wealth_level,
+		"patrol_coverage": patrol_coverage, "reputation": reputation,
+		"map_pos_x": map_position.x, "map_pos_y": map_position.y,
+		"map_size_x": map_size.x, "map_size_y": map_size.y,
+		"waypoints": wps,
+	}
+
+static func from_dict(d: Dictionary) -> DistrictData:
+	var dd := DistrictData.new()
+	dd.id = d.get("id", -1)
+	dd.district_name = d.get("district_name", "")
+	dd.district_type = d.get("district_type", 0)
+	dd.base_crime_rate = d.get("base_crime_rate", 0.3)
+	dd.current_crime_rate = d.get("current_crime_rate", 0.3)
+	dd.population = d.get("population", 500)
+	dd.wealth_level = d.get("wealth_level", 3)
+	dd.patrol_coverage = d.get("patrol_coverage", 0.0)
+	dd.reputation = d.get("reputation", 50.0)
+	dd.map_position = Vector2(d.get("map_pos_x", 0), d.get("map_pos_y", 0))
+	dd.map_size = Vector2(d.get("map_size_x", 200), d.get("map_size_y", 200))
+	for w in d.get("waypoints", []):
+		dd.waypoints.append(Vector2(w.get("x", 0), w.get("y", 0)))
+	return dd

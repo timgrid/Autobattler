@@ -1,4 +1,3 @@
-class_name EventManagerScript
 extends Node
 
 var active_events: Array[RandomEvent] = []
@@ -45,8 +44,53 @@ var EVENT_TEMPLATES: Array[Dictionary] = [
 		"description": "В город прибыл королевский ревизор. Штрафы за провалы утроены.",
 		"duration": 3,
 		"effects": {
-			# We can use checks against EventManager.has_active_event("inspection") 
-			# in other managers
+			"economy_mult": 0.8,
+			"morale": -3.0
+		}
+	},
+	{
+		"id": "fair",
+		"title": "Ярмарка",
+		"description": "Торговая Гильдия организовала большую ярмарку. Экономика растёт, но карманники активны.",
+		"duration": 3,
+		"target_district": "Торговый район",
+		"effects": {
+			"economy_mult": 1.3,
+			"crime_rate": 0.15,
+			"morale": 3.0
+		}
+	},
+	{
+		"id": "pilgrimage",
+		"title": "Паломничество",
+		"description": "Тысячи паломников прибыли в Храмовый квартал. Толпы привлекают воров.",
+		"duration": 4,
+		"target_district": "Храмовый квартал",
+		"effects": {
+			"crime_rate": 0.1,
+			"morale": 2.0
+		}
+	},
+	{
+		"id": "royal_visit",
+		"title": "Королевский визит",
+		"description": "Его Величество посещает Дворцовый квартал. Любой провал будет стоить дорого.",
+		"duration": 2,
+		"target_district": "Дворцовый квартал",
+		"effects": {
+			"combat_difficulty": 0.8,
+			"morale": -2.0
+		}
+	},
+	{
+		"id": "port_storm",
+		"title": "Шторм в порту",
+		"description": "Жестокий шторм нанёс ущерб порту. Контрабандисты пользуются хаосом.",
+		"duration": 3,
+		"target_district": "Порт",
+		"effects": {
+			"crime_rate": 0.3,
+			"economy_mult": 0.8
 		}
 	}
 ]
@@ -130,3 +174,14 @@ func has_active_event(event_id: String) -> bool:
 		if e.id == event_id:
 			return true
 	return false
+
+func serialize_all() -> Array:
+	var result: Array = []
+	for e in active_events:
+		result.append(e.to_dict())
+	return result
+
+func deserialize_all(data: Array) -> void:
+	active_events.clear()
+	for d in data:
+		active_events.append(RandomEvent.from_dict(d))

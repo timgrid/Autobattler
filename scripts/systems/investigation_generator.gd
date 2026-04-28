@@ -1,5 +1,4 @@
-class_name InvestigationGenerator
-extends Node
+extends RefCounted
 
 var _next_id: int = 0
 

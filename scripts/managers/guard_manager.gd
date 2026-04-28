@@ -75,16 +75,14 @@ func process_daily_fatigue() -> void:
 func serialize_all() -> Array:
 	var result: Array = []
 	for guard: GuardData in _guards.values():
-		result.append({
-			"id": guard.id,
-			"name": guard.guard_name,
-			"strength": guard.strength,
-			"perception": guard.perception,
-			"endurance": guard.endurance,
-			"level": guard.level,
-			"xp": guard.xp,
-			"status": guard.status,
-			"daily_wage": guard.daily_wage,
-			"squad_id": guard.squad_id,
-		})
+		result.append(guard.to_dict())
 	return result
+
+func deserialize_all(data: Array) -> void:
+	_guards.clear()
+	_next_id = 1
+	for d in data:
+		var guard := GuardData.from_dict(d)
+		_guards[guard.id] = guard
+		if guard.id >= _next_id:
+			_next_id = guard.id + 1
