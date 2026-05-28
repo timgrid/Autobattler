@@ -115,7 +115,10 @@ static func from_dict(d: Dictionary) -> InvestigationData:
 	inv.chain_id = d.get("chain_id", -1)
 	inv.chain_step = d.get("chain_step", 0)
 	inv.next_investigation_id = d.get("next_investigation_id", -1)
-	inv.available_decisions = d.get("available_decisions", [])
+	inv.available_decisions.clear()
+	for decision in d.get("available_decisions", []):
+		if decision is Dictionary:
+			inv.available_decisions.append(decision.duplicate(true))
 	inv.decision_made = d.get("decision_made", "")
 	inv.reward_gold = d.get("reward_gold", 50)
 	inv.reward_reputation = d.get("reward_reputation", 15.0)

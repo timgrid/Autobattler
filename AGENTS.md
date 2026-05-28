@@ -1,0 +1,30 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+`project.godot` is the entry point for the Godot 4.6 project. Runtime scenes live in `scenes/` (`scenes/main/game_world.tscn`, `scenes/ui/`, `scenes/map/`). Gameplay code is in `scripts/`, split by responsibility: `autoloads/` for global singletons, `managers/` for domain controllers, `systems/` for simulation logic, `ui/` for scene scripts, `data/` for resource-style classes, and `utils/` for shared constants. Art assets live in `assets/`, design notes and audits in `docs/`, and the editor plugin in `addons/godot_mcp/`.
+
+## Build, Test, and Development Commands
+Open the project in Godot 4.6.1 and use the editor for normal iteration.
+
+- `Godot_v4.6.1-stable_win64.exe --path D:\Programms\Max\GODOT\Autobattler`
+  Opens the project with the pinned engine version.
+- `Godot_v4.6.1-stable_win64.exe --path D:\Programms\Max\GODOT\Autobattler --editor`
+  Opens directly into the editor.
+- `Godot_v4.6.1-stable_win64.exe --path D:\Programms\Max\GODOT\Autobattler --headless --quit`
+  Fast import/syntax smoke check in CI-style workflows.
+- `.\tests\smoke\run_smoke_tests.ps1`
+  Runs the headless boot check and the save/load smoke suite in `tests/smoke/`.
+
+If Godot MCP is available, use `validate_script`, `read_scene`, and `get_errors` before submitting changes.
+
+## Coding Style & Naming Conventions
+Use UTF-8 source files and keep GDScript idiomatic. Follow the existing layout: `snake_case` for files, variables, and functions; `PascalCase` for scene/class concepts; one primary responsibility per script. Match surrounding indentation exactly, since the repo does not enforce it via `.editorconfig`; most GDScript files use tabs. Prefer explicit types where the codebase already does so, and avoid renaming autoload singletons without updating `project.godot`.
+
+## Testing Guidelines
+The repository now includes a minimal automated smoke suite under `tests/smoke/`. Run it before merging gameplay, save/load, or scene-structure changes. After editing gameplay code, validate changed scripts, review the Godot output for warnings, and run the main scene plus `.\tests\smoke\run_smoke_tests.ps1`. Name future test scenes/scripts after the feature they cover, for example `combat_resolver_test.gd`.
+
+## Commit & Pull Request Guidelines
+Recent history uses descriptive, milestone-style subjects such as `Sprint 13: UI redesign ...` and `Initial commit: ...`. Keep commits focused and use an imperative summary with a clear feature area or sprint label. PRs should include: what changed, impacted scenes/scripts, manual test steps, and screenshots or GIFs for UI work. Link related design docs or issues when the change affects core systems.
+
+## Configuration Tips
+Do not commit `.godot/` cache contents. Keep `addons/godot_mcp/` enabled in `project.godot` if your workflow depends on MCP-driven scene or script edits.

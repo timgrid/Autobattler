@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/smoke/autoload_contract_test.gd" id="1_k44op"]
+
+[node name="AutoloadContractTest" type="Node"]
+script = ExtResource("1_k44op")

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/smoke/full_day_report_test.gd" id="1_jf5n8"]
+
+[node name="FullDayReportTest" type="Node"]
+script = ExtResource("1_jf5n8")
