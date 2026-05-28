@@ -45,6 +45,7 @@ After a task passes verification, create a commit message using the repository t
 - Use `Conventional Commits`: `<type>[optional scope]: <description>`.
 - Prefer `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, or `perf`.
 - Fill in `Why`, `What`, `Verification`, and `Risks` when a body is useful.
+- New commits are checked locally by `.githooks/commit-msg` and in CI by `scripts/git/validate_commit_messages.ps1`.
 
 ## Review Checklist
 Before merging, ask the LLM to review for:

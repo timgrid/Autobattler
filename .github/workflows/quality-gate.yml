@@ -8,8 +8,35 @@ on:
   pull_request:
 
 jobs:
+  commit-messages:
+    name: Commit Messages
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate push commit messages
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: .\scripts\git\validate_commit_messages.ps1 "${{ github.event.before }}..${{ github.sha }}"
+
+      - name: Fetch PR base branch
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: git fetch origin "${{ github.base_ref }}"
+
+      - name: Validate PR commit messages
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: .\scripts\git\validate_commit_messages.ps1 "origin/${{ github.base_ref }}..HEAD"
+
   smoke-tests:
     name: Smoke Tests
+    needs: commit-messages
     runs-on: windows-latest
     timeout-minutes: 20
 

@@ -48,3 +48,14 @@ This configures:
 
 The `commit-msg` hook rejects subjects that do not match the expected
 pattern.
+
+## CI Enforcement
+New commit subjects are also validated in GitHub Actions by:
+
+```powershell
+.\scripts\git\validate_commit_messages.ps1
+```
+
+The CI check validates only the commits introduced by the current `push`
+or `pull_request`, so older non-conforming history does not block the
+repository from adopting the new format.
