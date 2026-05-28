@@ -27,7 +27,10 @@ jobs:
       - name: Verify Godot install
         shell: pwsh
         run: |
-          $godotExe = (Get-Command godot4 -ErrorAction Stop).Source
+          $godotExe = $env:GODOT
+          if (-not $godotExe) {
+            $godotExe = (Get-Command godot -ErrorAction Stop).Source
+          }
           echo "GODOT_PATH=$godotExe" >> $env:GITHUB_ENV
           & $godotExe --version
 
