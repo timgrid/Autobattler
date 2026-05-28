@@ -39,3 +39,6 @@ Invoke-Godot @("--headless", "--path", $projectRoot, "--scene", "res://tests/smo
 
 Write-Host "==> Full-day report suite"
 Invoke-Godot @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/full_day_report_test.tscn")
+
+Write-Host "==> Systems smoke suite"
+Invoke-Godot @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/systems_smoke_test.tscn")

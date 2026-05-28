@@ -1,0 +1,61 @@
+name: Feature Packet
+description: Structured implementation request for LLM-first development.
+title: "[Feature]: "
+labels:
+  - feature
+body:
+  - type: textarea
+    id: feature
+    attributes:
+      label: Feature
+      description: What should the player or developer be able to do after this change?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is included, and what is explicitly out of scope?
+    validations:
+      required: true
+  - type: textarea
+    id: touched_files
+    attributes:
+      label: Touched files
+      description: Expected scenes, scripts, docs, or data files.
+      placeholder: |
+        res://scripts/...
+        res://scenes/...
+        docs/...
+  - type: textarea
+    id: do_not_change
+    attributes:
+      label: Do not change
+      description: Files or systems that must remain untouched.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Concrete observable results.
+      placeholder: |
+        - Criterion 1
+        - Criterion 2
+        - Criterion 3
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification required
+      description: What checks must pass?
+      value: |
+        - validate changed scripts
+        - run .\scripts\ci\run_quality_gate.ps1
+        - inspect Godot editor errors/warnings
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Regression risks
+      description: Node paths, save/load, autoload APIs, signals, scene composition, etc.

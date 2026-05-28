@@ -1,0 +1,45 @@
+name: Bug Report
+description: Report a defect with enough detail for reproduction and verification.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is broken?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Suspected scope
+      description: Affected scenes, scripts, systems, or saves if known.
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification hints
+      description: Relevant logs, save files, or smoke tests to run.
