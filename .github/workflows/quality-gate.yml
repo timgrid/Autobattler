@@ -38,7 +38,7 @@ jobs:
     name: Smoke Tests
     needs: commit-messages
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - name: Checkout
@@ -60,6 +60,11 @@ jobs:
           }
           echo "GODOT_PATH=$godotExe" >> $env:GITHUB_ENV
           & $godotExe --version
+
+      - name: Import project
+        shell: pwsh
+        run: |
+          & $env:GODOT_PATH --headless --path . --import
 
       - name: Run quality gate
         shell: pwsh
