@@ -1,0 +1,19 @@
+#!/bin/sh
+
+commit_msg_file="$1"
+first_line=$(head -n 1 "$commit_msg_file" | tr -d '\r')
+
+pattern='^(feat|fix|refactor|docs|test|chore|perf)(\([a-z0-9._/-]+\))?: [a-z0-9]'
+
+if ! printf '%s' "$first_line" | grep -Eq "$pattern"; then
+  echo "Invalid commit message subject."
+  echo "Expected: <type>[optional scope]: <description>"
+  echo "Example: feat(ui): add patrol briefing panel"
+  exit 1
+fi
+
+case "$first_line" in
+  *.) echo "Commit subject must not end with a period."; exit 1 ;;
+esac
+
+exit 0

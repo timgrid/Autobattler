@@ -1,0 +1,50 @@
+# Conventional Commit format:
+# <type>[optional scope]: <description>
+#
+# Types:
+# feat     new feature
+# fix      bug fix
+# refactor code restructuring without feature/bug change
+# docs     documentation only
+# test     tests added or updated
+# chore    tooling, workflow, maintenance
+# perf     performance improvement
+#
+# Rules:
+# - imperative mood: "add", "fix", "refactor"
+# - lowercase description
+# - no trailing period
+# - keep subject concise
+#
+# Examples:
+# feat(ui): add patrol briefing panel
+# fix(save): restore investigation decisions safely
+# test(ci): cover full-day report flow
+# chore(workflow): fix godot executable detection
+#
+# Optional body sections:
+# Why:
+# - motivation
+#
+# What:
+# - concrete changes
+#
+# Verification:
+# - checks performed
+#
+# Risks:
+# - follow-up or known caveats
+
+<type>(<scope>): <description>
+
+Why:
+- 
+
+What:
+- 
+
+Verification:
+- 
+
+Risks:
+- 

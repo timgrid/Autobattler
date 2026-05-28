@@ -40,6 +40,12 @@ Do not move logic across layers unless the task explicitly includes refactoring.
 - Run the smoke suite in `tests/smoke/`.
 - For save-affecting work, verify a save/load roundtrip.
 
+## Commit Protocol
+After a task passes verification, create a commit message using the repository template in `.gitmessage.txt`.
+- Use `Conventional Commits`: `<type>[optional scope]: <description>`.
+- Prefer `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, or `perf`.
+- Fill in `Why`, `What`, `Verification`, and `Risks` when a body is useful.
+
 ## Review Checklist
 Before merging, ask the LLM to review for:
 - broken node paths
