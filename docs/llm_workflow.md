@@ -45,6 +45,7 @@ LLMs may scaffold scenes, boilerplate, tests, and serialization helpers. Human r
 
 ## Required Verification
 - Run `.\scripts\ci\validate_llm_workflow.ps1`.
+- Run `.\scripts\ci\validate_llm_policy.ps1` to classify the changed paths and enforce packet-policy rules when applicable.
 - Validate changed GDScript files.
 - Check Godot editor errors and warnings.
 - Run the smoke suite in `tests/smoke/`.
@@ -66,3 +67,5 @@ Before merging, ask the LLM to review for:
 - signal connections to missing nodes or methods
 - state transition drift
 - generated content normalization issues
+
+If core API-facing files change and `docs/contracts.md` is intentionally unchanged, the PR must state `Contract drift: none`.

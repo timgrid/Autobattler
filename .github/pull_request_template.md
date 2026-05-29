@@ -2,6 +2,12 @@
 
 Describe the player-facing outcome and the main technical change.
 
+## Task Routing
+
+```text
+Packet type:
+```
+
 ## Feature Packet
 
 ```text
@@ -43,5 +49,7 @@ Follow-up work:
 
 - Scenes touched:
 - Autoloads/managers touched:
+- Contract drift:
 - Generated scaffolding vs manual core note:
+- Generated content note:
 - Follow-up work:

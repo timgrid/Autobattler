@@ -12,6 +12,12 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
+Write-Host "==> Validating LLM path policy"
+& (Join-Path $repoRoot "scripts\ci\validate_llm_policy.ps1") -EventName "local"
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
+
 Write-Host "==> Running smoke suites"
 & (Join-Path $repoRoot "tests\smoke\run_smoke_tests.ps1") -GodotPath $GodotPath
 if ($LASTEXITCODE -ne 0) {

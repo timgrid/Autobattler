@@ -22,11 +22,12 @@ Use UTF-8 source files and keep GDScript idiomatic. Follow the existing layout: 
 
 ## Testing Guidelines
 The repository now includes a minimal automated smoke suite under `tests/smoke/`. Run it before merging gameplay, save/load, or scene-structure changes. After editing gameplay code, validate changed scripts, review the Godot output for warnings, and run the main scene plus `.\tests\smoke\run_smoke_tests.ps1`. Name future test scenes/scripts after the feature they cover, for example `combat_resolver_test.gd`.
-Also run `.\scripts\ci\validate_llm_workflow.ps1` when changing workflow docs, templates, PR process, or generated-content rules.
+Also run `.\scripts\ci\validate_llm_workflow.ps1` when changing workflow docs, templates, PR process, or generated-content rules. Run `.\scripts\ci\validate_llm_policy.ps1` to classify changed paths and confirm the right packet/review policy before opening a PR.
 
 ## Commit & Pull Request Guidelines
 Use `Conventional Commits` for new history: `<type>[optional scope]: <description>`. Allowed types are `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, and `perf`. Keep the subject imperative, lowercase, and without trailing punctuation, for example `fix(save): restore investigation decisions safely`. When useful, add short `Why`, `What`, `Verification`, and `Risks` sections in the body. Run `.\scripts\git\install_git_conventions.ps1` to enable the local commit template and hook validator. The repository also enforces commit-subject validation for new commits in GitHub Actions through `scripts/git/validate_commit_messages.ps1`. PRs should include: what changed, impacted scenes/scripts, manual test steps, and screenshots or GIFs for UI work. Link related design docs or issues when the change affects core systems.
 Choose the task template that matches the work in `docs/templates/`, and include a review report for non-trivial changes. Scene work should use a scene packet, UI work should use a UI packet, save work should use a save packet, and generated content should go through `content/generated/` plus a content packet.
+If core API-facing files change, either update `docs/contracts.md` or state `Contract drift: none` in the PR notes.
 
 ## Configuration Tips
 Do not commit `.godot/` cache contents. Keep `addons/godot_mcp/` enabled in `project.godot` if your workflow depends on MCP-driven scene or script edits.
