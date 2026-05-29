@@ -78,20 +78,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Setup Godot 4.6.1
-        uses: chickensoft-games/setup-godot@v2
-        with:
-          version: 4.6.1
-          use-dotnet: false
-          include-templates: false
-
-      - name: Verify Godot install
+      - name: Install Godot 4.6.1
         shell: pwsh
         run: |
-          $godotExe = $env:GODOT
-          if (-not $godotExe) {
-            $godotExe = (Get-Command godot -ErrorAction Stop).Source
+          $godotVersion = "4.6.1"
+          $godotZipName = "Godot_v4.6.1-stable_win64.exe.zip"
+          $godotExeName = "Godot_v4.6.1-stable_win64.exe"
+          $installRoot = Join-Path $env:RUNNER_TEMP "godot"
+          $zipPath = Join-Path $env:RUNNER_TEMP $godotZipName
+          $extractPath = Join-Path $installRoot "4.6.1"
+
+          if (-not (Test-Path $extractPath)) {
+            New-Item -ItemType Directory -Force -Path $extractPath | Out-Null
+            $downloadUrl = "https://github.com/godotengine/godot-builds/releases/download/4.6.1-stable/$godotZipName"
+            Invoke-WebRequest -Uri $downloadUrl -OutFile $zipPath
+            Expand-Archive -LiteralPath $zipPath -DestinationPath $extractPath -Force
           }
+
+          $godotExe = Join-Path $extractPath $godotExeName
+          if (-not (Test-Path $godotExe)) {
+            throw "Godot executable not found at $godotExe"
+          }
+
           echo "GODOT_PATH=$godotExe" >> $env:GITHUB_ENV
           & $godotExe --version
 
