@@ -5,6 +5,7 @@ Use LLMs as implementation agents without giving them uncontrolled write access 
 
 Pattern status and short definitions live in `docs/llm_pattern_matrix.md`.
 Pattern-specific working rules live in `docs/llm_playbook.md`.
+Long-lived decision history lives in `docs/adr/`.
 
 ## Feature Packet Format
 Each task should start with a short spec:
@@ -29,6 +30,8 @@ When the task is specialized, prefer the matching packet in `docs/templates/` ov
 4. Apply the smallest patch that satisfies the acceptance criteria.
 5. Run the verification steps.
 6. Run a review pass focused on regressions, not style, and record it using `docs/templates/review_report.md`.
+
+If the task changes a long-lived architectural rule or introduces a new one, add or update an ADR in `docs/adr/`.
 
 ## Layer Rules
 - `scripts/autoloads/`: global coordination and persistence only.

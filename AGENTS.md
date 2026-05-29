@@ -2,6 +2,7 @@
 
 ## Project Structure & Module Organization
 `project.godot` is the entry point for the Godot 4.6 project. Runtime scenes live in `scenes/` (`scenes/main/game_world.tscn`, `scenes/ui/`, `scenes/map/`). Gameplay code is in `scripts/`, split by responsibility: `autoloads/` for global singletons, `managers/` for domain controllers, `systems/` for simulation logic, `ui/` for scene scripts, `data/` for resource-style classes, and `utils/` for shared constants. Art assets live in `assets/`, design notes and audits in `docs/`, and the editor plugin in `addons/godot_mcp/`.
+Architecture decision records live in `docs/adr/`; use them for long-lived "why this exists" decisions, not just implementation notes.
 
 ## Build, Test, and Development Commands
 Open the project in Godot 4.6.1 and use the editor for normal iteration.

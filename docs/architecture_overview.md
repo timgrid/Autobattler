@@ -24,3 +24,6 @@ Keep managers authoritative. Systems should not become hidden state stores.
 
 ## Testing Boundary
 Smoke tests should assert invariants at the manager/autoload boundary: game boot, default districts, generated guards, patrol routes, crimes, and save/load roundtrips.
+
+## Decision Memory
+Use `docs/adr/` for architectural decisions that explain why the system is shaped this way. Overview docs describe the structure; ADRs explain the intent and tradeoffs behind major choices.
