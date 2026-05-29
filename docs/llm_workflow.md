@@ -31,7 +31,7 @@ When the task is specialized, prefer the matching packet in `docs/templates/` ov
 5. Run the verification steps.
 6. Run a review pass focused on regressions, not style, and record it using `docs/templates/review_report.md`.
 
-If the task changes a long-lived architectural rule or introduces a new one, add or update an ADR in `docs/adr/`.
+If the task changes a long-lived architectural rule or introduces a new one, add or update an ADR in `docs/adr/`. PRs for architecture- or workflow-relevant changes must also state `ADR impact:` as `new adr`, `update existing`, or `none`.
 
 ## Layer Rules
 - `scripts/autoloads/`: global coordination and persistence only.

@@ -23,3 +23,13 @@ Use ADRs when a decision changes:
 
 ## When To Write One
 Write an ADR when "why we chose this" matters as much as "what the code does." This is especially important for `LLM-first` development, where the model should understand intent, not just implementation.
+
+## PR Policy
+For architecture- or workflow-relevant changes, the PR must state `ADR impact:` with one of:
+- `new adr`
+- `update existing`
+- `none`
+
+Use `new adr` when the change introduces a new long-lived architectural rule or tradeoff.
+Use `update existing` when the change alters the reasoning or consequences of an accepted decision already recorded in `docs/adr/`.
+Use `none` only when the change does not alter architectural intent, even if it touches core code.

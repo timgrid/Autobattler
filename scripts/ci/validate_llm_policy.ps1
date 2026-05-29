@@ -105,7 +105,22 @@ $isCoreChange = Test-AnyMatch -Files $changedFiles -Patterns @(
     '^scripts/systems/combat_resolver\.gd$',
     '^scripts/autoloads/save_manager\.gd$'
 )
+$isAdrRelevantChange = Test-AnyMatch -Files $changedFiles -Patterns @(
+    '^scripts/autoloads/',
+    '^scripts/managers/',
+    '^scripts/systems/',
+    '^scripts/ci/',
+    '^\.github/workflows/',
+    '^docs/llm_',
+    '^docs/contracts\.md$',
+    '^docs/architecture_overview\.md$',
+    '^docs/templates/save_packet\.md$',
+    '^project\.godot$'
+)
 $hasContractsDocChange = $changedFiles -contains "docs/contracts.md"
+$hasAdrChange = Test-AnyMatch -Files $changedFiles -Patterns @(
+    '^docs/adr/'
+)
 
 Write-Host "==> LLM policy scope"
 Write-Host "Range: $Range"
@@ -191,6 +206,31 @@ if ($isCoreChange) {
     $contractDriftValue = Get-BodyFieldValue -Body $PullRequestBody -FieldName "Contract drift:"
     if (-not $hasContractsDocChange -and $contractDriftValue.ToLowerInvariant() -ne "none") {
         $failures += "Core API-facing changes must either update docs/contracts.md or set 'Contract drift: none' in the PR body."
+    }
+}
+
+if ($isAdrRelevantChange) {
+    $adrImpactValue = Get-BodyFieldValue -Body $PullRequestBody -FieldName "ADR impact:"
+    if (-not $adrImpactValue) {
+        $failures += "ADR impact must be filled for architecture- or workflow-relevant changes."
+    } else {
+        $adrImpactNormalized = $adrImpactValue.ToLowerInvariant()
+        $allowsNoAdr = @("none", "update existing", "new adr")
+        if ($allowsNoAdr -notcontains $adrImpactNormalized) {
+            $failures += "ADR impact must be one of: none, update existing, new adr."
+        }
+
+        if (-not $hasAdrChange -and $adrImpactNormalized -eq "new adr") {
+            $failures += "ADR impact is 'new adr' but no file under docs/adr/ was changed."
+        }
+
+        if ($hasAdrChange -and $adrImpactNormalized -eq "none") {
+            $failures += "ADR impact cannot be 'none' when docs/adr/ changed."
+        }
+
+        if ($isCoreChange -and -not $hasAdrChange -and $adrImpactNormalized -ne "update existing" -and $adrImpactNormalized -ne "none") {
+            $failures += "Core or workflow changes should usually update or add an ADR unless explicitly marked as none."
+        }
     }
 }
 
