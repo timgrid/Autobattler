@@ -21,6 +21,7 @@ func _run() -> void:
 	_check_crime_generator()
 	_check_investigation_generator()
 	_check_combat_resolver()
+	await _cleanup_runtime_state(game_world)
 
 	_finish_test("SystemsSmokeTest")
 
@@ -33,6 +34,7 @@ func _check_crime_generator() -> void:
 		_assert_condition(crime.day_occurred == TimeManager.current_day, "Generated crime should use the current game day.")
 		_assert_condition(crime.location.x >= 0.0 and crime.location.y >= 0.0, "Generated crime should have a valid map position.")
 	crimes.clear()
+	generator.free()
 	generator = null
 
 func _check_investigation_generator() -> void:
@@ -87,9 +89,20 @@ func _check_combat_resolver() -> void:
 	InvestigationManager.closed_investigations.clear()
 	result = null
 	crime = null
+	resolver.free()
 	resolver = null
 	guards.clear()
 	squad = null
 
 func _assert_condition(condition: bool, message: String) -> void:
 	_record_assertion(condition, message)
+
+func _cleanup_runtime_state(game_world: Node) -> void:
+	InvestigationManager.active_investigations.clear()
+	InvestigationManager.closed_investigations.clear()
+
+	if game_world:
+		game_world.queue_free()
+
+	for _i in range(3):
+		await get_tree().process_frame
