@@ -20,6 +20,7 @@ If Godot MCP is available, use `validate_script`, `read_scene`, and `get_errors`
 
 ## Coding Style & Naming Conventions
 Use UTF-8 source files and keep GDScript idiomatic. Follow the existing layout: `snake_case` for files, variables, and functions; `PascalCase` for scene/class concepts; one primary responsibility per script. Match surrounding indentation exactly, since the repo does not enforce it via `.editorconfig`; most GDScript files use tabs. Prefer explicit types where the codebase already does so, and avoid renaming autoload singletons without updating `project.godot`.
+LLMs and contributors should also follow [docs/idioms.md](D:/Programms/Max/GODOT/Autobattler/docs/idioms.md:1) to avoid introducing a new personal style or cross-layer abstractions that do not fit the repository.
 
 ## Testing Guidelines
 The repository now includes a minimal automated smoke suite under `tests/smoke/`. Run it before merging gameplay, save/load, or scene-structure changes. After editing gameplay code, validate changed scripts, review the Godot output for warnings, and run the main scene plus `.\tests\smoke\run_smoke_tests.ps1`. Name future test scenes/scripts after the feature they cover, for example `combat_resolver_test.gd`.

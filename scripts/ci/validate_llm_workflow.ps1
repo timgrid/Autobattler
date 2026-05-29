@@ -6,6 +6,7 @@ $requiredFiles = @(
     "docs/llm_workflow.md",
     "docs/llm_playbook.md",
     "docs/contracts.md",
+    "docs/idioms.md",
     "docs/llm_pattern_matrix.md",
     "docs/adr/README.md",
     "docs/adr/0000-template.md",

@@ -6,6 +6,7 @@ Use LLMs as implementation agents without giving them uncontrolled write access 
 Pattern status and short definitions live in `docs/llm_pattern_matrix.md`.
 Pattern-specific working rules live in `docs/llm_playbook.md`.
 Long-lived decision history lives in `docs/adr/`.
+Repository-specific style idioms live in `docs/idioms.md`.
 
 ## Feature Packet Format
 Each task should start with a short spec:
@@ -26,10 +27,11 @@ When the task is specialized, prefer the matching packet in `docs/templates/` ov
 ## Execution Loop
 1. Read the affected scene, scripts, autoloads, and data classes before editing.
 2. If scenes or UI are touched, capture the relevant node paths and visible states in a scene or UI packet.
-3. Write a short plan that names the exact files, contracts, and risks.
-4. Apply the smallest patch that satisfies the acceptance criteria.
-5. Run the verification steps.
-6. Run a review pass focused on regressions, not style, and record it using `docs/templates/review_report.md`.
+3. Check `docs/idioms.md` and match the surrounding layer's local style instead of importing a new one.
+4. Write a short plan that names the exact files, contracts, and risks.
+5. Apply the smallest patch that satisfies the acceptance criteria.
+6. Run the verification steps.
+7. Run a review pass focused on regressions and idiom drift, and record it using `docs/templates/review_report.md`.
 
 If the task changes a long-lived architectural rule or introduces a new one, add or update an ADR in `docs/adr/`. PRs for architecture- or workflow-relevant changes must also state `ADR impact:` as `new adr`, `update existing`, or `none`.
 
