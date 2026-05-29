@@ -3,6 +3,9 @@
 ## Goal
 Use LLMs as implementation agents without giving them uncontrolled write access to the project. Every change should move through a small, repeatable loop: read, plan, patch, verify, review.
 
+Pattern status and short definitions live in `docs/llm_pattern_matrix.md`.
+Pattern-specific working rules live in `docs/llm_playbook.md`.
+
 ## Feature Packet Format
 Each task should start with a short spec:
 
@@ -17,13 +20,15 @@ Regression risks:
 ```
 
 Keep packets narrow. Good packets are single-screen UI work, one gameplay rule, one save/load change, or one manager/system integration.
+When the task is specialized, prefer the matching packet in `docs/templates/` over the generic feature packet.
 
 ## Execution Loop
 1. Read the affected scene, scripts, autoloads, and data classes before editing.
-2. Write a short plan that names the exact files and risks.
-3. Apply the smallest patch that satisfies the acceptance criteria.
-4. Run the verification steps.
-5. Run a review pass focused on regressions, not style.
+2. If scenes or UI are touched, capture the relevant node paths and visible states in a scene or UI packet.
+3. Write a short plan that names the exact files, contracts, and risks.
+4. Apply the smallest patch that satisfies the acceptance criteria.
+5. Run the verification steps.
+6. Run a review pass focused on regressions, not style, and record it using `docs/templates/review_report.md`.
 
 ## Layer Rules
 - `scripts/autoloads/`: global coordination and persistence only.
@@ -33,8 +38,13 @@ Keep packets narrow. Good packets are single-screen UI work, one gameplay rule, 
 - `scripts/data/`: serializable state and resource-like data objects.
 
 Do not move logic across layers unless the task explicitly includes refactoring.
+Prefer data-first changes for tunable gameplay rules and keep stable contracts aligned with `docs/contracts.md`.
+
+## Core Ownership
+LLMs may scaffold scenes, boilerplate, tests, and serialization helpers. Human review should stay stricter for core logic in save/load, combat resolution, economy, reputation, and other systems that can invalidate existing runs.
 
 ## Required Verification
+- Run `.\scripts\ci\validate_llm_workflow.ps1`.
 - Validate changed GDScript files.
 - Check Godot editor errors and warnings.
 - Run the smoke suite in `tests/smoke/`.
@@ -54,3 +64,5 @@ Before merging, ask the LLM to review for:
 - `class_name` collisions
 - save schema compatibility
 - signal connections to missing nodes or methods
+- state transition drift
+- generated content normalization issues

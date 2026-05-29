@@ -1,0 +1,43 @@
+# Contracts
+
+This file records stable public contracts that LLM-driven changes should preserve or update deliberately.
+
+## Autoload Contracts
+- `GameManager`
+  - Owns top-level game state transitions.
+  - Public flow methods include `start_new_game()` and `run_full_day()`.
+  - Changes here require state-flow review and smoke coverage.
+- `TimeManager`
+  - Owns day/time advancement and pause state.
+  - Public methods must keep simulation flow predictable for smoke tests.
+- `SaveManager`
+  - Owns save/load entry points and backward-compatible defaults.
+  - Save schema changes require `docs/templates/save_packet.md`.
+- `EventBus`
+  - Emits stable gameplay and UI coordination signals.
+  - Renaming or removing signals requires explicit review of listeners.
+
+## Manager Contracts
+- Managers own mutable domain state and should expose retrieval and mutation APIs without hiding extra global state elsewhere.
+- A manager change must declare:
+  - methods added or removed
+  - return shape changes
+  - signals or events emitted
+  - save/load impact if the manager owns serializable state
+
+## System Contracts
+- Systems should be deterministic given the same inputs and world state.
+- A system change must declare:
+  - required input data objects
+  - changed output shape
+  - side effects on manager state
+  - invariants that should stay true after execution
+
+## State-Machine Contracts
+Use named states for multi-step flows. At minimum, document:
+- current state identifiers
+- allowed transitions
+- side effects on enter
+- side effects on exit
+
+The day loop already depends on explicit game states and should remain the reference pattern for future flow-heavy features.
