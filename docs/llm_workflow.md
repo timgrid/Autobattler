@@ -51,6 +51,7 @@ LLMs may scaffold scenes, boilerplate, tests, and serialization helpers. Human r
 ## Required Verification
 - Run `.\scripts\ci\validate_llm_workflow.ps1`.
 - Run `.\scripts\ci\validate_llm_policy.ps1` to classify the changed paths and enforce packet-policy rules when applicable.
+- Run `.\scripts\ci\validate_idioms.ps1` to catch style drift, forbidden layer access, and changed-file idiom violations.
 - Validate changed GDScript files.
 - Check Godot editor errors and warnings.
 - Run the smoke suite in `tests/smoke/`.

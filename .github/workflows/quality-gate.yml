@@ -66,11 +66,41 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: .\scripts\ci\validate_llm_policy.ps1 -Range "origin/${{ github.base_ref }}..HEAD" -EventName "pull_request" -PullRequestBody $env:PR_BODY
 
+  idioms:
+    name: Idiom Checks
+    needs: commit-messages
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Validate push idioms
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: .\scripts\ci\validate_idioms.ps1 -Range "${{ github.event.before }}..${{ github.sha }}" -EventName "push"
+
+      - name: Fetch PR base branch
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: git fetch origin "${{ github.base_ref }}"
+
+      - name: Validate PR idioms
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: .\scripts\ci\validate_idioms.ps1 -Range "origin/${{ github.base_ref }}..HEAD" -EventName "pull_request" -PullRequestBody $env:PR_BODY
+
   smoke-tests:
     name: Smoke Tests
     needs:
       - commit-messages
       - llm-policy
+      - idioms
     runs-on: windows-latest
     timeout-minutes: 30
 

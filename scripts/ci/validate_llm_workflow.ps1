@@ -20,6 +20,7 @@ $requiredFiles = @(
     "docs/templates/review_report.md",
     ".github/pull_request_template.md",
     "scripts/git/validate_commit_messages.ps1",
+    "scripts/ci/validate_idioms.ps1",
     "content/generated/README.md"
 )
 

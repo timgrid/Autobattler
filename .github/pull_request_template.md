@@ -49,6 +49,7 @@ Follow-up work:
 
 - Scenes touched:
 - Autoloads/managers touched:
+- Idiom drift:
 - ADR impact:
 - Contract drift:
 - Generated scaffolding vs manual core note:
