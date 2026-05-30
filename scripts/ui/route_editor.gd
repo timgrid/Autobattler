@@ -9,8 +9,6 @@ var current_route_name: String = ""
 var waypoint_markers: Array[Sprite2D] = []
 var preview_line: Line2D = null
 var _route_counter: int = 0
-
-# Waypoint texture
 var waypoint_tex: Texture2D
 
 signal route_created(route: PatrolRoute)
@@ -57,34 +55,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 		var world_pos: Vector2 = get_global_mouse_position()
-
 		if mb.button_index == MOUSE_BUTTON_LEFT:
-			# Place waypoint
 			_place_waypoint(world_pos)
 			get_viewport().set_input_as_handled()
-
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
-			# Finish route
 			if current_waypoints.size() >= 2:
 				_finish_route()
 			else:
 				EventBus.notification_requested.emit("Нужно минимум 2 точки для маршрута!", "warning")
 			get_viewport().set_input_as_handled()
-
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
-			# Cancel
 			cancel_editing()
 			EventBus.notification_requested.emit("Редактирование отменено", "info")
 			get_viewport().set_input_as_handled()
 
-	# Update preview line to mouse cursor
 	if event is InputEventMouseMotion and state == EditorState.PLACING_WAYPOINTS and not current_waypoints.is_empty():
 		_update_preview(get_global_mouse_position())
 
 func _place_waypoint(pos: Vector2) -> void:
 	current_waypoints.append(pos)
-
-	# Visual marker
 	var marker := Sprite2D.new()
 	marker.texture = waypoint_tex
 	marker.position = pos
@@ -93,7 +82,6 @@ func _place_waypoint(pos: Vector2) -> void:
 	add_child(marker)
 	waypoint_markers.append(marker)
 
-	# Number label
 	var label := Label.new()
 	label.text = str(current_waypoints.size())
 	label.position = Vector2(-5, -20)
@@ -101,15 +89,11 @@ func _place_waypoint(pos: Vector2) -> void:
 	label.add_theme_color_override("font_color", Color.WHITE)
 	marker.add_child(label)
 
-	# Update preview line
 	preview_line.add_point(pos)
-
 	EventBus.notification_requested.emit("Точка %d добавлена" % current_waypoints.size(), "info")
 
 func _update_preview(mouse_pos: Vector2) -> void:
-	# Show a temp line from last waypoint to mouse
 	var total_points: int = current_waypoints.size()
-	# Ensure preview_line has exactly total_points + 1 points
 	while preview_line.get_point_count() > total_points:
 		preview_line.remove_point(preview_line.get_point_count() - 1)
 	if preview_line.get_point_count() == total_points:
@@ -118,26 +102,22 @@ func _update_preview(mouse_pos: Vector2) -> void:
 		preview_line.set_point_position(total_points, mouse_pos)
 
 func _finish_route() -> void:
-	# Determine which districts the route covers
 	var covered_districts: Array[int] = []
 	for district: DistrictData in DistrictManager.get_all_districts():
-		for wp: Vector2 in current_waypoints:
-			var district_rect := Rect2(district.map_position, district.map_size)
-			if district_rect.has_point(wp):
+		for waypoint: Vector2 in current_waypoints:
+			if district.contains_point(waypoint):
 				if district.id not in covered_districts:
 					covered_districts.append(district.id)
 				break
 
-	# Create route
 	var route := RouteManager.create_route(current_route_name, current_waypoints.duplicate(), true)
 	RouteManager.set_covered_districts(route.id, covered_districts)
 
-	# Build coverage text
 	var district_names: Array[String] = []
-	for did: int in covered_districts:
-		var d: DistrictData = DistrictManager.get_district(did)
-		if d:
-			district_names.append(d.district_name)
+	for district_id: int in covered_districts:
+		var district: DistrictData = DistrictManager.get_district(district_id)
+		if district:
+			district_names.append(district.district_name)
 	var coverage_text: String = ", ".join(district_names) if not district_names.is_empty() else "нет"
 
 	EventBus.notification_requested.emit(
@@ -145,7 +125,6 @@ func _finish_route() -> void:
 		"success"
 	)
 
-	# Clean up
 	state = EditorState.INACTIVE
 	_clear_markers()
 	preview_line.visible = false

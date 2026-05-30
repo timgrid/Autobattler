@@ -1,7 +1,6 @@
 extends Node
 ## Generates random crime events based on district crime rates.
 
-# Crime templates: defines base stats per crime type
 var _templates: Dictionary = {
 	CrimeEvent.CrimeType.THEFT: {
 		"severity": CrimeEvent.Severity.MINOR,
@@ -38,7 +37,6 @@ var _templates: Dictionary = {
 	},
 }
 
-# District type → weighted crime type chances
 var _district_weights: Dictionary = {
 	DistrictData.DistrictType.RESIDENTIAL: {
 		CrimeEvent.CrimeType.THEFT: 3,
@@ -71,44 +69,36 @@ var _district_weights: Dictionary = {
 }
 
 func generate_daily_crimes() -> Array[CrimeEvent]:
-	## Generate crimes for all districts for one day.
 	var all_crimes: Array[CrimeEvent] = []
 	for district: DistrictData in DistrictManager.get_all_districts():
-		var crimes := _generate_for_district(district)
-		all_crimes.append_array(crimes)
+		all_crimes.append_array(_generate_for_district(district))
 	return all_crimes
 
 func _generate_for_district(district: DistrictData) -> Array[CrimeEvent]:
 	var crimes: Array[CrimeEvent] = []
-	# Base number of crimes depends on crime rate and population
 	var expected: float = district.current_crime_rate * (district.population / 200.0)
-	# At least 0, capped by crime rate
 	var count: int = maxi(0, roundi(expected + randf_range(-0.5, 0.5)))
 
-	for i in range(count):
-		# 15% шанс на тяжкое преступление (Расследование)
+	for _i in range(count):
 		if randf() < 0.15:
 			var inv_type = ["murder", "kidnapping", "smuggling", "conspiracy"].pick_random()
-			var loc = Vector2(
-				district.map_position.x + randf() * district.map_size.x,
-				district.map_position.y + randf() * district.map_size.y
-			)
 			InvestigationManager.open_investigation(
-				inv_type, district.district_name, loc
+				inv_type,
+				district.district_name,
+				district.get_random_point()
 			)
-			continue # Переходим к следующему, это дело теперь ведётся InvestigationManager-ом
-			
+			continue
+
 		var crime_type: CrimeEvent.CrimeType = _pick_crime_type(district)
-		var crime := _create_crime(crime_type, district)
-		crimes.append(crime)
+		crimes.append(_create_crime(crime_type, district))
 
 	return crimes
 
 func _pick_crime_type(district: DistrictData) -> CrimeEvent.CrimeType:
 	var weights: Dictionary = _district_weights.get(district.district_type, {})
 	var total_weight: int = 0
-	for w in weights.values():
-		total_weight += w
+	for weight in weights.values():
+		total_weight += weight
 
 	var roll: int = randi() % maxi(total_weight, 1)
 	var accumulated: int = 0
@@ -135,11 +125,5 @@ func _create_crime(crime_type: CrimeEvent.CrimeType, district: DistrictData) -> 
 	crime.perpetrator_strength = template["perpetrator_strength"]
 	crime.perpetrator_count = template["perpetrator_count"]
 	crime.days_until_cold = template["days_until_cold"]
-
-	# Random position within district bounds
-	crime.location = Vector2(
-		district.map_position.x + randf() * district.map_size.x,
-		district.map_position.y + randf() * district.map_size.y
-	)
-
+	crime.location = district.get_random_point()
 	return crime

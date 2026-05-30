@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c3v7s47yq2n83"]
+
+[ext_resource type="Script" path="res://tests/smoke/city_layout_generator_test.gd" id="1_fc0xj"]
+
+[node name="CityLayoutGeneratorTest" type="Node"]
+script = ExtResource("1_fc0xj")

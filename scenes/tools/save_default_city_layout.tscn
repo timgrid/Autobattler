@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bv0g6fckh6m7o"]
+
+[ext_resource type="Script" path="res://scripts/tools/save_default_city_layout.gd" id="1_wv3ab"]
+
+[node name="SaveDefaultCityLayout" type="Node"]
+script = ExtResource("1_wv3ab")

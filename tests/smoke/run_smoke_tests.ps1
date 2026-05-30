@@ -42,3 +42,6 @@ Invoke-Godot @("--headless", "--path", $projectRoot, "--scene", "res://tests/smo
 
 Write-Host "==> Systems smoke suite"
 Invoke-Godot @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/systems_smoke_test.tscn")
+
+Write-Host "==> City layout generator suite"
+Invoke-Godot @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/city_layout_generator_test.tscn")

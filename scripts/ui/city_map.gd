@@ -1,19 +1,41 @@
 extends Node2D
-## Initializes and visually represents the city map with districts and buildings.
+## Renders the procedural city layout, routes, and active incidents.
+
+const DISTRICT_COLORS := {
+	DistrictData.DistrictType.RESIDENTIAL: Color("6b8f71"),
+	DistrictData.DistrictType.COMMERCIAL: Color("9d7f4f"),
+	DistrictData.DistrictType.SLUMS: Color("6c5b5b"),
+	DistrictData.DistrictType.PORT: Color("4d728c"),
+	DistrictData.DistrictType.TEMPLE: Color("7d6998"),
+	DistrictData.DistrictType.PALACE: Color("9a8c5b"),
+}
+
+const GENERIC_BUILDING_COLOR := Color(0.18, 0.16, 0.14, 0.72)
+const LANDMARK_BUILDING_COLOR := Color(0.83, 0.77, 0.57, 0.92)
+const ROAD_SHADOW_COLOR := Color(0.07, 0.06, 0.05, 0.65)
+const ROAD_COLOR := Color(0.78, 0.73, 0.63, 0.92)
 
 @onready var districts_node: Node2D = $Districts
 @onready var buildings_node: Node2D = $Buildings
-@onready var route_editor: Node2D = $RouteEditor
+@onready var route_editor: Node = get_node_or_null("RouteEditor")
 
-var _tooltip: Node = null  # MapTooltip reference
-
-var _district_sprites: Dictionary = {}  # district_id -> Sprite2D
-var _district_labels: Dictionary = {}   # district_id -> Label
+var _tooltip: Node = null
+var _district_shapes: Dictionary = {}
+var _district_labels: Dictionary = {}
 var _route_lines: Array[Line2D] = []
-var _squad_markers: Dictionary = {}     # squad_id -> Sprite2D
-var _crime_markers_map: Dictionary = {} # crime_id -> Sprite2D
+var _squad_markers: Dictionary = {}
+var _crime_markers_map: Dictionary = {}
+var _inv_markers_map: Dictionary = {}
+var _landmark_layouts: Array = []
+
+var _roads_node: Node2D = null
+var _secondary_districts_node: Node2D = null
+var _district_overlay_node: Node2D = null
+var _generic_buildings_node: Node2D = null
+var _landmarks_node: Node2D = null
 
 func _ready() -> void:
+	_ensure_generated_nodes()
 	_build_map()
 	EventBus.squad_dispatched.connect(_on_squad_changed)
 	EventBus.squad_returned.connect(_on_squad_changed)
@@ -21,8 +43,22 @@ func _ready() -> void:
 	EventBus.crime_resolved.connect(_on_crime_resolved)
 	InvestigationManager.investigation_opened.connect(_on_investigation_opened)
 	InvestigationManager.investigation_resolved.connect(_on_investigation_resolved)
-	# Find tooltip
 	call_deferred("_find_tooltip")
+
+func _ensure_generated_nodes() -> void:
+	_roads_node = _ensure_child_node(districts_node, "GeneratedRoads")
+	_secondary_districts_node = _ensure_child_node(districts_node, "SecondaryDistricts")
+	_district_overlay_node = _ensure_child_node(districts_node, "DistrictOverlays")
+	_generic_buildings_node = _ensure_child_node(buildings_node, "GenericBuildings")
+	_landmarks_node = _ensure_child_node(buildings_node, "Landmarks")
+
+func _ensure_child_node(parent: Node2D, child_name: String) -> Node2D:
+	var child := parent.get_node_or_null(child_name) as Node2D
+	if child == null:
+		child = Node2D.new()
+		child.name = child_name
+		parent.add_child(child)
+	return child
 
 func _find_tooltip() -> void:
 	_tooltip = get_tree().root.find_child("MapTooltip", true, false)
@@ -31,7 +67,6 @@ func _on_squad_changed(_squad: SquadData) -> void:
 	_update_routes_and_markers()
 
 func _build_map() -> void:
-	# Ensure districts are set up
 	if DistrictManager.get_all_districts().is_empty():
 		DistrictManager.setup_default_districts()
 	if FactionManager.get_all_factions().is_empty():
@@ -39,180 +74,264 @@ func _build_map() -> void:
 	if BuildingManager.get_all_buildings().is_empty():
 		BuildingManager.setup_default_buildings()
 
-	# Create visual for each district
+	_clear_map_visuals()
+
+	var layout = DistrictManager.get_current_layout()
+	if layout == null:
+		DistrictManager.setup_default_districts()
+		layout = DistrictManager.get_current_layout()
+	if layout == null:
+		return
+
+	for secondary_layout in layout.secondary_district_layouts:
+		_create_secondary_district_visual(secondary_layout)
+
 	for district: DistrictData in DistrictManager.get_all_districts():
 		_create_district_visual(district)
 
-	# Add key buildings
-	_add_building("Казарма", Vector2(80, 180), "res://assets/sprites/map/building_barracks.png")
-	_add_building("Тюрьма", Vector2(160, 160), "res://assets/sprites/map/building_prison.png")
-	_add_building("Таверна", Vector2(500, 200), "res://assets/sprites/map/building_tavern.png")
-	_add_building("Рынок", Vector2(520, 140), "res://assets/sprites/map/building_tavern.png")
-	_add_building("Таверна", Vector2(300, 480), "res://assets/sprites/map/building_tavern.png")
+	for road_path in layout.road_paths:
+		_create_road_visual(road_path)
+
+	for building_layout in layout.building_layouts:
+		_create_building_visual(building_layout)
+
+	_update_routes_and_markers()
+
+func _clear_map_visuals() -> void:
+	for node in [_roads_node, _secondary_districts_node, _district_overlay_node, _generic_buildings_node, _landmarks_node]:
+		if node:
+			for child in node.get_children():
+				child.queue_free()
+	_district_shapes.clear()
+	_district_labels.clear()
+	_landmark_layouts.clear()
+
+func _create_secondary_district_visual(layout) -> void:
+	if layout.boundary_points.size() < 3:
+		return
+
+	var polygon := Polygon2D.new()
+	polygon.polygon = PackedVector2Array(layout.boundary_points)
+	polygon.color = _get_district_color(layout.district_type, 0.10)
+	_secondary_districts_node.add_child(polygon)
+
+	var outline := Line2D.new()
+	outline.width = 1.2
+	outline.default_color = _get_district_color(layout.district_type, 0.30)
+	outline.closed = true
+	outline.points = PackedVector2Array(layout.boundary_points)
+	_secondary_districts_node.add_child(outline)
 
 func _create_district_visual(district: DistrictData) -> void:
-	# District background sprite
-	var sprite := Sprite2D.new()
-	sprite.name = "District_%d" % district.id
-	sprite.position = district.map_position + district.map_size / 2.0
-	sprite.centered = true
+	if district.boundary_points.size() < 3:
+		return
 
-	var tex_path: String
-	match district.district_type:
-		DistrictData.DistrictType.RESIDENTIAL:
-			tex_path = "res://assets/sprites/map/district_residential.png"
-		DistrictData.DistrictType.COMMERCIAL:
-			tex_path = "res://assets/sprites/map/district_commercial.png"
-		DistrictData.DistrictType.SLUMS:
-			tex_path = "res://assets/sprites/map/district_slums.png"
-		DistrictData.DistrictType.PORT:
-			tex_path = "res://assets/sprites/map/district_commercial.png" # Fallback
-		DistrictData.DistrictType.TEMPLE:
-			tex_path = "res://assets/sprites/map/district_residential.png" # Fallback
-		DistrictData.DistrictType.PALACE:
-			tex_path = "res://assets/sprites/map/district_commercial.png" # Fallback
-		_:
-			tex_path = "res://assets/sprites/map/district_residential.png"
+	var polygon := Polygon2D.new()
+	polygon.name = "District_%d" % district.id
+	polygon.polygon = PackedVector2Array(district.boundary_points)
+	polygon.color = _get_district_color(district.district_type, 0.62)
+	_district_overlay_node.add_child(polygon)
+	_district_shapes[district.id] = polygon
 
-	var tex: Texture2D = load(tex_path)
-	sprite.texture = tex
+	var outline := Line2D.new()
+	outline.width = 3.0
+	outline.default_color = _get_district_color(district.district_type, 0.96)
+	outline.closed = true
+	outline.points = PackedVector2Array(district.boundary_points)
+	_district_overlay_node.add_child(outline)
 
-	# Scale sprite to match district size
-	if tex:
-		var scale_x: float = district.map_size.x / tex.get_width()
-		var scale_y: float = district.map_size.y / tex.get_height()
-		sprite.scale = Vector2(scale_x, scale_y)
-
-	districts_node.add_child(sprite)
-	_district_sprites[district.id] = sprite
-
-	# District name label
 	var label := Label.new()
 	label.name = "Label_%d" % district.id
 	label.text = district.district_name
-	label.position = district.map_position + Vector2(10, 5)
-	label.add_theme_color_override("font_color", Color.WHITE)
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	label.position = district.get_center() + Vector2(-48, -10)
+	label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.75))
 	label.add_theme_constant_override("shadow_offset_x", 1)
 	label.add_theme_constant_override("shadow_offset_y", 1)
 	label.add_theme_font_size_override("font_size", 16)
-	districts_node.add_child(label)
+	_district_overlay_node.add_child(label)
 	_district_labels[district.id] = label
 
-	# Danger indicator
 	var danger_label := Label.new()
 	danger_label.name = "Danger_%d" % district.id
-	danger_label.position = district.map_position + Vector2(10, 25)
+	danger_label.position = district.get_bounds().position + Vector2(8, 8)
 	danger_label.add_theme_font_size_override("font_size", 12)
 	_update_danger_label(danger_label, district)
-	districts_node.add_child(danger_label)
+	_district_overlay_node.add_child(danger_label)
+
+func _create_road_visual(road_path: PackedVector2Array) -> void:
+	if road_path.size() < 2:
+		return
+
+	var shadow := Line2D.new()
+	shadow.width = 8.0
+	shadow.default_color = ROAD_SHADOW_COLOR
+	shadow.antialiased = true
+	shadow.round_precision = 8
+	shadow.points = road_path
+	_roads_node.add_child(shadow)
+
+	var road := Line2D.new()
+	road.width = 4.5
+	road.default_color = ROAD_COLOR
+	road.antialiased = true
+	road.round_precision = 8
+	road.points = road_path
+	_roads_node.add_child(road)
+
+func _create_building_visual(building_layout) -> void:
+	if building_layout.footprint.size() < 3:
+		return
+
+	if building_layout.is_landmark:
+		_landmark_layouts.append(building_layout)
+		_create_landmark_visual(building_layout)
+		return
+
+	var polygon := Polygon2D.new()
+	polygon.polygon = PackedVector2Array(building_layout.footprint)
+	polygon.color = GENERIC_BUILDING_COLOR
+	_generic_buildings_node.add_child(polygon)
+
+func _create_landmark_visual(building_layout) -> void:
+	var marker_parent := Node2D.new()
+	marker_parent.name = building_layout.building_id if building_layout.building_id != "" else building_layout.building_name
+	marker_parent.position = building_layout.position
+	_landmarks_node.add_child(marker_parent)
+
+	var icon_loaded := false
+	if building_layout.icon_path != "" and ResourceLoader.exists(building_layout.icon_path):
+		var sprite := Sprite2D.new()
+		sprite.texture = load(building_layout.icon_path)
+		sprite.scale = Vector2(1.35, 1.35)
+		marker_parent.add_child(sprite)
+		icon_loaded = true
+
+	if not icon_loaded:
+		var polygon := Polygon2D.new()
+		var local_points := PackedVector2Array()
+		for footprint_point in building_layout.footprint:
+			local_points.append(footprint_point - building_layout.position)
+		polygon.polygon = local_points
+		polygon.color = LANDMARK_BUILDING_COLOR
+		marker_parent.add_child(polygon)
+
+	var outline := Line2D.new()
+	outline.width = 2.0
+	outline.default_color = Color(0.14, 0.10, 0.05, 0.95)
+	outline.closed = true
+	var outline_points := PackedVector2Array()
+	for footprint_point in building_layout.footprint:
+		outline_points.append(footprint_point - building_layout.position)
+	outline.points = outline_points
+	marker_parent.add_child(outline)
+
+	var label := Label.new()
+	label.text = building_layout.building_name
+	label.position = Vector2(-46, 22)
+	label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.75))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.add_theme_font_size_override("font_size", 11)
+	marker_parent.add_child(label)
+
+func _get_district_color(district_type: DistrictData.DistrictType, alpha: float) -> Color:
+	var color: Color = DISTRICT_COLORS.get(district_type, Color(0.52, 0.52, 0.52))
+	color.a = alpha
+	return color
 
 func _update_danger_label(label: Label, district: DistrictData) -> void:
 	var danger: String = district.get_danger_level()
 	match danger:
 		"low":
-			label.text = "⚔ Угроза: Низкая"
-			label.add_theme_color_override("font_color", Color.GREEN)
+			label.text = "Угроза: низкая"
+			label.add_theme_color_override("font_color", Color(0.54, 0.92, 0.58))
 		"medium":
-			label.text = "⚔ Угроза: Средняя"
-			label.add_theme_color_override("font_color", Color.YELLOW)
+			label.text = "Угроза: средняя"
+			label.add_theme_color_override("font_color", Color(0.96, 0.82, 0.36))
 		"high":
-			label.text = "⚔ Угроза: Высокая"
-			label.add_theme_color_override("font_color", Color.ORANGE)
+			label.text = "Угроза: высокая"
+			label.add_theme_color_override("font_color", Color(0.98, 0.54, 0.22))
 		"critical":
-			label.text = "⚔ Угроза: Критическая"
-			label.add_theme_color_override("font_color", Color.RED)
-
-func _add_building(building_name: String, pos: Vector2, icon_path: String) -> void:
-	var sprite := Sprite2D.new()
-	sprite.name = building_name.replace(" ", "_")
-	sprite.position = pos
-	sprite.texture = load(icon_path)
-	sprite.scale = Vector2(1.5, 1.5)
-	buildings_node.add_child(sprite)
-
-	# Building label
-	var label := Label.new()
-	label.text = building_name
-	label.position = pos + Vector2(-30, 40)
-	label.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
-	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
-	label.add_theme_constant_override("shadow_offset_x", 1)
-	label.add_theme_constant_override("shadow_offset_y", 1)
-	label.add_theme_font_size_override("font_size", 11)
-	buildings_node.add_child(label)
+			label.text = "Угроза: критическая"
+			label.add_theme_color_override("font_color", Color(0.92, 0.28, 0.28))
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Don't handle clicks if route editor is active
-	if route_editor and route_editor.is_active():
+	if route_editor and route_editor.has_method("is_active") and route_editor.call("is_active"):
 		return
 
 	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			var world_pos: Vector2 = get_global_mouse_position()
-			var screen_pos: Vector2 = mb.position
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT:
+			var world_pos := get_global_mouse_position()
+			var screen_pos := mouse_event.position
 
-			# Check investigation markers (highest priority)
-			for inv_id: int in _inv_markers_map:
-				var marker: Sprite2D = _inv_markers_map[inv_id]
-				if marker and is_instance_valid(marker):
-					if marker.position.distance_to(world_pos) < 28:
-						var inv = null
-						for i in InvestigationManager.active_investigations:
-							if i.investigation_id == inv_id: inv = i
-						if inv:
-							EventBus.notification_requested.emit("Расследование: " + inv.title + " (откройте меню Сырск)", "info")
-						return
+			var investigation = _find_investigation_at_point(world_pos)
+			if investigation:
+				EventBus.notification_requested.emit("Расследование: %s" % investigation.title, "info")
+				return
 
-			# Check crime markers second
-			for crime_id: int in _crime_markers_map:
-				var marker: Sprite2D = _crime_markers_map[crime_id]
-				if marker and is_instance_valid(marker):
-					if marker.position.distance_to(world_pos) < 24:
-						var crime: CrimeEvent = CrimeManager.get_crime(crime_id)
-						if crime and _tooltip:
-							_tooltip.show_crime_info(crime, screen_pos)
-							return
+			var crime := _find_crime_at_point(world_pos)
+			if crime and _tooltip:
+				_tooltip.show_crime_info(crime, screen_pos)
+				return
 
-			# Check buildings
-			for child in buildings_node.get_children():
-				if child is Sprite2D:
-					if child.position.distance_to(world_pos) < 40:
-						var bname: String = child.name.replace("_", " ")
-						if _tooltip:
-							_tooltip.show_building_info(bname, screen_pos)
-						return
+			var building_layout = _find_landmark_at_point(world_pos)
+			if building_layout and _tooltip:
+				_tooltip.show_building_info(building_layout, screen_pos)
+				return
 
-			# Check districts
-			for district: DistrictData in DistrictManager.get_all_districts():
-				var rect := Rect2(district.map_position, district.map_size)
-				if rect.has_point(world_pos):
-					if _tooltip:
-						_tooltip.show_district_info(district, screen_pos)
-					return
+			var district := _find_district_at_point(world_pos)
+			if district and _tooltip:
+				_tooltip.show_district_info(district, screen_pos)
+				return
 
-			# Clicked empty space — hide tooltip
 			if _tooltip:
 				_tooltip.hide_tooltip()
+
+func _find_investigation_at_point(world_pos: Vector2):
+	for investigation_id in _inv_markers_map:
+		var marker: Sprite2D = _inv_markers_map[investigation_id]
+		if marker and is_instance_valid(marker) and marker.position.distance_to(world_pos) < 28.0:
+			for investigation in InvestigationManager.active_investigations:
+				if investigation.investigation_id == investigation_id:
+					return investigation
+	return null
+
+func _find_crime_at_point(world_pos: Vector2) -> CrimeEvent:
+	for crime_id in _crime_markers_map:
+		var marker: Sprite2D = _crime_markers_map[crime_id]
+		if marker and is_instance_valid(marker) and marker.position.distance_to(world_pos) < 24.0:
+			return CrimeManager.get_crime(crime_id)
+	return null
+
+func _find_landmark_at_point(world_pos: Vector2):
+	for building_layout in _landmark_layouts:
+		if building_layout.get_bounds().grow(10.0).has_point(world_pos):
+			return building_layout
+	return null
+
+func _find_district_at_point(world_pos: Vector2) -> DistrictData:
+	for district: DistrictData in DistrictManager.get_all_districts():
+		if district.contains_point(world_pos):
+			return district
+	return null
 
 func _process(_delta: float) -> void:
 	_update_squad_positions()
 
 func _update_routes_and_markers() -> void:
-	# Clear old route lines
 	for line in _route_lines:
 		if is_instance_valid(line):
 			line.queue_free()
 	_route_lines.clear()
 
-	# Clear old squad markers
 	for marker in _squad_markers.values():
 		if is_instance_valid(marker):
 			marker.queue_free()
 	_squad_markers.clear()
 
-	# Draw routes for active squads
 	for squad: SquadData in SquadManager.get_active_squads():
 		var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
 		if route and route.waypoints.size() >= 2:
@@ -222,15 +341,15 @@ func _update_routes_and_markers() -> void:
 func _draw_route(route: PatrolRoute) -> void:
 	var line := Line2D.new()
 	line.width = 2.5
-	line.default_color = Color(0.3, 0.5, 1.0, 0.6)
+	line.default_color = Color(0.28, 0.56, 1.0, 0.65)
 	line.antialiased = true
-	var points: PackedVector2Array = PackedVector2Array()
-	for wp: Vector2 in route.waypoints:
-		points.append(wp)
+	var points := PackedVector2Array()
+	for waypoint in route.waypoints:
+		points.append(waypoint)
 	if route.is_loop and route.waypoints.size() > 2:
 		points.append(route.waypoints[0])
 	line.points = points
-	var route_node: Node2D = get_node_or_null("PatrolRoutes")
+	var route_node := get_node_or_null("PatrolRoutes") as Node2D
 	if route_node:
 		route_node.add_child(line)
 	_route_lines.append(line)
@@ -243,12 +362,11 @@ func _create_squad_marker(squad: SquadData) -> void:
 	var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
 	if route:
 		marker.position = route.get_position_at(squad.patrol_progress)
-	var route_node: Node2D = get_node_or_null("PatrolRoutes")
+	var route_node := get_node_or_null("PatrolRoutes") as Node2D
 	if route_node:
 		route_node.add_child(marker)
 	_squad_markers[squad.id] = marker
 
-	# Squad name label
 	var label := Label.new()
 	label.text = squad.squad_name
 	label.position = Vector2(-40, -24)
@@ -269,7 +387,7 @@ func _on_crime_occurred(crime: CrimeEvent) -> void:
 	marker.texture = load("res://assets/sprites/map/crime_marker.png")
 	marker.position = crime.location
 	marker.scale = Vector2(1.2, 1.2)
-	var crimes_node: Node2D = get_node_or_null("CrimeMarkers")
+	var crimes_node := get_node_or_null("CrimeMarkers") as Node2D
 	if crimes_node:
 		crimes_node.add_child(marker)
 	_crime_markers_map[crime.id] = marker
@@ -280,28 +398,31 @@ func _on_crime_resolved(crime: CrimeEvent, _result: CombatResult) -> void:
 		marker.queue_free()
 	_crime_markers_map.erase(crime.id)
 
-var _inv_markers_map: Dictionary = {}
-
-func _on_investigation_opened(inv: InvestigationData) -> void:
+func _on_investigation_opened(investigation: InvestigationData) -> void:
 	var marker := Sprite2D.new()
 	marker.texture = load("res://assets/sprites/map/crime_marker.png")
-	marker.position = inv.location
+	marker.position = investigation.location
 	marker.scale = Vector2(1.5, 1.5)
-	var crimes_node: Node2D = get_node_or_null("CrimeMarkers")
+	var crimes_node := get_node_or_null("CrimeMarkers") as Node2D
 	if crimes_node:
 		crimes_node.add_child(marker)
-		
-	match inv.crime_type:
-		"murder": marker.modulate = Color(0.8, 0.2, 0.2)
-		"kidnapping": marker.modulate = Color(0.2, 0.4, 0.8)
-		"smuggling": marker.modulate = Color(0.8, 0.8, 0.2)
-		"conspiracy": marker.modulate = Color(0.6, 0.2, 0.8)
-		_: marker.modulate = Color(0.8, 0.2, 0.8)
-		
-	_inv_markers_map[inv.investigation_id] = marker
 
-func _on_investigation_resolved(inv: InvestigationData, _success: bool) -> void:
-	var marker: Sprite2D = _inv_markers_map.get(inv.investigation_id)
+	match investigation.crime_type:
+		"murder":
+			marker.modulate = Color(0.8, 0.2, 0.2)
+		"kidnapping":
+			marker.modulate = Color(0.2, 0.4, 0.8)
+		"smuggling":
+			marker.modulate = Color(0.8, 0.8, 0.2)
+		"conspiracy":
+			marker.modulate = Color(0.6, 0.2, 0.8)
+		_:
+			marker.modulate = Color(0.8, 0.2, 0.8)
+
+	_inv_markers_map[investigation.investigation_id] = marker
+
+func _on_investigation_resolved(investigation: InvestigationData, _success: bool) -> void:
+	var marker: Sprite2D = _inv_markers_map.get(investigation.investigation_id)
 	if marker and is_instance_valid(marker):
 		marker.queue_free()
-	_inv_markers_map.erase(inv.investigation_id)
+	_inv_markers_map.erase(investigation.investigation_id)

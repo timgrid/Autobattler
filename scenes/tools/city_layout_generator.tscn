@@ -1,0 +1,125 @@
+[gd_scene format=3 uid="uid://btja1f182upm1"]
+
+[ext_resource type="Script" path="res://scripts/tools/city_layout_generator_tool.gd" id="1_h4q6e"]
+[ext_resource type="Script" path="res://scripts/tools/city_layout_preview.gd" id="2_xmxl0"]
+
+[node name="CityLayoutGenerator" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_h4q6e")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Root" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Toolbar" type="HBoxContainer" parent="MarginContainer/Root"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="SeedLabel" type="Label" parent="MarginContainer/Root/Toolbar"]
+layout_mode = 2
+text = "Seed"
+
+[node name="SeedInput" type="SpinBox" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 1.0
+max_value = 2147483647.0
+step = 1.0
+value = 642531.0
+
+[node name="RegenerateButton" type="Button" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Regenerate"
+
+[node name="WidthLabel" type="Label" parent="MarginContainer/Root/Toolbar"]
+layout_mode = 2
+text = "W"
+
+[node name="WidthInput" type="SpinBox" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 640.0
+max_value = 2048.0
+step = 32.0
+value = 960.0
+
+[node name="HeightLabel" type="Label" parent="MarginContainer/Root/Toolbar"]
+layout_mode = 2
+text = "H"
+
+[node name="HeightInput" type="SpinBox" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 480.0
+max_value = 1536.0
+step = 32.0
+value = 720.0
+
+[node name="DensityLabel" type="Label" parent="MarginContainer/Root/Toolbar"]
+layout_mode = 2
+text = "Density"
+
+[node name="DensityInput" type="SpinBox" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 0.5
+max_value = 2.0
+step = 0.1
+value = 1.0
+
+[node name="RoadClearanceLabel" type="Label" parent="MarginContainer/Root/Toolbar"]
+layout_mode = 2
+text = "Road gap"
+
+[node name="RoadClearanceInput" type="SpinBox" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 10.0
+max_value = 64.0
+step = 2.0
+value = 24.0
+
+[node name="AcceptButton" type="Button" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Accept and Save"
+
+[node name="StatusLabel" type="Label" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Idle"
+
+[node name="PreviewFrame" type="PanelContainer" parent="MarginContainer/Root"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Preview" type="Control" parent="MarginContainer/Root/PreviewFrame"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(960, 720)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("2_xmxl0")
