@@ -1,5 +1,5 @@
 extends Node2D
-## Renders the procedural city layout, routes, and active incidents.
+## Renders the procedural city layout, routes, active incidents, and hover highlights.
 
 const DISTRICT_COLORS := {
 	DistrictData.DistrictType.RESIDENTIAL: Color("6b8f71"),
@@ -14,6 +14,10 @@ const GENERIC_BUILDING_COLOR := Color(0.18, 0.16, 0.14, 0.72)
 const LANDMARK_BUILDING_COLOR := Color(0.83, 0.77, 0.57, 0.92)
 const ROAD_SHADOW_COLOR := Color(0.07, 0.06, 0.05, 0.65)
 const ROAD_COLOR := Color(0.78, 0.73, 0.63, 0.92)
+const BASE_DISTRICT_ALPHA := 0.62
+const HOVER_DISTRICT_ALPHA := 0.82
+const BASE_LANDMARK_SCALE := 1.35
+const HOVER_LANDMARK_SCALE := 1.5
 
 @onready var districts_node: Node2D = $Districts
 @onready var buildings_node: Node2D = $Buildings
@@ -22,11 +26,15 @@ const ROAD_COLOR := Color(0.78, 0.73, 0.63, 0.92)
 var _tooltip: Node = null
 var _district_shapes: Dictionary = {}
 var _district_labels: Dictionary = {}
+var _district_danger_labels: Dictionary = {}
 var _route_lines: Array[Line2D] = []
 var _squad_markers: Dictionary = {}
 var _crime_markers_map: Dictionary = {}
 var _inv_markers_map: Dictionary = {}
 var _landmark_layouts: Array = []
+var _landmark_nodes: Dictionary = {}
+var _hovered_district_id: int = -1
+var _hovered_landmark_key: String = ""
 
 var _roads_node: Node2D = null
 var _secondary_districts_node: Node2D = null
@@ -104,7 +112,11 @@ func _clear_map_visuals() -> void:
 				child.queue_free()
 	_district_shapes.clear()
 	_district_labels.clear()
+	_district_danger_labels.clear()
 	_landmark_layouts.clear()
+	_landmark_nodes.clear()
+	_hovered_district_id = -1
+	_hovered_landmark_key = ""
 
 func _create_secondary_district_visual(layout) -> void:
 	if layout.boundary_points.size() < 3:
@@ -129,7 +141,7 @@ func _create_district_visual(district: DistrictData) -> void:
 	var polygon := Polygon2D.new()
 	polygon.name = "District_%d" % district.id
 	polygon.polygon = PackedVector2Array(district.boundary_points)
-	polygon.color = _get_district_color(district.district_type, 0.62)
+	polygon.color = _get_district_color(district.district_type, BASE_DISTRICT_ALPHA)
 	_district_overlay_node.add_child(polygon)
 	_district_shapes[district.id] = polygon
 
@@ -158,6 +170,7 @@ func _create_district_visual(district: DistrictData) -> void:
 	danger_label.add_theme_font_size_override("font_size", 12)
 	_update_danger_label(danger_label, district)
 	_district_overlay_node.add_child(danger_label)
+	_district_danger_labels[district.id] = danger_label
 
 func _create_road_visual(road_path: PackedVector2Array) -> void:
 	if road_path.size() < 2:
@@ -195,7 +208,7 @@ func _create_building_visual(building_layout) -> void:
 
 func _create_landmark_visual(building_layout) -> void:
 	var marker_parent := Node2D.new()
-	marker_parent.name = building_layout.building_id if building_layout.building_id != "" else building_layout.building_name
+	marker_parent.name = _get_landmark_key(building_layout)
 	marker_parent.position = building_layout.position
 	_landmarks_node.add_child(marker_parent)
 
@@ -203,7 +216,7 @@ func _create_landmark_visual(building_layout) -> void:
 	if building_layout.icon_path != "" and ResourceLoader.exists(building_layout.icon_path):
 		var sprite := Sprite2D.new()
 		sprite.texture = load(building_layout.icon_path)
-		sprite.scale = Vector2(1.35, 1.35)
+		sprite.scale = Vector2(BASE_LANDMARK_SCALE, BASE_LANDMARK_SCALE)
 		marker_parent.add_child(sprite)
 		icon_loaded = true
 
@@ -235,6 +248,8 @@ func _create_landmark_visual(building_layout) -> void:
 	label.add_theme_constant_override("shadow_offset_y", 1)
 	label.add_theme_font_size_override("font_size", 11)
 	marker_parent.add_child(label)
+
+	_landmark_nodes[_get_landmark_key(building_layout)] = marker_parent
 
 func _get_district_color(district_type: DistrictData.DistrictType, alpha: float) -> Color:
 	var color: Color = DISTRICT_COLORS.get(district_type, Color(0.52, 0.52, 0.52))
@@ -319,7 +334,58 @@ func _find_district_at_point(world_pos: Vector2) -> DistrictData:
 	return null
 
 func _process(_delta: float) -> void:
+	_update_hover_state(get_global_mouse_position())
 	_update_squad_positions()
+
+func _update_hover_state(world_pos: Vector2) -> void:
+	var hovered_landmark = _find_landmark_at_point(world_pos)
+	var hovered_district = _find_district_at_point(world_pos)
+
+	var district_id: int = hovered_district.id if hovered_district else -1
+	if district_id != _hovered_district_id:
+		_hovered_district_id = district_id
+		_apply_district_hover_state()
+
+	var landmark_key: String = _get_landmark_key(hovered_landmark) if hovered_landmark else ""
+	if landmark_key != _hovered_landmark_key:
+		_hovered_landmark_key = landmark_key
+		_apply_landmark_hover_state()
+
+func _apply_district_hover_state() -> void:
+	for district_id in _district_shapes.keys():
+		var district: DistrictData = DistrictManager.get_district(district_id)
+		if district == null:
+			continue
+
+		var polygon: Polygon2D = _district_shapes[district_id]
+		var label: Label = _district_labels.get(district_id)
+		var danger_label: Label = _district_danger_labels.get(district_id)
+		var is_hovered: bool = district_id == _hovered_district_id
+
+		polygon.color = _get_district_color(district.district_type, HOVER_DISTRICT_ALPHA if is_hovered else BASE_DISTRICT_ALPHA)
+		if label:
+			label.scale = Vector2.ONE * (1.05 if is_hovered else 1.0)
+			label.modulate = Color(1.0, 1.0, 1.0, 1.0 if is_hovered else 0.92)
+		if danger_label:
+			danger_label.scale = Vector2.ONE * (1.03 if is_hovered else 1.0)
+			danger_label.modulate = Color(1.0, 1.0, 1.0, 1.0 if is_hovered else 0.88)
+
+func _apply_landmark_hover_state() -> void:
+	for landmark_key in _landmark_nodes.keys():
+		var node: Node2D = _landmark_nodes[landmark_key]
+		var is_hovered: bool = landmark_key == _hovered_landmark_key
+		for child in node.get_children():
+			if child is Sprite2D:
+				var sprite := child as Sprite2D
+				sprite.scale = Vector2.ONE * (HOVER_LANDMARK_SCALE if is_hovered else BASE_LANDMARK_SCALE)
+				sprite.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_hovered else Color(0.96, 0.96, 0.96, 1.0)
+			elif child is Polygon2D:
+				var polygon := child as Polygon2D
+				polygon.color = LANDMARK_BUILDING_COLOR.lightened(0.15) if is_hovered else LANDMARK_BUILDING_COLOR
+			elif child is Label:
+				var label := child as Label
+				label.scale = Vector2.ONE * (1.04 if is_hovered else 1.0)
+				label.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_hovered else Color(1.0, 1.0, 1.0, 0.92)
 
 func _update_routes_and_markers() -> void:
 	for line in _route_lines:
@@ -426,3 +492,8 @@ func _on_investigation_resolved(investigation: InvestigationData, _success: bool
 	if marker and is_instance_valid(marker):
 		marker.queue_free()
 	_inv_markers_map.erase(investigation.investigation_id)
+
+func _get_landmark_key(building_layout) -> String:
+	if building_layout == null:
+		return ""
+	return building_layout.building_id if building_layout.building_id != "" else building_layout.building_name
