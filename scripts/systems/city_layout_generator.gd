@@ -8,6 +8,67 @@ const CityBuildingLayoutDataScript := preload("res://scripts/data/city_building_
 const CityRoadNodeDataScript := preload("res://scripts/data/city_road_node_data.gd")
 const CityRoadEdgeDataScript := preload("res://scripts/data/city_road_edge_data.gd")
 
+const PRESET_ORDER := [
+	"compact_port_city",
+	"walled_market_town",
+	"temple_civic_city",
+	"slum_heavy_river_city",
+]
+
+const PRESET_SPECS := {
+	"compact_port_city": {
+		"label": "Compact Port City",
+		"city_margin": 56.0,
+		"building_density_mult": 1.08,
+		"road_clearance_bias": -2.0,
+		"alley_bonus": 0,
+		"anchor_overrides": {
+			DistrictData.DistrictType.PORT: Vector2(0.78, 0.76),
+			DistrictData.DistrictType.COMMERCIAL: Vector2(0.64, 0.31),
+			DistrictData.DistrictType.SLUMS: Vector2(0.33, 0.77),
+		},
+	},
+	"walled_market_town": {
+		"label": "Walled Market Town",
+		"city_margin": 72.0,
+		"building_density_mult": 0.94,
+		"road_clearance_bias": 4.0,
+		"alley_bonus": -1,
+		"anchor_overrides": {
+			DistrictData.DistrictType.COMMERCIAL: Vector2(0.53, 0.36),
+			DistrictData.DistrictType.PALACE: Vector2(0.50, 0.19),
+			DistrictData.DistrictType.TEMPLE: Vector2(0.31, 0.39),
+			DistrictData.DistrictType.PORT: Vector2(0.71, 0.69),
+		},
+	},
+	"temple_civic_city": {
+		"label": "Temple Civic City",
+		"city_margin": 60.0,
+		"building_density_mult": 0.98,
+		"road_clearance_bias": 2.0,
+		"alley_bonus": 0,
+		"anchor_overrides": {
+			DistrictData.DistrictType.TEMPLE: Vector2(0.41, 0.28),
+			DistrictData.DistrictType.PALACE: Vector2(0.57, 0.24),
+			DistrictData.DistrictType.COMMERCIAL: Vector2(0.63, 0.43),
+			DistrictData.DistrictType.SLUMS: Vector2(0.25, 0.74),
+		},
+	},
+	"slum_heavy_river_city": {
+		"label": "Slum Heavy River City",
+		"city_margin": 52.0,
+		"building_density_mult": 1.18,
+		"road_clearance_bias": -4.0,
+		"alley_bonus": 2,
+		"anchor_overrides": {
+			DistrictData.DistrictType.SLUMS: Vector2(0.23, 0.80),
+			DistrictData.DistrictType.PORT: Vector2(0.82, 0.78),
+			DistrictData.DistrictType.COMMERCIAL: Vector2(0.64, 0.35),
+			DistrictData.DistrictType.RESIDENTIAL: Vector2(0.31, 0.31),
+		},
+	},
+}
+
 const GRID_STEP := 48.0
 const DISTRICT_SPECS := [
 	{
@@ -85,24 +146,34 @@ const LANDMARK_SPECS := [
 
 var _rng := RandomNumberGenerator.new()
 
+static func get_preset_ids() -> Array[String]:
+	return PRESET_ORDER.duplicate()
+
+static func get_preset_label(preset_id: String) -> String:
+	var preset: Dictionary = PRESET_SPECS.get(preset_id, {})
+	return preset.get("label", preset_id)
+
 func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 4
+	layout.generator_version = 5
+	var preset_id: String = settings.get("preset_id", PRESET_ORDER[0])
+	var preset: Dictionary = PRESET_SPECS.get(preset_id, PRESET_SPECS[PRESET_ORDER[0]])
+	layout.preset_id = preset_id
 	layout.city_size = settings.get("city_size", Vector2(960, 720))
 
-	var city_margin: float = settings.get("city_margin", 64.0)
+	var city_margin: float = settings.get("city_margin", preset.get("city_margin", 64.0))
 	var district_inset: float = settings.get("district_inset", 8.0)
-	var building_density: float = settings.get("building_density", 1.0)
-	var road_clearance: float = settings.get("road_clearance", 24.0)
+	var building_density: float = settings.get("building_density", 1.0) * preset.get("building_density_mult", 1.0)
+	var road_clearance: float = settings.get("road_clearance", 24.0) + preset.get("road_clearance_bias", 0.0)
 
 	var city_center: Vector2 = layout.city_size / 2.0
-	var anchors := _generate_anchors(layout.city_size, city_center)
+	var anchors := _generate_anchors(layout.city_size, city_center, preset)
 	var district_cells := _assign_grid_cells(layout.city_size, city_margin, anchors)
 
 	layout.district_layouts = _build_core_district_layouts(district_cells, anchors, district_inset)
-	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts)
+	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts, preset)
 	layout.road_paths = _extract_road_paths(road_records)
 	var graph_data := _build_road_graph(road_records)
 	layout.road_nodes = graph_data.get("nodes", [])
@@ -112,13 +183,15 @@ func generate(seed: int, settings: Dictionary):
 	layout.building_layouts = _build_buildings(layout, building_density, road_clearance)
 	return layout
 
-func _generate_anchors(city_size: Vector2, city_center: Vector2) -> Array[Dictionary]:
+func _generate_anchors(city_size: Vector2, city_center: Vector2, preset: Dictionary) -> Array[Dictionary]:
 	var anchors: Array[Dictionary] = []
+	var anchor_overrides: Dictionary = preset.get("anchor_overrides", {})
 	for index in range(DISTRICT_SPECS.size()):
 		var spec: Dictionary = DISTRICT_SPECS[index]
+		var anchor_ratio: Vector2 = anchor_overrides.get(spec["type"], spec["anchor_ratio"])
 		var anchor := Vector2(
-			city_size.x * spec["anchor_ratio"].x + _rng.randf_range(-42.0, 42.0),
-			city_size.y * spec["anchor_ratio"].y + _rng.randf_range(-36.0, 36.0)
+			city_size.x * anchor_ratio.x + _rng.randf_range(-42.0, 42.0),
+			city_size.y * anchor_ratio.y + _rng.randf_range(-36.0, 36.0)
 		)
 		anchor = anchor.clamp(Vector2(72, 72), city_size - Vector2(72, 72))
 		anchors.append({
@@ -211,10 +284,11 @@ func _build_secondary_district_layouts(core_layouts: Array) -> Array:
 		result.append(secondary)
 	return result
 
-func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array) -> Array[Dictionary]:
+func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array, preset: Dictionary) -> Array[Dictionary]:
 	var roads: Array[Dictionary] = []
 	var center := city_size / 2.0
 	var primary_ring := PackedVector2Array()
+	var alley_bonus: int = preset.get("alley_bonus", 0)
 
 	for district_layout in district_layouts:
 		primary_ring.append(district_layout.center_position)
@@ -237,7 +311,9 @@ func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layou
 			roads.append(_make_road_record(_make_curved_path(district_layout.center_position, waypoint, 1), "street"))
 
 		var peripheral_waypoints: Array[Vector2] = district_layout.waypoints.slice(1)
-		var alley_count := mini(3, maxi(peripheral_waypoints.size(), 0))
+		if peripheral_waypoints.size() < 2:
+			continue
+		var alley_count := clampi(peripheral_waypoints.size() + alley_bonus, 1, peripheral_waypoints.size())
 		for alley_index in range(alley_count):
 			var from_waypoint: Vector2 = peripheral_waypoints[alley_index]
 			var to_waypoint: Vector2 = peripheral_waypoints[(alley_index + 1) % peripheral_waypoints.size()]

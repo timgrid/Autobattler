@@ -48,6 +48,15 @@ max_value = 2147483647.0
 step = 1.0
 value = 642531.0
 
+[node name="PresetLabel" type="Label" parent="MarginContainer/Root/Toolbar"]
+layout_mode = 2
+text = "Preset"
+
+[node name="PresetSelect" type="OptionButton" parent="MarginContainer/Root/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(180, 0)
+
 [node name="RegenerateButton" type="Button" parent="MarginContainer/Root/Toolbar"]
 unique_name_in_owner = true
 layout_mode = 2

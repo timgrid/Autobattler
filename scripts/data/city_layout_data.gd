@@ -4,6 +4,7 @@ extends Resource
 
 @export var generator_version: int = 1
 @export var seed: int = 0
+@export var preset_id: String = "compact_port_city"
 @export var city_size: Vector2 = Vector2(960, 720)
 @export var road_paths: Array[PackedVector2Array] = []
 @export var road_nodes: Array = []
