@@ -14,6 +14,10 @@ Use ADRs when a decision changes:
 - New records should use zero-padded numbering:
   - `0001-llm-first-workflow.md`
   - `0002-quality-gate-required.md`
+  - `0005-road-centric-city-navigation.md`
+  - `0006-street-hierarchy-and-patrol-access.md`
+  - `0007-canonical-seeded-city-layouts.md`
+  - `0008-road-graph-patrol-and-pursuit-flow.md`
 
 ## Status Values
 - `Proposed`
