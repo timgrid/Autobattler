@@ -27,6 +27,13 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `RouteManager`
   - Owns patrol-route creation and persistence.
   - Graph-backed routes must preserve `node_ids` as the authority and rebuild `path_positions` from layout data.
+- `DistrictManager`
+  - Owns runtime district state plus patrol-access interpretation of the generated layout.
+  - Public patrol helpers must keep district access metadata consistent:
+    - `primary_entry_node_ids`
+    - `secondary_entry_node_ids`
+    - `patrol_hotspot_node_ids`
+  - Default patrol planning must remain hierarchy-aware and route through graph nodes rather than free-map points.
 - `SquadManager`
   - Owns squad assignment state, patrol progress, and graph travel state.
   - Public dispatch methods must leave squads in a consistent status:
@@ -50,6 +57,9 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `PatrolSimulator`
   - Accepts only graph-backed patrol routes as authoritative movement input.
   - Must not advance non-patrol dispatches; crime response and investigation travel belong to `SquadManager`.
+  - Patrol-coverage gain should stay route-aware:
+    - trunk-heavy routes increase broad district coverage
+    - local/hotspot/alley-heavy routes increase deeper local coverage in dangerous districts
 
 ## State-Machine Contracts
 Use named states for multi-step flows. At minimum, document:
@@ -64,3 +74,8 @@ The day loop already depends on explicit game states and should remain the refer
 - The city road graph is the movement source of truth.
 - District polygons remain authoritative for territory, UI, and balancing, not for free-form movement.
 - Landmark/building interactions may use world positions for display, but travel and ETA logic must resolve through nearest graph nodes.
+- District access metadata sits between geometry and behavior:
+  - `primary entries` represent preferred trunk ingress
+  - `secondary entries` represent alternate/local ingress
+  - `patrol hotspots` represent repeated local coverage points
+  - runtime patrol plans may add alley/probe nodes, but they must still remain graph-valid

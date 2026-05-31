@@ -16,10 +16,16 @@ Use this list after every non-trivial LLM patch.
 - Guard count is never negative.
 - Each patrol route has at least 2 graph nodes.
 - Each patrol route rebuilds a usable `path_positions` polyline from the current city layout.
+- Each core district exposes:
+  - at least 1 `primary_entry_node_id`
+  - at least 1 `secondary_entry_node_id`
+  - at least 2 `patrol_hotspot_node_ids`
 - Default districts are still created on a fresh boot.
 - Crime generation still creates active crimes for a new game.
 - Investigation assignment starts with squad travel instead of immediate on-site work.
 - Manual crime response starts with squad travel instead of immediate combat resolution.
+- Default patrol plans still use arterial trunk movement and include hotspot coverage.
+- Dangerous districts still produce patrol plans at least as deep as safe civic districts.
 
 ## Persistence
 - Save succeeds after a fresh boot.
@@ -33,6 +39,8 @@ Use this list after every non-trivial LLM patch.
 - Map markers and route visuals still build after boot.
 - `EN_ROUTE` squads render on the map without falling back to off-road positions.
 - Crime and investigation overlays do not offer duplicate dispatch while a squad is already assigned.
+- Runtime debug overlay still toggles without breaking map interaction.
+- Generator preview still renders district access markers after regeneration.
 
 ## Verification Command
 Run:

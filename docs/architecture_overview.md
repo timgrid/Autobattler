@@ -13,6 +13,10 @@
 ## City Navigation Model
 - District identity stays polygon-based, but movement is road-graph-based.
 - `CityLayoutData` owns both render geometry (`road_paths`, district boundaries, building footprints) and navigation geometry (`road_nodes`, `road_edges`).
+- Core districts also expose access metadata on top of the graph:
+  - `primary_entry_node_ids` for trunk ingress
+  - `secondary_entry_node_ids` for alternate/local ingress
+  - `patrol_hotspot_node_ids` for repeated local coverage
 - `PatrolRoute` is graph-backed:
   - canonical authority is `node_ids`
   - cached render/movement path is `path_positions`
@@ -33,11 +37,27 @@ Keep managers authoritative. Systems should not become hidden state stores.
 
 ## Routing and Dispatch
 - `RouteManager` builds patrol routes from control nodes by stitching shortest paths on the road graph.
+- `DistrictManager` derives patrol-preference profiles from district type, danger, and wealth:
+  - safe civic districts stay more trunk-oriented
+  - dangerous districts bias deeper local coverage
+  - alley probes are inserted selectively instead of uniformly
 - `SquadManager` owns travel-state progression for dispatched squads.
 - `CrimeManager` and `InvestigationManager` own domain transitions when a squad arrives:
   - investigation: `OPENED -> GATHERING_CLUES` on arrival
   - crime response: `DETECTED/ACTIVE -> IN_PROGRESS -> RESOLVED`
 - `PatrolSimulator` only advances squads whose assignment is patrol duty; dispatched investigations and crime responses use explicit graph travel instead.
+- Patrol coverage is no longer flat per district:
+  - arterial/street/alley mix on a route affects how much coverage a district receives per hour
+  - `SLUMS` and other hot districts can receive deeper local coverage than `PALACE` or `TEMPLE`
+
+## Debug and Tuning
+- `CityMap` exposes a runtime navigation overlay toggle on `F3`.
+- `city_layout_preview.gd` renders the same access metadata in the editor tool.
+- The overlay uses:
+  - `P` for primary entries
+  - `S` for secondary entries
+  - `H` for patrol hotspots
+  - `A` for alley/probe nodes pulled into the effective patrol plan
 
 ## Persistence
 `SaveManager` serializes the main manager state into JSON under `user://saves/`. Save changes should preserve compatibility for missing keys and default values.
