@@ -82,10 +82,11 @@ func _generate_for_district(district: DistrictData) -> Array[CrimeEvent]:
 	for _i in range(count):
 		if randf() < 0.15:
 			var inv_type = ["murder", "kidnapping", "smuggling", "conspiracy"].pick_random()
+			var inv_location: Vector2 = district.waypoints.pick_random() if not district.waypoints.is_empty() else district.get_random_point()
 			InvestigationManager.open_investigation(
 				inv_type,
 				district.district_name,
-				district.get_random_point()
+				inv_location
 			)
 			continue
 
@@ -125,5 +126,6 @@ func _create_crime(crime_type: CrimeEvent.CrimeType, district: DistrictData) -> 
 	crime.perpetrator_strength = template["perpetrator_strength"]
 	crime.perpetrator_count = template["perpetrator_count"]
 	crime.days_until_cold = template["days_until_cold"]
-	crime.location = district.get_random_point()
+	var crime_location: Vector2 = district.waypoints.pick_random() if not district.waypoints.is_empty() else district.get_random_point()
+	crime.location = crime_location
 	return crime

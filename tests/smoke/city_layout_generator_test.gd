@@ -33,9 +33,20 @@ func _run() -> void:
 	_assert(default_layout.get_core_district_layouts().size() == 6, "Default layout should expose six core districts.")
 
 	_check_districts(layout_a)
+	_check_road_graph(layout_a)
 	_check_landmarks(layout_a)
 	_check_no_core_overlap(layout_a)
+	_check_buildings_do_not_overlap(layout_a)
 	_check_buildings_clear_roads(layout_a)
+	_check_buildings_in_districts(layout_a)
+
+	_check_districts(default_layout)
+	_check_road_graph(default_layout)
+	_check_landmarks(default_layout)
+	_check_no_core_overlap(default_layout)
+	_check_buildings_do_not_overlap(default_layout)
+	_check_buildings_clear_roads(default_layout)
+	_check_buildings_in_districts(default_layout)
 	_finish_test("CityLayoutGeneratorTest")
 
 func _check_districts(layout) -> void:
@@ -45,7 +56,17 @@ func _check_districts(layout) -> void:
 		seen_ids.append(district_layout.district_id)
 		_assert(district_layout.boundary_points.size() >= 3, "Core district should have polygon geometry.")
 		_assert(district_layout.waypoints.size() >= 2, "Core district should provide waypoints for patrol routing.")
+		_assert(district_layout.patrol_node_ids.size() >= 2, "Core district should expose patrol road nodes.")
+		_assert(district_layout.entry_node_ids.size() >= 1, "Core district should expose entry road nodes.")
 		_assert(district_layout.population > 0, "Core district should define population.")
+
+func _check_road_graph(layout) -> void:
+	_assert(layout.road_nodes.size() >= 8, "Generated layout should expose a road graph.")
+	_assert(layout.road_edges.size() >= 8, "Generated layout should expose connected road edges.")
+	for road_edge in layout.road_edges:
+		_assert(layout.get_road_node(road_edge.from_node_id) != null, "Road edge should reference a valid from-node.")
+		_assert(layout.get_road_node(road_edge.to_node_id) != null, "Road edge should reference a valid to-node.")
+		_assert(road_edge.length > 0.0, "Road edge length should be positive.")
 
 func _check_landmarks(layout) -> void:
 	var landmark_ids: Array[String] = []
@@ -76,6 +97,35 @@ func _check_buildings_clear_roads(layout) -> void:
 		for point in building_layout.footprint:
 			for road_path in layout.road_paths:
 				_assert(_distance_to_polyline(point, road_path) >= 10.0, "Building footprint should stay clear of roads.")
+
+func _check_buildings_do_not_overlap(layout) -> void:
+	for first_index in range(layout.building_layouts.size()):
+		var first_building = layout.building_layouts[first_index]
+		var first_rect := first_building.get_bounds()
+		for second_index in range(first_index + 1, layout.building_layouts.size()):
+			var second_building = layout.building_layouts[second_index]
+			var second_rect := second_building.get_bounds()
+			_assert(
+				not first_rect.intersects(second_rect),
+				"Generated buildings should not overlap: %s vs %s" % [
+					_describe_building(first_building),
+					_describe_building(second_building),
+				]
+			)
+
+func _check_buildings_in_districts(layout) -> void:
+	var districts_by_id := {}
+	for district_layout in layout.get_core_district_layouts():
+		districts_by_id[district_layout.district_id] = PackedVector2Array(district_layout.boundary_points)
+
+	for building_layout in layout.building_layouts:
+		var polygon: PackedVector2Array = districts_by_id.get(building_layout.district_id, PackedVector2Array())
+		_assert(not polygon.is_empty(), "Building should reference a valid core district.")
+		for point in building_layout.footprint:
+			_assert(
+				Geometry2D.is_point_in_polygon(point, polygon),
+				"Building footprint should stay inside its district: %s" % _describe_building(building_layout)
+			)
 
 func _distance_to_polyline(point: Vector2, polyline: PackedVector2Array) -> float:
 	if polyline.size() < 2:
@@ -135,6 +185,11 @@ func _layouts_match(a, b) -> bool:
 			return false
 
 	return true
+
+func _describe_building(building_layout) -> String:
+	if building_layout.building_id != "":
+		return "%s[district=%d]" % [building_layout.building_id, building_layout.district_id]
+	return "generic@%s[district=%d]" % [building_layout.position, building_layout.district_id]
 
 func _assert(condition: bool, message: String) -> void:
 	_record_assertion(condition, message)

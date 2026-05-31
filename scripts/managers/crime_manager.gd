@@ -13,7 +13,7 @@ func get_crime(id: int) -> CrimeEvent:
 func get_active_crimes() -> Array[CrimeEvent]:
 	var result: Array[CrimeEvent] = []
 	for c: CrimeEvent in _crimes.values():
-		if c.status == CrimeEvent.CrimeStatus.ACTIVE or c.status == CrimeEvent.CrimeStatus.DETECTED:
+		if c.status in [CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED, CrimeEvent.CrimeStatus.IN_PROGRESS]:
 			result.append(c)
 	return result
 
@@ -34,6 +34,7 @@ func resolve_crime(crime_id: int, result: CombatResult) -> void:
 	if crime == null:
 		return
 	crime.status = CrimeEvent.CrimeStatus.RESOLVED
+	crime.responding_squad_id = -1
 	EventBus.crime_resolved.emit(crime, result)
 
 func detect_crime(crime_id: int, squad_id: int) -> void:
@@ -42,6 +43,53 @@ func detect_crime(crime_id: int, squad_id: int) -> void:
 		return
 	crime.status = CrimeEvent.CrimeStatus.DETECTED
 	EventBus.crime_detected.emit(crime, squad_id)
+
+func assign_squad(crime_id: int, squad_id: int) -> bool:
+	var crime: CrimeEvent = _crimes.get(crime_id)
+	if crime == null or crime.status == CrimeEvent.CrimeStatus.RESOLVED:
+		return false
+	if crime.responding_squad_id >= 0:
+		return false
+
+	var squad = SquadManager.get_squad(squad_id)
+	if squad == null or not squad.can_deploy():
+		return false
+	if not SquadManager.dispatch_to_crime(squad_id, crime_id, crime.location):
+		return false
+
+	crime.responding_squad_id = squad_id
+	crime.status = CrimeEvent.CrimeStatus.IN_PROGRESS
+	EventBus.notification_requested.emit(
+		"Отряд %s выдвинулся на перехват в %s" % [
+			squad.squad_name,
+			DistrictManager.get_district(crime.district_id).district_name if DistrictManager.get_district(crime.district_id) else "городе"
+		],
+		"warning"
+	)
+	return true
+
+func on_squad_arrived(crime_id: int, squad_id: int) -> void:
+	var crime: CrimeEvent = _crimes.get(crime_id)
+	if crime == null or crime.responding_squad_id != squad_id:
+		return
+
+	var combat_resolver_node: Node = get_tree().root.find_child("CombatResolver", true, false)
+	if combat_resolver_node == null:
+		return
+
+	var result: CombatResult = combat_resolver_node.resolve(squad_id, crime)
+	resolve_crime(crime_id, result)
+	SquadManager.recall_squad(squad_id)
+
+func on_squad_recalled(squad_id: int) -> void:
+	for crime: CrimeEvent in _crimes.values():
+		if crime.responding_squad_id != squad_id:
+			continue
+		crime.responding_squad_id = -1
+		if crime.status == CrimeEvent.CrimeStatus.IN_PROGRESS:
+			crime.status = CrimeEvent.CrimeStatus.DETECTED
+		EventBus.notification_requested.emit("Отряд отозван с выезда на преступление", "warning")
+		return
 
 func get_crimes_in_radius(position: Vector2, radius: float) -> Array[CrimeEvent]:
 	var result: Array[CrimeEvent] = []
@@ -56,10 +104,11 @@ func _on_day_started(_day: int) -> void:
 
 func _age_crimes() -> void:
 	for crime: CrimeEvent in _crimes.values():
-		if crime.status == CrimeEvent.CrimeStatus.ACTIVE or crime.status == CrimeEvent.CrimeStatus.DETECTED:
+		if crime.status in [CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED, CrimeEvent.CrimeStatus.IN_PROGRESS]:
 			crime.days_active += 1
 			if crime.is_expired():
 				crime.status = CrimeEvent.CrimeStatus.COLD_CASE
+				crime.responding_squad_id = -1
 				EventBus.crime_went_cold.emit(crime)
 
 func get_day_stats() -> Dictionary:
@@ -70,13 +119,13 @@ func get_day_stats() -> Dictionary:
 		match crime.status:
 			CrimeEvent.CrimeStatus.RESOLVED: stats["resolved"] += 1
 			CrimeEvent.CrimeStatus.COLD_CASE: stats["cold"] += 1
-			CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED: stats["active"] += 1
+			CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED, CrimeEvent.CrimeStatus.IN_PROGRESS: stats["active"] += 1
 	return stats
 
 func serialize_all() -> Array:
 	var result: Array = []
 	for c: CrimeEvent in _crimes.values():
-		if c.status == CrimeEvent.CrimeStatus.ACTIVE or c.status == CrimeEvent.CrimeStatus.DETECTED:
+		if c.status in [CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED, CrimeEvent.CrimeStatus.IN_PROGRESS]:
 			result.append(c.to_dict())
 	return result
 

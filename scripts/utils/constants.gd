@@ -15,6 +15,7 @@ const DAY_START: int = 10
 const EVENING_START: int = 18
 const NIGHT_START: int = 22
 const SECONDS_PER_GAME_HOUR: float = 30.0  # real seconds per game hour
+const ROAD_TRAVEL_UNITS_PER_HOUR: float = 220.0
 
 # --- Combat ---
 const DETECTION_RADIUS: float = 150.0

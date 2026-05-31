@@ -5,7 +5,7 @@ func simulate_hour(squad: SquadData, route: PatrolRoute) -> Array[Dictionary]:
 	## Simulate one hour of patrol. Returns array of events (detections, coverage).
 	var events: Array[Dictionary] = []
 
-	if route == null or route.waypoints.is_empty():
+	if route == null or (route.node_ids.is_empty() and route.waypoints.is_empty()):
 		return events
 	if squad.current_status != SquadData.SquadStatus.ON_DUTY:
 		return events

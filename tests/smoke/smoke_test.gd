@@ -50,6 +50,8 @@ func _check_boot_invariants() -> void:
 	for route in routes:
 		_assert_condition(route.waypoints.size() >= 2,
 			"Route %s should have at least 2 waypoints." % route.route_name)
+		_assert_condition(route.node_ids.size() >= 2,
+			"Route %s should have at least 2 road nodes." % route.route_name)
 
 	_assert_condition(CrimeManager.get_active_crimes().size() > 0, "Fresh boot should generate active crimes.")
 

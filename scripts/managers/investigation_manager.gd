@@ -48,17 +48,52 @@ func assign_squad(inv_id: int, squad_id: int) -> bool:
 		EventBus.notification_requested.emit("Отряд недоступен", "error")
 		return false
 	
+	if not SquadManager.dispatch_to_investigation(squad_id, inv_id, inv.location):
+		EventBus.notification_requested.emit("Не удалось проложить маршрут до места расследования", "error")
+		return false
+
 	inv.assigned_squad_id = squad_id
-	inv.current_phase = InvestigationData.InvestigationPhase.GATHERING_CLUES
-	squad.assignment_type = SquadData.AssignmentType.INVESTIGATE
-	squad.current_status = SquadData.SquadStatus.ON_DUTY
 	
 	EventBus.notification_requested.emit(
-		"🔍 Отряд %s назначен на расследование: %s" % [squad.squad_name, inv.title],
+		"🔍 Отряд %s выдвинулся к месту расследования: %s" % [squad.squad_name, inv.title],
 		"investigation"
 	)
 	investigation_updated.emit(inv)
 	return true
+
+func on_squad_arrived(inv_id: int, squad_id: int) -> void:
+	var inv = _get_investigation(inv_id)
+	if inv == null or inv.assigned_squad_id != squad_id:
+		return
+
+	inv.current_phase = InvestigationData.InvestigationPhase.GATHERING_CLUES
+	var squad = SquadManager.get_squad(squad_id)
+	if squad:
+		squad.current_status = SquadData.SquadStatus.ON_DUTY
+		squad.assignment_type = SquadData.AssignmentType.INVESTIGATE
+
+	EventBus.notification_requested.emit(
+		"🕵 Отряд %s прибыл на место и начал сбор улик: %s" % [
+			squad.squad_name if squad else str(squad_id),
+			inv.title
+		],
+		"investigation"
+	)
+	investigation_updated.emit(inv)
+
+func on_squad_recalled(squad_id: int) -> void:
+	for inv in active_investigations:
+		if inv.assigned_squad_id != squad_id:
+			continue
+		inv.assigned_squad_id = -1
+		if inv.current_phase == InvestigationData.InvestigationPhase.GATHERING_CLUES:
+			inv.current_phase = InvestigationData.InvestigationPhase.OPENED
+		EventBus.notification_requested.emit(
+			"↩️ Отряд отозван с расследования: %s" % inv.title,
+			"warning"
+		)
+		investigation_updated.emit(inv)
+		return
 
 # === Ежечасная обработка — поиск улик ===
 
@@ -73,7 +108,7 @@ func _on_hour_passed(hour: int):
 
 func _try_find_clue(inv: InvestigationData):
 	var squad = SquadManager.get_squad(inv.assigned_squad_id)
-	if squad == null:
+	if squad == null or squad.current_status != SquadData.SquadStatus.ON_DUTY:
 		return
 	
 	# Рассчитать шанс нахождения улики
@@ -142,6 +177,7 @@ func _on_day_started(day: int):
 		
 		if inv.is_expired() and inv.current_phase != InvestigationData.InvestigationPhase.RESOLVED:
 			inv.current_phase = InvestigationData.InvestigationPhase.COLD_CASE
+			_release_assigned_squad(inv)
 			EventBus.notification_requested.emit(
 				"❄️ Расследование '%s' стало висяком!" % inv.title, "error"
 			)
@@ -386,8 +422,7 @@ func execute_operation(inv_id: int, squad_id: int) -> Dictionary:
 	closed_investigations.append(inv)
 	investigation_resolved.emit(inv, operation_result.success)
 	
-	squad.assignment_type = SquadData.AssignmentType.IDLE
-	squad.current_status = SquadData.SquadStatus.IDLE
+	SquadManager.recall_squad(squad.id)
 	
 	return operation_result
 
@@ -442,6 +477,12 @@ func _get_escalation_type(current_type: String) -> String:
 		"smuggling": return ["conspiracy", "kidnapping"].pick_random()
 		"conspiracy": return "conspiracy"
 	return "murder"
+
+func _release_assigned_squad(inv: InvestigationData) -> void:
+	if inv.assigned_squad_id < 0:
+		return
+	SquadManager.recall_squad(inv.assigned_squad_id)
+	inv.assigned_squad_id = -1
 
 func serialize_all() -> Dictionary:
 	var active: Array = []

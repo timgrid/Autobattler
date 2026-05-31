@@ -1,6 +1,8 @@
 extends Node
 ## Manages patrol routes.
 
+const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
+
 var _routes: Dictionary = {}  # id -> PatrolRoute
 var _next_id: int = 1
 
@@ -22,6 +24,22 @@ func create_route(route_name: String, waypoints: Array[Vector2], is_loop: bool =
 	route.is_loop = is_loop
 	_routes[route.id] = route
 	print("[RouteManager] Created route: %s (%d waypoints)" % [route_name, waypoints.size()])
+	return route
+
+func create_graph_route(route_name: String, control_node_ids: Array[int], is_loop: bool = true) -> PatrolRoute:
+	var layout = DistrictManager.get_current_layout()
+	var route := PatrolRoute.new()
+	route.id = _next_id
+	_next_id += 1
+	route.route_name = route_name
+	route.node_ids = CityNavigationScript.build_route_node_ids(layout, control_node_ids, is_loop)
+	route.is_loop = is_loop
+	route.rebuild_cached_path(layout)
+	if route.node_ids.is_empty():
+		route.node_ids = control_node_ids.duplicate()
+		route.rebuild_cached_path(layout)
+	_routes[route.id] = route
+	print("[RouteManager] Created graph route: %s (%d nodes)" % [route_name, route.node_ids.size()])
 	return route
 
 func delete_route(id: int) -> bool:
@@ -48,8 +66,10 @@ func serialize_all() -> Array:
 func deserialize_all(data: Array) -> void:
 	_routes.clear()
 	_next_id = 1
+	var layout = DistrictManager.get_current_layout()
 	for d in data:
 		var r := PatrolRoute.from_dict(d)
+		r.rebuild_cached_path(layout)
 		_routes[r.id] = r
 		if r.id >= _next_id:
 			_next_id = r.id + 1

@@ -400,9 +400,9 @@ func _update_routes_and_markers() -> void:
 
 	for squad: SquadData in SquadManager.get_active_squads():
 		var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
-		if route and route.waypoints.size() >= 2:
+		if squad.assignment_type == SquadData.AssignmentType.PATROL and route and (route.path_positions.size() >= 2 or route.waypoints.size() >= 2):
 			_draw_route(route)
-			_create_squad_marker(squad)
+		_create_squad_marker(squad)
 
 func _draw_route(route: PatrolRoute) -> void:
 	var line := Line2D.new()
@@ -410,10 +410,11 @@ func _draw_route(route: PatrolRoute) -> void:
 	line.default_color = Color(0.28, 0.56, 1.0, 0.65)
 	line.antialiased = true
 	var points := PackedVector2Array()
-	for waypoint in route.waypoints:
+	var route_points: Array[Vector2] = route.path_positions if not route.path_positions.is_empty() else route.waypoints
+	for waypoint in route_points:
 		points.append(waypoint)
-	if route.is_loop and route.waypoints.size() > 2:
-		points.append(route.waypoints[0])
+	if route.is_loop and route_points.size() > 2 and (points.is_empty() or not points[-1].is_equal_approx(route_points[0])):
+		points.append(route_points[0])
 	line.points = points
 	var route_node := get_node_or_null("PatrolRoutes") as Node2D
 	if route_node:
@@ -424,10 +425,8 @@ func _create_squad_marker(squad: SquadData) -> void:
 	var marker := Sprite2D.new()
 	marker.texture = load("res://assets/sprites/map/waypoint_marker.png")
 	marker.scale = Vector2(1.5, 1.5)
-	marker.modulate = Color(0.2, 1.0, 0.4)
-	var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
-	if route:
-		marker.position = route.get_position_at(squad.patrol_progress)
+	marker.modulate = Color(0.98, 0.84, 0.34) if squad.current_status == SquadData.SquadStatus.EN_ROUTE else Color(0.2, 1.0, 0.4)
+	marker.position = SquadManager.get_squad_world_position(squad.id)
 	var route_node := get_node_or_null("PatrolRoutes") as Node2D
 	if route_node:
 		route_node.add_child(marker)
@@ -444,9 +443,7 @@ func _update_squad_positions() -> void:
 	for squad: SquadData in SquadManager.get_active_squads():
 		var marker: Sprite2D = _squad_markers.get(squad.id)
 		if marker and is_instance_valid(marker):
-			var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
-			if route:
-				marker.position = route.get_position_at(squad.patrol_progress)
+			marker.position = SquadManager.get_squad_world_position(squad.id)
 
 func _on_crime_occurred(crime: CrimeEvent) -> void:
 	var marker := Sprite2D.new()

@@ -440,7 +440,8 @@ func _refresh_squads_list() -> void:
 			route_row.add_theme_constant_override("separation", 4)
 			squads_tab.add_child(route_row)
 			var rlabel := Label.new()
-			rlabel.text = "  • " + route.route_name + " (" + str(route.waypoints.size()) + " точек)"
+			var point_count := route.node_ids.size() if not route.node_ids.is_empty() else route.waypoints.size()
+			rlabel.text = "  • " + route.route_name + " (" + str(point_count) + " узлов)"
 			rlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			rlabel.add_theme_font_size_override("font_size", 11)
 			rlabel.add_theme_color_override("font_color", Color(0.5, 0.6, 0.7))
@@ -485,6 +486,7 @@ func _create_squad_card(squad: SquadData) -> PanelContainer:
 	var status_icon: String
 	match squad.current_status:
 		SquadData.SquadStatus.IDLE: status_icon = "⬜"
+		SquadData.SquadStatus.EN_ROUTE: status_icon = "🟡"
 		SquadData.SquadStatus.ON_DUTY: status_icon = "🟢"
 		SquadData.SquadStatus.IN_COMBAT: status_icon = "⚔"
 		SquadData.SquadStatus.RETURNING: status_icon = "🔙"
@@ -521,7 +523,7 @@ func _create_squad_card(squad: SquadData) -> PanelContainer:
 		patrol_btn.text = "🚶 Патруль"
 		patrol_btn.pressed.connect(_deploy_squad.bind(squad.id))
 		btn_row.add_child(patrol_btn)
-	elif squad.current_status == SquadData.SquadStatus.ON_DUTY:
+	elif squad.current_status in [SquadData.SquadStatus.EN_ROUTE, SquadData.SquadStatus.ON_DUTY]:
 		var recall_btn := Button.new()
 		recall_btn.text = "🔙 Отозвать"
 		recall_btn.pressed.connect(_recall_squad.bind(squad.id))
@@ -969,6 +971,7 @@ func _add_detail_separator() -> void:
 func _translate_squad_status(status: SquadData.SquadStatus) -> String:
 	match status:
 		SquadData.SquadStatus.IDLE: return "В казарме"
+		SquadData.SquadStatus.EN_ROUTE: return "В пути"
 		SquadData.SquadStatus.ON_DUTY: return "На дежурстве"
 		SquadData.SquadStatus.IN_COMBAT: return "В бою"
 		SquadData.SquadStatus.RETURNING: return "Возвращается"
@@ -1198,7 +1201,10 @@ func _create_inv_card(inv: InvestigationData) -> PanelContainer:
 	var assign_label := Label.new()
 	if inv.assigned_squad_id >= 0:
 		var squad: SquadData = SquadManager.get_squad(inv.assigned_squad_id)
-		assign_label.text = "Ведёт: " + (squad.squad_name if squad else "ОШИБКА")
+		if squad and squad.current_status == SquadData.SquadStatus.EN_ROUTE:
+			assign_label.text = "В пути: " + squad.squad_name
+		else:
+			assign_label.text = "Ведёт: " + (squad.squad_name if squad else "ОШИБКА")
 		assign_label.add_theme_color_override("font_color", Color(0.5, 0.8, 0.5))
 	else:
 		assign_label.text = "Не назначен отряд"
@@ -1277,17 +1283,20 @@ func _show_inv_detail(inv_id: int) -> void:
 	if inv.current_phase == InvestigationData.InvestigationPhase.OPENED:
 		var lbl = Label.new()
 		lbl.text = "Назначьте отряд для начала сбора улик:"
+		if inv.assigned_squad_id >= 0:
+			lbl.text = "Отряд уже выдвинулся к месту расследования."
 		detail_content.add_child(lbl)
-		
-		for squad in SquadManager.get_all_squads():
-			if squad.current_status == SquadData.SquadStatus.IDLE:
-				var btn = Button.new()
-				btn.text = "Назначить: %s" % squad.squad_name
-				btn.pressed.connect(func():
-					InvestigationManager.assign_squad(inv.investigation_id, squad.id)
-					_show_inv_detail(inv_id)
-				)
-				detail_content.add_child(btn)
+
+		if inv.assigned_squad_id < 0:
+			for squad in SquadManager.get_all_squads():
+				if squad.current_status == SquadData.SquadStatus.IDLE:
+					var btn = Button.new()
+					btn.text = "Назначить: %s" % squad.squad_name
+					btn.pressed.connect(func():
+						InvestigationManager.assign_squad(inv.investigation_id, squad.id)
+						_show_inv_detail(inv_id)
+					)
+					detail_content.add_child(btn)
 	
 	elif inv.current_phase == InvestigationData.InvestigationPhase.INTERROGATION:
 		var btn = Button.new()

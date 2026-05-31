@@ -26,6 +26,7 @@ func _run() -> void:
 		_assert_condition(district.map_size.x > 0.0 and district.map_size.y > 0.0,
 			"District %s should have positive map size." % district.district_name)
 		_assert_condition(district.waypoints.size() >= 4, "District %s should generate at least 4 waypoints." % district.district_name)
+		_assert_condition(district.patrol_node_ids.size() >= 2, "District %s should expose patrol road nodes." % district.district_name)
 
 	var buildings = BuildingManager.get_all_buildings()
 	_assert_condition(buildings.size() == 20, "Expected 20 default buildings, got %d." % buildings.size())
@@ -42,6 +43,7 @@ func _run() -> void:
 	_assert_condition(routes.size() >= 1, "Expected at least one default patrol route.")
 	for route in routes:
 		_assert_condition(route.waypoints.size() >= 2, "Route %s should have at least 2 waypoints." % route.route_name)
+		_assert_condition(route.node_ids.size() >= 2, "Route %s should have at least 2 road nodes." % route.route_name)
 		_assert_condition(route.covered_district_ids.size() >= 1, "Route %s should cover at least one district." % route.route_name)
 
 	_assert_condition(GuardManager.get_guard_count() == Constants.STARTING_GUARDS,

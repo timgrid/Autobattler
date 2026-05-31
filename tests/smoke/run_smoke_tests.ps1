@@ -19,9 +19,9 @@ function Invoke-Godot {
         [string[]]$Arguments
     )
 
-    $process = Start-Process -FilePath $GodotPath -ArgumentList $Arguments -NoNewWindow -Wait -PassThru
-    if ($process.ExitCode -ne 0) {
-        exit $process.ExitCode
+    & $GodotPath @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
     }
 }
 

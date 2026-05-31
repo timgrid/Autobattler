@@ -1,5 +1,5 @@
 extends Node2D
-## Main game world — bootstraps and runs the game.
+## Main game world bootstraps runtime systems and initializes a new campaign.
 
 @onready var city_map: Node2D = $CityMap
 @onready var camera: Camera2D = $Camera2D
@@ -34,11 +34,11 @@ func _start_new_game() -> void:
 		var guard: GuardData = guard_generator_node.generate_guard(1.0)
 		GuardManager.hire_guard(guard)
 
-	var route_waypoints := _build_default_route_waypoints()
-	var route := RouteManager.create_route("Центральный маршрут", route_waypoints, true)
+	var route_node_ids := _build_default_route_node_ids()
+	var route := RouteManager.create_graph_route("Центральный маршрут", route_node_ids, true)
 	var covered_district_ids: Array[int] = []
 	for district in DistrictManager.get_all_districts():
-		for waypoint in route_waypoints:
+		for waypoint in route.waypoints:
 			if district.contains_point(waypoint):
 				covered_district_ids.append(district.id)
 				break
@@ -51,7 +51,10 @@ func _start_new_game() -> void:
 	GameManager.start_new_game()
 
 	EventBus.notification_requested.emit("Добро пожаловать, капитан стражи!", "info")
-	EventBus.notification_requested.emit("У вас %d стражников. Формируйте отряды и назначайте патрули." % GuardManager.get_guard_count(), "info")
+	EventBus.notification_requested.emit(
+		"У вас %d стражников. Формируйте отряды и назначайте патрули." % GuardManager.get_guard_count(),
+		"info"
+	)
 
 	print("[GameWorld] Game initialized: %d guards, %d districts, %d crimes" % [
 		GuardManager.get_guard_count(),
@@ -59,7 +62,7 @@ func _start_new_game() -> void:
 		CrimeManager.get_active_crimes().size()
 	])
 
-func _build_default_route_waypoints() -> Array[Vector2]:
+func _build_default_route_node_ids() -> Array[int]:
 	var ordered_types: Array[DistrictData.DistrictType] = [
 		DistrictData.DistrictType.PALACE,
 		DistrictData.DistrictType.COMMERCIAL,
@@ -68,21 +71,29 @@ func _build_default_route_waypoints() -> Array[Vector2]:
 		DistrictData.DistrictType.TEMPLE,
 		DistrictData.DistrictType.RESIDENTIAL,
 	]
-	var waypoints: Array[Vector2] = []
+
+	var node_ids: Array[int] = []
 	for district_type in ordered_types:
 		var district := DistrictManager.get_district_by_type(district_type)
 		if district == null:
 			continue
-		if district.waypoints.size() > 1:
-			waypoints.append(district.waypoints[1])
-		else:
-			waypoints.append(district.get_center())
-	if waypoints.size() < 2:
-		return [Vector2(200, 200), Vector2(500, 300)]
-	return waypoints
+		if not district.patrol_node_ids.is_empty():
+			node_ids.append(district.patrol_node_ids[0])
+		elif not district.entry_node_ids.is_empty():
+			node_ids.append(district.entry_node_ids[0])
+
+	var layout = DistrictManager.get_current_layout()
+	if node_ids.size() < 2 and layout and layout.road_nodes.size() >= 2:
+		return [layout.road_nodes[0].node_id, layout.road_nodes[1].node_id]
+	return node_ids
 
 func _on_hour_passed(_hour: int) -> void:
+	SquadManager.advance_travel_hour()
+
 	for squad: SquadData in SquadManager.get_active_squads():
+		if squad.assignment_type != SquadData.AssignmentType.PATROL:
+			continue
+
 		var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
 		if route:
 			var events: Array[Dictionary] = patrol_simulator_node.simulate_hour(squad, route)

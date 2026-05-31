@@ -24,6 +24,21 @@ This file records stable public contracts that LLM-driven changes should preserv
   - return shape changes
   - signals or events emitted
   - save/load impact if the manager owns serializable state
+- `RouteManager`
+  - Owns patrol-route creation and persistence.
+  - Graph-backed routes must preserve `node_ids` as the authority and rebuild `path_positions` from layout data.
+- `SquadManager`
+  - Owns squad assignment state, patrol progress, and graph travel state.
+  - Public dispatch methods must leave squads in a consistent status:
+    - `IDLE` when available
+    - `EN_ROUTE` while travelling on the road graph
+    - `ON_DUTY` only after reaching the assigned patrol/investigation/crime target
+- `CrimeManager`
+  - Owns crime lifecycle and responding squad ownership.
+  - If a crime has `responding_squad_id`, status must reflect that (`IN_PROGRESS` until arrival or recall).
+- `InvestigationManager`
+  - Owns investigation phases and squad assignment.
+  - Assignment must not skip the travel step; `GATHERING_CLUES` starts only after the assigned squad arrives.
 
 ## System Contracts
 - Systems should be deterministic given the same inputs and world state.
@@ -32,6 +47,9 @@ This file records stable public contracts that LLM-driven changes should preserv
   - changed output shape
   - side effects on manager state
   - invariants that should stay true after execution
+- `PatrolSimulator`
+  - Accepts only graph-backed patrol routes as authoritative movement input.
+  - Must not advance non-patrol dispatches; crime response and investigation travel belong to `SquadManager`.
 
 ## State-Machine Contracts
 Use named states for multi-step flows. At minimum, document:
@@ -41,3 +59,8 @@ Use named states for multi-step flows. At minimum, document:
 - side effects on exit
 
 The day loop already depends on explicit game states and should remain the reference pattern for future flow-heavy features.
+
+## Navigation Contracts
+- The city road graph is the movement source of truth.
+- District polygons remain authoritative for territory, UI, and balancing, not for free-form movement.
+- Landmark/building interactions may use world positions for display, but travel and ETA logic must resolve through nearest graph nodes.

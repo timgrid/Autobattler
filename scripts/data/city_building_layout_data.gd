@@ -9,6 +9,7 @@ extends Resource
 @export var footprint: Array[Vector2] = []
 @export var icon_path: String = ""
 @export var is_landmark: bool = false
+@export var access_node_id: int = -1
 
 func get_bounds() -> Rect2:
 	if footprint.is_empty():

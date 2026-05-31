@@ -20,6 +20,8 @@ func _run() -> void:
 
 	_check_crime_generator()
 	_check_investigation_generator()
+	_check_investigation_dispatch()
+	_check_crime_dispatch()
 	_check_combat_resolver()
 	await _cleanup_runtime_state(game_world)
 
@@ -28,7 +30,8 @@ func _run() -> void:
 func _check_crime_generator() -> void:
 	var generator = CrimeGeneratorScript.new()
 	var crimes = generator.generate_daily_crimes()
-	_assert_condition(crimes.size() >= 1, "CrimeGenerator should create at least one crime on fresh boot.")
+	var total_events := crimes.size() + InvestigationManager.active_investigations.size()
+	_assert_condition(total_events >= 1, "CrimeGenerator should create at least one crime or investigation on fresh boot.")
 	for crime in crimes:
 		_assert_condition(crime.district_id >= 0, "Generated crime should belong to a district.")
 		_assert_condition(crime.day_occurred == TimeManager.current_day, "Generated crime should use the current game day.")
@@ -46,6 +49,95 @@ func _check_investigation_generator() -> void:
 	_assert_condition(inv.day_opened == TimeManager.current_day, "Generated investigation should use the current day.")
 	inv = null
 	generator = null
+
+func _check_investigation_dispatch() -> void:
+	var districts := DistrictManager.get_all_districts()
+	_assert_condition(not districts.is_empty(), "Expected districts before investigation dispatch test.")
+	if districts.is_empty():
+		return
+
+	var district: DistrictData = districts[0]
+	var target_position: Vector2 = district.waypoints[0] if not district.waypoints.is_empty() else district.get_center()
+	var inv = InvestigationManager.open_investigation("murder", district.district_name, target_position)
+	_assert_condition(inv != null, "InvestigationManager should open an investigation for dispatch testing.")
+	if inv == null:
+		return
+
+	var squad := SquadManager.create_squad("Dispatch Smoke")
+	var added_members := 0
+	for guard in GuardManager.get_all_guards():
+		if SquadManager.add_member(squad.id, guard.id):
+			added_members += 1
+		if added_members >= Constants.MIN_SQUAD_SIZE:
+			break
+
+	_assert_condition(squad.can_deploy(), "Dispatch smoke squad should have enough members to deploy.")
+	if not squad.can_deploy():
+		return
+	_assert_condition(SquadManager.set_commander(squad.id, squad.member_ids[0]), "Dispatch smoke squad should accept a commander.")
+	_assert_condition(InvestigationManager.assign_squad(inv.investigation_id, squad.id), "Investigation assignment should create a road dispatch.")
+	_assert_condition(squad.current_status == SquadData.SquadStatus.EN_ROUTE, "Assigned investigation squad should start EN_ROUTE.")
+	_assert_condition(inv.current_phase == InvestigationData.InvestigationPhase.OPENED, "Investigation should stay OPENED until the squad arrives.")
+	_assert_condition(squad.travel_node_ids.size() >= 2, "Investigation dispatch should produce a graph-backed travel path.")
+
+	var hop_budget := 24
+	while squad.current_status == SquadData.SquadStatus.EN_ROUTE and hop_budget > 0:
+		SquadManager.advance_travel_hour()
+		hop_budget -= 1
+
+	_assert_condition(squad.current_status == SquadData.SquadStatus.ON_DUTY, "Investigation squad should eventually arrive on site.")
+	_assert_condition(inv.current_phase == InvestigationData.InvestigationPhase.GATHERING_CLUES, "Investigation should switch to clue gathering on arrival.")
+	_assert_condition(squad.travel_node_ids.is_empty(), "Travel node cache should clear after arrival.")
+
+	SquadManager.recall_squad(squad.id)
+	_assert_condition(SquadManager.disband_squad(squad.id), "Dispatch smoke squad should be disbanded during cleanup.")
+	InvestigationManager.active_investigations.clear()
+	InvestigationManager.closed_investigations.clear()
+
+func _check_crime_dispatch() -> void:
+	var districts := DistrictManager.get_all_districts()
+	_assert_condition(not districts.is_empty(), "Expected districts before crime dispatch test.")
+	if districts.is_empty():
+		return
+
+	var district: DistrictData = districts[0]
+	var crime := CrimeEvent.new()
+	crime.crime_type = CrimeEvent.CrimeType.THEFT
+	crime.severity = CrimeEvent.Severity.MINOR
+	crime.district_id = district.id
+	crime.location = district.waypoints[0] if not district.waypoints.is_empty() else district.get_center()
+	crime.day_occurred = TimeManager.current_day
+	crime.hour_occurred = TimeManager.current_hour
+	crime.perpetrator_count = 1
+	crime.perpetrator_strength = 1
+	CrimeManager.register_crime(crime)
+
+	var squad := SquadManager.create_squad("Crime Dispatch Smoke")
+	var added_members := 0
+	for guard in GuardManager.get_all_guards():
+		if SquadManager.add_member(squad.id, guard.id):
+			added_members += 1
+		if added_members >= Constants.MIN_SQUAD_SIZE:
+			break
+
+	_assert_condition(squad.can_deploy(), "Crime dispatch smoke squad should have enough members to deploy.")
+	if not squad.can_deploy():
+		return
+	_assert_condition(SquadManager.set_commander(squad.id, squad.member_ids[0]), "Crime dispatch smoke squad should accept a commander.")
+	_assert_condition(CrimeManager.assign_squad(crime.id, squad.id), "Crime assignment should create a road dispatch.")
+	_assert_condition(squad.current_status == SquadData.SquadStatus.EN_ROUTE, "Crime response squad should start EN_ROUTE.")
+	_assert_condition(crime.responding_squad_id == squad.id, "Crime should remember its responding squad.")
+	_assert_condition(crime.status == CrimeEvent.CrimeStatus.IN_PROGRESS, "Assigned crime should become IN_PROGRESS.")
+
+	var hop_budget := 24
+	while squad.current_status == SquadData.SquadStatus.EN_ROUTE and hop_budget > 0:
+		SquadManager.advance_travel_hour()
+		hop_budget -= 1
+
+	_assert_condition(crime.status == CrimeEvent.CrimeStatus.RESOLVED, "Crime should resolve after the responding squad arrives.")
+	_assert_condition(squad.current_status == SquadData.SquadStatus.IDLE, "Crime response squad should return to IDLE after resolution.")
+	_assert_condition(crime.responding_squad_id == -1, "Resolved crime should clear its responding squad id.")
+	_assert_condition(SquadManager.disband_squad(squad.id), "Crime dispatch smoke squad should be disbanded during cleanup.")
 
 func _check_combat_resolver() -> void:
 	var squad := SquadManager.create_squad("Smoke Squad")

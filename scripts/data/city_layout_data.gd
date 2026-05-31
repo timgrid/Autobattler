@@ -6,6 +6,8 @@ extends Resource
 @export var seed: int = 0
 @export var city_size: Vector2 = Vector2(960, 720)
 @export var road_paths: Array[PackedVector2Array] = []
+@export var road_nodes: Array = []
+@export var road_edges: Array = []
 @export var district_layouts: Array = []
 @export var secondary_district_layouts: Array = []
 @export var building_layouts: Array = []
@@ -22,6 +24,24 @@ func get_district_layout_by_id(district_id: int):
 		if district_layout and district_layout.district_id == district_id:
 			return district_layout
 	return null
+
+func get_road_node(node_id: int):
+	for road_node in road_nodes:
+		if road_node and road_node.node_id == node_id:
+			return road_node
+	return null
+
+func get_road_edge(edge_id: int):
+	for road_edge in road_edges:
+		if road_edge and road_edge.edge_id == edge_id:
+			return road_edge
+	return null
+
+func get_road_node_position(node_id: int) -> Vector2:
+	var road_node = get_road_node(node_id)
+	if road_node == null:
+		return Vector2.ZERO
+	return road_node.position
 
 func get_buildings_for_district(district_id: int) -> Array:
 	var result: Array = []

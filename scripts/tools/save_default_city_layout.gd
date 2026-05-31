@@ -2,7 +2,8 @@ extends Node
 ## Headless helper that writes the canonical default city layout resource.
 
 func _ready() -> void:
-	var layout = CityLayoutRepository.load_or_create_default()
+	var generator := CityLayoutGenerator.new()
+	var layout = generator.generate(CityLayoutRepository.DEFAULT_SEED, {})
 	var save_error := CityLayoutRepository.save_layout(layout)
 	if save_error != OK:
 		push_error("Failed to save canonical city layout: %s" % error_string(save_error))

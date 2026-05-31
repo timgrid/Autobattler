@@ -16,6 +16,8 @@ enum DistrictType { RESIDENTIAL, COMMERCIAL, SLUMS, PORT, TEMPLE, PALACE }
 @export var map_position: Vector2 = Vector2.ZERO
 @export var map_size: Vector2 = Vector2(200, 200)
 @export var boundary_points: Array[Vector2] = []
+@export var entry_node_ids: Array[int] = []
+@export var patrol_node_ids: Array[int] = []
 @export var waypoints: Array[Vector2] = []
 
 func update_daily(patrol_was_present: bool) -> void:
@@ -97,6 +99,8 @@ func to_dict() -> Dictionary:
 		"map_pos_x": map_position.x, "map_pos_y": map_position.y,
 		"map_size_x": map_size.x, "map_size_y": map_size.y,
 		"boundary_points": boundary,
+		"entry_node_ids": entry_node_ids.duplicate(),
+		"patrol_node_ids": patrol_node_ids.duplicate(),
 		"waypoints": wps,
 	}
 
@@ -113,6 +117,10 @@ static func from_dict(d: Dictionary) -> DistrictData:
 	dd.reputation = d.get("reputation", 50.0)
 	dd.map_position = Vector2(d.get("map_pos_x", 0), d.get("map_pos_y", 0))
 	dd.map_size = Vector2(d.get("map_size_x", 200), d.get("map_size_y", 200))
+	for node_id in d.get("entry_node_ids", []):
+		dd.entry_node_ids.append(node_id)
+	for node_id in d.get("patrol_node_ids", []):
+		dd.patrol_node_ids.append(node_id)
 	for boundary_point in d.get("boundary_points", []):
 		dd.boundary_points.append(Vector2(boundary_point.get("x", 0), boundary_point.get("y", 0)))
 	for w in d.get("waypoints", []):

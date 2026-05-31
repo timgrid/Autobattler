@@ -10,6 +10,18 @@
 - `scripts/ui/`: scene scripts for `GameWorld`, `HUD`, `CityMap`, route editing, reports, and popups.
 - `scripts/data/`: serializable data containers used by managers and systems.
 
+## City Navigation Model
+- District identity stays polygon-based, but movement is road-graph-based.
+- `CityLayoutData` owns both render geometry (`road_paths`, district boundaries, building footprints) and navigation geometry (`road_nodes`, `road_edges`).
+- `PatrolRoute` is graph-backed:
+  - canonical authority is `node_ids`
+  - cached render/movement path is `path_positions`
+  - free-form waypoint movement is no longer the source of truth for patrols
+- `SquadData` supports both patrol duty and graph travel:
+  - `ON_DUTY` for active patrol or on-site investigation work
+  - `EN_ROUTE` for movement along the road graph toward crimes or investigations
+- Crime and investigation targets keep world positions, but dispatch logic snaps them to the nearest road nodes before travel.
+
 ## Data Flow
 The typical flow is:
 1. UI triggers an action or emits through `EventBus`.
@@ -18,6 +30,14 @@ The typical flow is:
 4. UI refreshes from manager state or emitted events.
 
 Keep managers authoritative. Systems should not become hidden state stores.
+
+## Routing and Dispatch
+- `RouteManager` builds patrol routes from control nodes by stitching shortest paths on the road graph.
+- `SquadManager` owns travel-state progression for dispatched squads.
+- `CrimeManager` and `InvestigationManager` own domain transitions when a squad arrives:
+  - investigation: `OPENED -> GATHERING_CLUES` on arrival
+  - crime response: `DETECTED/ACTIVE -> IN_PROGRESS -> RESOLVED`
+- `PatrolSimulator` only advances squads whose assignment is patrol duty; dispatched investigations and crime responses use explicit graph travel instead.
 
 ## Persistence
 `SaveManager` serializes the main manager state into JSON under `user://saves/`. Save changes should preserve compatibility for missing keys and default values.

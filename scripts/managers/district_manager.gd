@@ -57,6 +57,8 @@ func setup_default_districts() -> void:
 		district.map_position = bounds.position
 		district.map_size = bounds.size
 		district.boundary_points = district_layout.boundary_points.duplicate()
+		district.entry_node_ids = district_layout.entry_node_ids.duplicate()
+		district.patrol_node_ids = district_layout.patrol_node_ids.duplicate()
 		district.waypoints = district_layout.waypoints.duplicate()
 		_districts[district.id] = district
 		_next_id = maxi(_next_id, district.id + 1)

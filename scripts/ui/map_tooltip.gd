@@ -85,12 +85,21 @@ func show_crime_info(crime: CrimeEvent, screen_pos: Vector2) -> void:
 
 	_add_section("Реакция")
 
+	if crime.responding_squad_id >= 0:
+		var responding_squad: SquadData = SquadManager.get_squad(crime.responding_squad_id)
+		_add_notice(
+			"На вызов уже едет %s" % (responding_squad.squad_name if responding_squad else "отряд"),
+			Color(0.95, 0.80, 0.35)
+		)
+
 	var idle_squads: Array[SquadData] = []
 	for squad: SquadData in SquadManager.get_all_squads():
 		if squad.can_deploy():
 			idle_squads.append(squad)
 
-	if idle_squads.is_empty():
+	if crime.responding_squad_id >= 0:
+		pass
+	elif idle_squads.is_empty():
 		_add_notice("Нет свободных отрядов", Color(0.82, 0.48, 0.48))
 	else:
 		for squad: SquadData in idle_squads:
@@ -107,11 +116,7 @@ func show_crime_info(crime: CrimeEvent, screen_pos: Vector2) -> void:
 
 func _send_squad_to_crime(squad_id: int, crime: CrimeEvent) -> void:
 	hide_tooltip()
-	var combat_resolver_node: Node = get_tree().root.find_child("CombatResolver", true, false)
-	if combat_resolver_node == null:
-		return
-	var result: CombatResult = combat_resolver_node.resolve(squad_id, crime)
-	CrimeManager.resolve_crime(crime.id, result)
+	CrimeManager.assign_squad(crime.id, squad_id)
 
 func show_building_info(building_layout, screen_pos: Vector2) -> void:
 	_clear()

@@ -14,6 +14,7 @@ enum CrimeStatus { ACTIVE, DETECTED, IN_PROGRESS, RESOLVED, COLD_CASE }
 @export var location: Vector2 = Vector2.ZERO
 @export var day_occurred: int = 0
 @export var hour_occurred: int = 0
+@export var responding_squad_id: int = -1
 
 # Difficulty
 @export var detection_difficulty: float = 0.5  # 0-1, higher = harder to detect
@@ -41,6 +42,7 @@ func to_dict() -> Dictionary:
 		"id": id, "crime_type": crime_type, "severity": severity, "status": status,
 		"district_id": district_id, "location_x": location.x, "location_y": location.y,
 		"day_occurred": day_occurred, "hour_occurred": hour_occurred,
+		"responding_squad_id": responding_squad_id,
 		"detection_difficulty": detection_difficulty, "combat_difficulty": combat_difficulty,
 		"perpetrator_strength": perpetrator_strength, "perpetrator_count": perpetrator_count,
 		"reward_gold": reward_gold, "reward_reputation": reward_reputation,
@@ -57,6 +59,7 @@ static func from_dict(d: Dictionary) -> CrimeEvent:
 	c.location = Vector2(d.get("location_x", 0.0), d.get("location_y", 0.0))
 	c.day_occurred = d.get("day_occurred", 0)
 	c.hour_occurred = d.get("hour_occurred", 0)
+	c.responding_squad_id = d.get("responding_squad_id", -1)
 	c.detection_difficulty = d.get("detection_difficulty", 0.5)
 	c.combat_difficulty = d.get("combat_difficulty", 0.3)
 	c.perpetrator_strength = d.get("perpetrator_strength", 3)

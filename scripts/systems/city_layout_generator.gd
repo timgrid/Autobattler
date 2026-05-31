@@ -5,6 +5,8 @@ extends RefCounted
 const CityLayoutDataScript := preload("res://scripts/data/city_layout_data.gd")
 const CityDistrictLayoutDataScript := preload("res://scripts/data/city_district_layout_data.gd")
 const CityBuildingLayoutDataScript := preload("res://scripts/data/city_building_layout_data.gd")
+const CityRoadNodeDataScript := preload("res://scripts/data/city_road_node_data.gd")
+const CityRoadEdgeDataScript := preload("res://scripts/data/city_road_edge_data.gd")
 
 const GRID_STEP := 48.0
 const DISTRICT_SPECS := [
@@ -87,7 +89,7 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 2
+	layout.generator_version = 3
 	layout.city_size = settings.get("city_size", Vector2(960, 720))
 
 	var city_margin: float = settings.get("city_margin", 64.0)
@@ -100,8 +102,12 @@ func generate(seed: int, settings: Dictionary):
 	var district_cells := _assign_grid_cells(layout.city_size, city_margin, anchors)
 
 	layout.district_layouts = _build_core_district_layouts(district_cells, anchors, district_inset)
-	layout.secondary_district_layouts = _build_secondary_district_layouts(layout.district_layouts)
 	layout.road_paths = _build_roads(layout.city_size, anchors, layout.district_layouts)
+	var graph_data := _build_road_graph(layout.road_paths)
+	layout.road_nodes = graph_data.get("nodes", [])
+	layout.road_edges = graph_data.get("edges", [])
+	_attach_navigation_references(layout)
+	layout.secondary_district_layouts = _build_secondary_district_layouts(layout.district_layouts)
 	layout.building_layouts = _build_buildings(layout, building_density, road_clearance)
 	return layout
 
@@ -196,9 +202,11 @@ func _build_secondary_district_layouts(core_layouts: Array) -> Array:
 		secondary.base_crime_rate = core_layout.base_crime_rate
 		secondary.current_crime_rate = core_layout.current_crime_rate
 		secondary.center_position = core_layout.center_position
+		secondary.entry_node_ids = core_layout.entry_node_ids.duplicate()
+		secondary.patrol_node_ids = core_layout.patrol_node_ids.duplicate()
 		for point in core_layout.boundary_points:
 			secondary.boundary_points.append(core_layout.center_position.lerp(point, 0.55))
-		secondary.waypoints = _build_waypoints(secondary.boundary_points, secondary.center_position)
+		secondary.waypoints = core_layout.waypoints.duplicate()
 		result.append(secondary)
 	return result
 
@@ -244,6 +252,7 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 		var occupied_rects: Array = occupied_by_district.get(district_layout.district_id, [])
 		var building = _build_landmark_with_fallback(spec, district_layout, bounds, layout.road_paths, road_clearance, occupied_rects)
 		if building:
+			building.access_node_id = _find_nearest_road_node_id(layout.road_nodes, building.position)
 			buildings.append(building)
 			occupied_rects.append(building.get_bounds())
 			occupied_by_district[district_layout.district_id] = occupied_rects
@@ -259,11 +268,162 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 			)
 			var building = _build_building_in_district("", "", district_layout, bounds, size, layout.road_paths, road_clearance, occupied_rects)
 			if building:
+				building.access_node_id = _find_nearest_road_node_id(layout.road_nodes, building.position)
 				buildings.append(building)
 				occupied_rects.append(building.get_bounds())
 		occupied_by_district[district_layout.district_id] = occupied_rects
 
 	return buildings
+
+func _build_road_graph(road_paths: Array[PackedVector2Array]) -> Dictionary:
+	var road_nodes: Array = []
+	var road_edges: Array = []
+	var point_to_node_id: Dictionary = {}
+	var next_node_id := 0
+	var next_edge_id := 0
+
+	for road_path in road_paths:
+		if road_path.size() < 2:
+			continue
+		for index in range(road_path.size()):
+			var point: Vector2 = road_path[index]
+			var node_id := _find_or_create_road_node_id(road_nodes, point_to_node_id, point, next_node_id)
+			if node_id == next_node_id:
+				next_node_id += 1
+
+			if index == 0:
+				continue
+
+			var previous_point: Vector2 = road_path[index - 1]
+			var previous_node_id := _find_or_create_road_node_id(road_nodes, point_to_node_id, previous_point, next_node_id)
+			if previous_node_id == next_node_id:
+				next_node_id += 1
+
+			if previous_node_id == node_id or _edge_exists(road_edges, previous_node_id, node_id):
+				continue
+
+			var edge = CityRoadEdgeDataScript.new()
+			edge.edge_id = next_edge_id
+			next_edge_id += 1
+			edge.from_node_id = previous_node_id
+			edge.to_node_id = node_id
+			var path_points: Array[Vector2] = [previous_point, point]
+			edge.path_points = path_points
+			edge.length = previous_point.distance_to(point)
+			road_edges.append(edge)
+
+	for road_edge in road_edges:
+		var from_node = road_nodes[road_edge.from_node_id]
+		var to_node = road_nodes[road_edge.to_node_id]
+		if road_edge.edge_id not in from_node.connected_edge_ids:
+			from_node.connected_edge_ids.append(road_edge.edge_id)
+		if road_edge.edge_id not in to_node.connected_edge_ids:
+			to_node.connected_edge_ids.append(road_edge.edge_id)
+
+	return {"nodes": road_nodes, "edges": road_edges}
+
+func _attach_navigation_references(layout) -> void:
+	for district_layout in layout.district_layouts:
+		district_layout.entry_node_ids.clear()
+		district_layout.patrol_node_ids.clear()
+		district_layout.waypoints.clear()
+
+		var patrol_candidates := _find_district_road_nodes(layout.road_nodes, district_layout.boundary_points, district_layout.center_position)
+		if patrol_candidates.size() < 4:
+			for node_id in _find_nearest_road_nodes(layout.road_nodes, district_layout.center_position, 4):
+				if node_id not in patrol_candidates:
+					patrol_candidates.append(node_id)
+
+		for node_id in patrol_candidates:
+			if district_layout.patrol_node_ids.size() >= 4:
+				break
+			district_layout.patrol_node_ids.append(node_id)
+			district_layout.waypoints.append(layout.get_road_node_position(node_id))
+
+		for node_id in district_layout.patrol_node_ids:
+			if district_layout.entry_node_ids.size() >= 2:
+				break
+			district_layout.entry_node_ids.append(node_id)
+
+func _find_district_road_nodes(road_nodes: Array, boundary_points: Array[Vector2], center_position: Vector2) -> Array[int]:
+	var polygon := PackedVector2Array(boundary_points)
+	var scored: Array[Dictionary] = []
+	for road_node in road_nodes:
+		if road_node == null:
+			continue
+		if not Geometry2D.is_point_in_polygon(road_node.position, polygon):
+			continue
+		scored.append({
+			"node_id": road_node.node_id,
+			"distance": road_node.position.distance_to(center_position),
+		})
+
+	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["distance"] < b["distance"]
+	)
+
+	var result: Array[int] = []
+	for candidate in scored:
+		result.append(candidate["node_id"])
+	return result
+
+func _find_or_create_road_node_id(road_nodes: Array, point_to_node_id: Dictionary, point: Vector2, fallback_node_id: int) -> int:
+	var point_key := _vec_key(point)
+	if point_to_node_id.has(point_key):
+		return point_to_node_id[point_key]
+
+	for road_node in road_nodes:
+		if road_node.position.distance_to(point) <= 1.0:
+			point_to_node_id[point_key] = road_node.node_id
+			return road_node.node_id
+
+	var road_node = CityRoadNodeDataScript.new()
+	road_node.node_id = fallback_node_id
+	road_node.position = point
+	road_nodes.append(road_node)
+	point_to_node_id[point_key] = road_node.node_id
+	return road_node.node_id
+
+func _find_nearest_road_node_id(road_nodes: Array, point: Vector2) -> int:
+	var best_node_id := -1
+	var best_distance: float = INF
+	for road_node in road_nodes:
+		if road_node == null:
+			continue
+		var distance: float = road_node.position.distance_to(point)
+		if distance < best_distance:
+			best_distance = distance
+			best_node_id = road_node.node_id
+	return best_node_id
+
+func _find_nearest_road_nodes(road_nodes: Array, point: Vector2, limit: int) -> Array[int]:
+	var scored: Array[Dictionary] = []
+	for road_node in road_nodes:
+		if road_node == null:
+			continue
+		scored.append({
+			"node_id": road_node.node_id,
+			"distance": road_node.position.distance_to(point),
+		})
+	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["distance"] < b["distance"]
+	)
+	var result: Array[int] = []
+	for candidate in scored:
+		result.append(candidate["node_id"])
+		if result.size() >= limit:
+			break
+	return result
+
+func _edge_exists(road_edges: Array, from_node_id: int, to_node_id: int) -> bool:
+	for road_edge in road_edges:
+		if road_edge == null:
+			continue
+		if road_edge.from_node_id == from_node_id and road_edge.to_node_id == to_node_id:
+			return true
+		if road_edge.from_node_id == to_node_id and road_edge.to_node_id == from_node_id:
+			return true
+	return false
 
 func _build_landmark_with_fallback(spec: Dictionary, district_layout, bounds: Rect2, road_paths: Array, road_clearance: float, occupied_rects: Array):
 	var size: Vector2 = spec.get("size", Vector2(28, 22))
@@ -303,18 +463,8 @@ func _build_boundary_from_cells(cells: Array, fallback_center: Vector2, district
 	if cells.is_empty():
 		return _make_building_footprint(fallback_center, Vector2(120, 90))
 
-	var polygons: Array[PackedVector2Array] = []
-	for cell in cells:
-		var center: Vector2 = cell
-		var square := PackedVector2Array([
-			center + Vector2(-GRID_STEP * 0.5, -GRID_STEP * 0.5),
-			center + Vector2(GRID_STEP * 0.5, -GRID_STEP * 0.5),
-			center + Vector2(GRID_STEP * 0.5, GRID_STEP * 0.5),
-			center + Vector2(-GRID_STEP * 0.5, GRID_STEP * 0.5),
-		])
-		polygons = _merge_square_into_polygons(polygons, square)
-
-	var merged := _pick_largest_polygon(polygons)
+	var loops := _trace_cell_loops(cells)
+	var merged := _pick_largest_polygon(loops)
 	if merged.is_empty():
 		return _make_building_footprint(fallback_center, Vector2(120, 90))
 
@@ -323,27 +473,70 @@ func _build_boundary_from_cells(cells: Array, fallback_center: Vector2, district
 		merged = _pick_largest_polygon(inset_result)
 	return _packed_to_array(merged)
 
-func _merge_square_into_polygons(polygons: Array[PackedVector2Array], square: PackedVector2Array) -> Array[PackedVector2Array]:
-	if polygons.is_empty():
-		return [square]
+func _trace_cell_loops(cells: Array) -> Array[PackedVector2Array]:
+	var occupied := {}
+	for cell in cells:
+		occupied[_vec_key(cell)] = cell
 
-	var pending := square
-	var remaining: Array[PackedVector2Array] = []
-	var merged_any := true
-	while merged_any:
-		merged_any = false
-		var next_remaining: Array[PackedVector2Array] = []
-		for polygon in polygons:
-			var merged := Geometry2D.merge_polygons(polygon, pending)
-			if merged.size() == 1:
-				pending = merged[0]
-				merged_any = true
-			else:
-				next_remaining.append(polygon)
-		polygons = next_remaining
-	remaining = polygons
-	remaining.append(pending)
-	return remaining
+	var next_edges := {}
+	var point_lookup := {}
+	for cell in cells:
+		var center: Vector2 = cell
+		var top_left := center + Vector2(-GRID_STEP * 0.5, -GRID_STEP * 0.5)
+		var top_right := center + Vector2(GRID_STEP * 0.5, -GRID_STEP * 0.5)
+		var bottom_right := center + Vector2(GRID_STEP * 0.5, GRID_STEP * 0.5)
+		var bottom_left := center + Vector2(-GRID_STEP * 0.5, GRID_STEP * 0.5)
+
+		if not occupied.has(_vec_key(center + Vector2(0.0, -GRID_STEP))):
+			_register_edge(next_edges, point_lookup, top_left, top_right)
+		if not occupied.has(_vec_key(center + Vector2(GRID_STEP, 0.0))):
+			_register_edge(next_edges, point_lookup, top_right, bottom_right)
+		if not occupied.has(_vec_key(center + Vector2(0.0, GRID_STEP))):
+			_register_edge(next_edges, point_lookup, bottom_right, bottom_left)
+		if not occupied.has(_vec_key(center + Vector2(-GRID_STEP, 0.0))):
+			_register_edge(next_edges, point_lookup, bottom_left, top_left)
+
+	var remaining := next_edges.duplicate()
+	var loops: Array[PackedVector2Array] = []
+	while not remaining.is_empty():
+		var start_key: String = remaining.keys()[0]
+		var current_key := start_key
+		var loop := PackedVector2Array()
+		while remaining.has(current_key):
+			loop.append(point_lookup[current_key])
+			var next_key: String = remaining[current_key]
+			remaining.erase(current_key)
+			current_key = next_key
+			if current_key == start_key:
+				break
+		loop = _remove_collinear_points(loop)
+		if loop.size() >= 3:
+			loops.append(loop)
+	return loops
+
+func _register_edge(next_edges: Dictionary, point_lookup: Dictionary, from_point: Vector2, to_point: Vector2) -> void:
+	var from_key := _vec_key(from_point)
+	var to_key := _vec_key(to_point)
+	next_edges[from_key] = to_key
+	point_lookup[from_key] = from_point
+	point_lookup[to_key] = to_point
+
+func _remove_collinear_points(points: PackedVector2Array) -> PackedVector2Array:
+	if points.size() < 4:
+		return points
+
+	var simplified := PackedVector2Array()
+	for index in range(points.size()):
+		var previous := points[(index - 1 + points.size()) % points.size()]
+		var current := points[index]
+		var next := points[(index + 1) % points.size()]
+		if absf(_cross(previous, current, next)) <= 0.01:
+			continue
+		simplified.append(current)
+	return simplified
+
+func _vec_key(point: Vector2) -> String:
+	return "%0.3f:%0.3f" % [point.x, point.y]
 
 func _pick_largest_polygon(polygons: Array[PackedVector2Array]) -> PackedVector2Array:
 	var best := PackedVector2Array()
