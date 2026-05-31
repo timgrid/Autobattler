@@ -68,6 +68,27 @@ func assign_squad(crime_id: int, squad_id: int) -> bool:
 	)
 	return true
 
+func assign_patrol_intercept(crime_id: int, squad_id: int) -> bool:
+	var crime: CrimeEvent = _crimes.get(crime_id)
+	if crime == null or crime.status == CrimeEvent.CrimeStatus.RESOLVED:
+		return false
+	if crime.responding_squad_id >= 0:
+		return false
+
+	var squad = SquadManager.get_squad(squad_id)
+	if squad == null:
+		return false
+	if not SquadManager.intercept_detected_crime(squad_id, crime_id, crime.location):
+		return false
+
+	crime.responding_squad_id = squad_id
+	crime.status = CrimeEvent.CrimeStatus.IN_PROGRESS
+	EventBus.notification_requested.emit(
+		"Патруль %s начал преследование преступников" % squad.squad_name,
+		"warning"
+	)
+	return true
+
 func on_squad_arrived(crime_id: int, squad_id: int) -> void:
 	var crime: CrimeEvent = _crimes.get(crime_id)
 	if crime == null or crime.responding_squad_id != squad_id:
@@ -79,7 +100,11 @@ func on_squad_arrived(crime_id: int, squad_id: int) -> void:
 
 	var result: CombatResult = combat_resolver_node.resolve(squad_id, crime)
 	resolve_crime(crime_id, result)
-	SquadManager.recall_squad(squad_id)
+	var squad = SquadManager.get_squad(squad_id)
+	if squad and squad.resume_patrol_after_response and squad.patrol_route_id >= 0:
+		SquadManager.resume_patrol_after_response(squad_id)
+	else:
+		SquadManager.recall_squad(squad_id)
 
 func on_squad_recalled(squad_id: int) -> void:
 	for crime: CrimeEvent in _crimes.values():

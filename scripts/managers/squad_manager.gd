@@ -144,6 +144,7 @@ func dispatch_to_investigation(squad_id: int, investigation_id: int, destination
 	squad.travel_path_positions = CityNavigationScript.build_positions_for_node_ids(layout, node_ids)
 	squad.travel_progress = 0.0
 	squad.target_crime_id = -1
+	squad.resume_patrol_after_response = false
 	EventBus.squad_dispatched.emit(squad)
 	print("[SquadManager] Squad '%s' dispatched to investigation %d via %d road nodes" % [
 		squad.squad_name, investigation_id, node_ids.size()
@@ -181,6 +182,49 @@ func dispatch_to_crime(squad_id: int, crime_id: int, destination: Vector2) -> bo
 	EventBus.squad_dispatched.emit(squad)
 	print("[SquadManager] Squad '%s' dispatched to crime %d via %d road nodes" % [
 		squad.squad_name, crime_id, node_ids.size()
+	])
+	return true
+
+func intercept_detected_crime(squad_id: int, crime_id: int, destination: Vector2) -> bool:
+	var squad: SquadData = _squads.get(squad_id)
+	if squad == null:
+		return false
+	if squad.current_status != SquadData.SquadStatus.ON_DUTY:
+		return false
+	if squad.assignment_type != SquadData.AssignmentType.PATROL:
+		return false
+
+	var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
+	if route == null:
+		return false
+
+	var layout = DistrictManager.get_current_layout()
+	if layout == null:
+		return false
+
+	var patrol_position := route.get_position_at(squad.patrol_progress)
+	var start_node_id := CityNavigationScript.get_nearest_node_id(layout, patrol_position)
+	var destination_node_id := CityNavigationScript.get_nearest_node_id(layout, destination)
+	if start_node_id < 0 or destination_node_id < 0:
+		return false
+
+	var node_ids: Array[int] = CityNavigationScript.find_path_node_ids(layout, start_node_id, destination_node_id)
+	if node_ids.is_empty():
+		return false
+
+	squad.assignment_type = SquadData.AssignmentType.RAID
+	squad.current_status = SquadData.SquadStatus.EN_ROUTE
+	squad.target_investigation_id = -1
+	squad.target_crime_id = crime_id
+	squad.current_node_id = start_node_id
+	squad.current_world_position = patrol_position
+	squad.travel_node_ids = node_ids
+	squad.travel_path_positions = CityNavigationScript.build_positions_for_node_ids(layout, node_ids)
+	squad.travel_progress = 0.0
+	squad.resume_patrol_after_response = true
+	EventBus.squad_dispatched.emit(squad)
+	print("[SquadManager] Patrol squad '%s' pursuing crime %d from route %d" % [
+		squad.squad_name, crime_id, squad.patrol_route_id
 	])
 	return true
 
@@ -278,6 +322,7 @@ func _clear_travel_state(squad: SquadData) -> void:
 	squad.travel_progress = 0.0
 	squad.target_investigation_id = -1
 	squad.target_crime_id = -1
+	squad.resume_patrol_after_response = false
 
 func _get_reference_node_id(squad: SquadData, layout) -> int:
 	if squad.current_node_id >= 0:
@@ -299,6 +344,23 @@ func _get_reference_node_id(squad: SquadData, layout) -> int:
 	if layout.road_nodes.is_empty():
 		return -1
 	return layout.road_nodes[0].node_id
+
+func resume_patrol_after_response(squad_id: int) -> bool:
+	var squad: SquadData = _squads.get(squad_id)
+	if squad == null or squad.patrol_route_id < 0:
+		return false
+
+	var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
+	if route == null:
+		return false
+
+	squad.assignment_type = SquadData.AssignmentType.PATROL
+	squad.current_status = SquadData.SquadStatus.ON_DUTY
+	squad.patrol_progress = route.get_progress_for_position(squad.current_world_position)
+	squad.resume_patrol_after_response = false
+	_clear_travel_state(squad)
+	EventBus.squad_dispatched.emit(squad)
+	return true
 
 func _finalize_travel_arrival(squad: SquadData) -> void:
 	var layout = DistrictManager.get_current_layout()

@@ -48,6 +48,38 @@ func get_position_at(progress: float) -> Vector2:
 
 	return points[-1]
 
+func get_progress_for_position(position: Vector2) -> float:
+	var points := _get_points_for_navigation()
+	if points.size() < 2:
+		return 0.0
+
+	var total_distance := get_total_distance()
+	if total_distance <= 0.0:
+		return 0.0
+
+	var best_progress := 0.0
+	var best_distance := INF
+	var accumulated_distance := 0.0
+
+	for i in range(points.size() - 1):
+		var segment_start: Vector2 = points[i]
+		var segment_end: Vector2 = points[i + 1]
+		var segment_vector := segment_end - segment_start
+		var segment_length := segment_vector.length()
+		if segment_length <= 0.0:
+			continue
+
+		var local_t := clampf((position - segment_start).dot(segment_vector) / segment_vector.length_squared(), 0.0, 1.0)
+		var closest_point := segment_start.lerp(segment_end, local_t)
+		var distance_to_segment := closest_point.distance_to(position)
+		if distance_to_segment < best_distance:
+			best_distance = distance_to_segment
+			best_progress = (accumulated_distance + segment_length * local_t) / total_distance
+
+		accumulated_distance += segment_length
+
+	return clampf(best_progress, 0.0, 1.0)
+
 func rebuild_cached_path(layout) -> void:
 	if layout == null:
 		path_positions = waypoints.duplicate()

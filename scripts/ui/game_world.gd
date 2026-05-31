@@ -124,8 +124,9 @@ func _on_crime_detected(crime: CrimeEvent, squad_id: int) -> void:
 				guard.add_skill_xp("investigation", 1)
 				guard.add_skill_xp("patrolling", 2)
 
-	var result: CombatResult = combat_resolver_node.resolve(squad_id, crime)
-	CrimeManager.resolve_crime(crime.id, result)
+	if not CrimeManager.assign_patrol_intercept(crime.id, squad_id):
+		var result: CombatResult = combat_resolver_node.resolve(squad_id, crime)
+		CrimeManager.resolve_crime(crime.id, result)
 
 func _on_day_started(_day: int) -> void:
 	for guard in GuardManager.get_all_guards():

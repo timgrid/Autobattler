@@ -22,6 +22,7 @@ func _run() -> void:
 	_check_investigation_generator()
 	_check_investigation_dispatch()
 	_check_crime_dispatch()
+	_check_patrol_crime_intercept()
 	_check_combat_resolver()
 	await _cleanup_runtime_state(game_world)
 
@@ -138,6 +139,55 @@ func _check_crime_dispatch() -> void:
 	_assert_condition(squad.current_status == SquadData.SquadStatus.IDLE, "Crime response squad should return to IDLE after resolution.")
 	_assert_condition(crime.responding_squad_id == -1, "Resolved crime should clear its responding squad id.")
 	_assert_condition(SquadManager.disband_squad(squad.id), "Crime dispatch smoke squad should be disbanded during cleanup.")
+
+func _check_patrol_crime_intercept() -> void:
+	var routes := RouteManager.get_all_routes()
+	_assert_condition(not routes.is_empty(), "Expected a default route before patrol intercept test.")
+	if routes.is_empty():
+		return
+
+	var route: PatrolRoute = routes[0]
+	var squad := SquadManager.create_squad("Intercept Smoke")
+	var added_members := 0
+	for guard in GuardManager.get_all_guards():
+		if SquadManager.add_member(squad.id, guard.id):
+			added_members += 1
+		if added_members >= Constants.MIN_SQUAD_SIZE:
+			break
+
+	_assert_condition(squad.can_deploy(), "Intercept smoke squad should have enough members to deploy.")
+	if not squad.can_deploy():
+		return
+	_assert_condition(SquadManager.set_commander(squad.id, squad.member_ids[0]), "Intercept smoke squad should accept a commander.")
+	_assert_condition(SquadManager.assign_patrol(squad.id, route.id), "Intercept smoke squad should deploy onto the patrol route.")
+
+	var crime := CrimeEvent.new()
+	crime.crime_type = CrimeEvent.CrimeType.BRAWL
+	crime.severity = CrimeEvent.Severity.MINOR
+	crime.district_id = DistrictManager.get_all_districts()[0].id
+	crime.location = route.get_position_at(0.05)
+	crime.day_occurred = TimeManager.current_day
+	crime.hour_occurred = TimeManager.current_hour
+	crime.perpetrator_count = 1
+	crime.perpetrator_strength = 1
+	CrimeManager.register_crime(crime)
+
+	_assert_condition(CrimeManager.assign_patrol_intercept(crime.id, squad.id), "Detected patrol crime should create a pursuit path.")
+	_assert_condition(squad.current_status == SquadData.SquadStatus.EN_ROUTE, "Patrol intercept should move the squad to EN_ROUTE.")
+	_assert_condition(squad.resume_patrol_after_response, "Patrol intercept should remember to resume patrol after combat.")
+
+	var hop_budget := 24
+	while squad.current_status == SquadData.SquadStatus.EN_ROUTE and hop_budget > 0:
+		SquadManager.advance_travel_hour()
+		hop_budget -= 1
+
+	_assert_condition(crime.status == CrimeEvent.CrimeStatus.RESOLVED, "Intercepted patrol crime should resolve on arrival.")
+	_assert_condition(squad.current_status == SquadData.SquadStatus.ON_DUTY, "Patrol intercept squad should return to ON_DUTY.")
+	_assert_condition(squad.assignment_type == SquadData.AssignmentType.PATROL, "Patrol intercept squad should resume patrol assignment.")
+	_assert_condition(not squad.resume_patrol_after_response, "Patrol intercept resume flag should clear after returning to patrol.")
+
+	SquadManager.recall_squad(squad.id)
+	_assert_condition(SquadManager.disband_squad(squad.id), "Intercept smoke squad should be disbanded during cleanup.")
 
 func _check_combat_resolver() -> void:
 	var squad := SquadManager.create_squad("Smoke Squad")
