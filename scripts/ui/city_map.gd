@@ -17,10 +17,16 @@ const BASE_DISTRICT_ALPHA := 0.62
 const HOVER_DISTRICT_ALPHA := 0.82
 const BASE_LANDMARK_SCALE := 1.35
 const HOVER_LANDMARK_SCALE := 1.5
+const DEBUG_PRIMARY_COLOR := Color(0.35, 0.86, 1.0, 0.96)
+const DEBUG_SECONDARY_COLOR := Color(0.42, 0.62, 1.0, 0.92)
+const DEBUG_HOTSPOT_COLOR := Color(1.0, 0.78, 0.28, 0.96)
+const DEBUG_PROBE_COLOR := Color(0.94, 0.46, 1.0, 0.96)
 
 @onready var districts_node: Node2D = $Districts
 @onready var buildings_node: Node2D = $Buildings
 @onready var route_editor: Node = get_node_or_null("RouteEditor")
+
+@export var debug_overlay_enabled: bool = false
 
 var _tooltip: Node = null
 var _district_shapes: Dictionary = {}
@@ -40,6 +46,7 @@ var _secondary_districts_node: Node2D = null
 var _district_overlay_node: Node2D = null
 var _generic_buildings_node: Node2D = null
 var _landmarks_node: Node2D = null
+var _debug_overlay_node: Node2D = null
 
 func _ready() -> void:
 	_ensure_generated_nodes()
@@ -58,6 +65,7 @@ func _ensure_generated_nodes() -> void:
 	_district_overlay_node = _ensure_child_node(districts_node, "DistrictOverlays")
 	_generic_buildings_node = _ensure_child_node(buildings_node, "GenericBuildings")
 	_landmarks_node = _ensure_child_node(buildings_node, "Landmarks")
+	_debug_overlay_node = _ensure_child_node(districts_node, "DebugOverlay")
 
 func _ensure_child_node(parent: Node2D, child_name: String) -> Node2D:
 	var child := parent.get_node_or_null(child_name) as Node2D
@@ -106,6 +114,7 @@ func _build_map() -> void:
 	for building_layout in layout.building_layouts:
 		_create_building_visual(building_layout)
 
+	_refresh_debug_overlay()
 	_update_routes_and_markers()
 
 func _clear_map_visuals() -> void:
@@ -120,6 +129,7 @@ func _clear_map_visuals() -> void:
 	_landmark_nodes.clear()
 	_hovered_district_id = -1
 	_hovered_landmark_key = ""
+	_refresh_debug_overlay()
 
 func _create_secondary_district_visual(layout) -> void:
 	if layout.boundary_points.size() < 3:
@@ -334,6 +344,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			if _tooltip:
 				_tooltip.hide_tooltip()
+	elif event is InputEventKey:
+		var key_event := event as InputEventKey
+		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_F3:
+			debug_overlay_enabled = not debug_overlay_enabled
+			_refresh_debug_overlay()
 
 func _find_investigation_at_point(world_pos: Vector2):
 	for investigation_id in _inv_markers_map:
@@ -524,3 +539,77 @@ func _get_landmark_key(building_layout) -> String:
 	if building_layout == null:
 		return ""
 	return building_layout.building_id if building_layout.building_id != "" else building_layout.building_name
+
+func _refresh_debug_overlay() -> void:
+	if _debug_overlay_node == null:
+		return
+	for child in _debug_overlay_node.get_children():
+		child.queue_free()
+	if not debug_overlay_enabled:
+		return
+
+	for district: DistrictData in DistrictManager.get_all_districts():
+		_add_debug_nodes_for_district(district)
+
+func _add_debug_nodes_for_district(district: DistrictData) -> void:
+	var added_probe_nodes: Array[int] = []
+	for node_id in district.primary_entry_node_ids:
+		_create_debug_marker(node_id, DEBUG_PRIMARY_COLOR, "P")
+	for node_id in district.secondary_entry_node_ids:
+		_create_debug_marker(node_id, DEBUG_SECONDARY_COLOR, "S")
+	for node_id in district.patrol_hotspot_node_ids:
+		_create_debug_marker(node_id, DEBUG_HOTSPOT_COLOR, "H")
+
+	for node_id in DistrictManager.build_default_patrol_nodes(district):
+		if node_id in district.primary_entry_node_ids:
+			continue
+		if node_id in district.patrol_hotspot_node_ids:
+			continue
+		if node_id in added_probe_nodes:
+			continue
+		added_probe_nodes.append(node_id)
+		_create_debug_marker(node_id, DEBUG_PROBE_COLOR, "A")
+
+func _create_debug_marker(node_id: int, color: Color, text: String) -> void:
+	var layout = DistrictManager.get_current_layout()
+	if layout == null:
+		return
+	var node_position: Vector2 = layout.get_road_node_position(node_id)
+	if node_position == Vector2.ZERO and layout.get_road_node(node_id) == null:
+		return
+
+	var marker_root := Node2D.new()
+	marker_root.position = node_position
+	_debug_overlay_node.add_child(marker_root)
+
+	var marker := Polygon2D.new()
+	marker.polygon = PackedVector2Array([
+		Vector2(0, -8),
+		Vector2(8, 0),
+		Vector2(0, 8),
+		Vector2(-8, 0),
+	])
+	marker.color = color
+	marker_root.add_child(marker)
+
+	var outline := Line2D.new()
+	outline.width = 1.5
+	outline.default_color = Color(0.05, 0.05, 0.06, 0.95)
+	outline.closed = true
+	outline.points = PackedVector2Array([
+		Vector2(0, -8),
+		Vector2(8, 0),
+		Vector2(0, 8),
+		Vector2(-8, 0),
+	])
+	marker_root.add_child(outline)
+
+	var label := Label.new()
+	label.text = text
+	label.position = Vector2(-5, -10)
+	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_color_override("font_color", Color(0.98, 0.98, 0.98))
+	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	marker_root.add_child(label)

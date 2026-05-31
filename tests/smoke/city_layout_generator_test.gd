@@ -64,6 +64,9 @@ func _check_districts(layout) -> void:
 		_assert(district_layout.waypoints.size() >= 2, "Core district should provide waypoints for patrol routing.")
 		_assert(district_layout.patrol_node_ids.size() >= 2, "Core district should expose patrol road nodes.")
 		_assert(district_layout.entry_node_ids.size() >= 1, "Core district should expose entry road nodes.")
+		_assert(district_layout.primary_entry_node_ids.size() >= 1, "Core district should expose primary entry road nodes.")
+		_assert(district_layout.secondary_entry_node_ids.size() >= 1, "Core district should expose secondary entry road nodes.")
+		_assert(district_layout.patrol_hotspot_node_ids.size() >= 2, "Core district should expose patrol hotspot road nodes.")
 		_assert(district_layout.population > 0, "Core district should define population.")
 
 func _check_road_graph(layout) -> void:

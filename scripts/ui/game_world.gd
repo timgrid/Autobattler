@@ -77,15 +77,17 @@ func _build_default_route_node_ids() -> Array[int]:
 		var district := DistrictManager.get_district_by_type(district_type)
 		if district == null:
 			continue
-		if not district.patrol_node_ids.is_empty():
-			node_ids.append(district.patrol_node_ids[0])
-		elif not district.entry_node_ids.is_empty():
-			node_ids.append(district.entry_node_ids[0])
+		for node_id in _get_default_patrol_nodes_for_district(district):
+			if node_id not in node_ids:
+				node_ids.append(node_id)
 
 	var layout = DistrictManager.get_current_layout()
 	if node_ids.size() < 2 and layout and layout.road_nodes.size() >= 2:
 		return [layout.road_nodes[0].node_id, layout.road_nodes[1].node_id]
 	return node_ids
+
+func _get_default_patrol_nodes_for_district(district: DistrictData) -> Array[int]:
+	return DistrictManager.build_default_patrol_nodes(district)
 
 func _on_hour_passed(_hour: int) -> void:
 	SquadManager.advance_travel_hour()

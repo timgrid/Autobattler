@@ -27,6 +27,9 @@ func _run() -> void:
 			"District %s should have positive map size." % district.district_name)
 		_assert_condition(district.waypoints.size() >= 4, "District %s should generate at least 4 waypoints." % district.district_name)
 		_assert_condition(district.patrol_node_ids.size() >= 2, "District %s should expose patrol road nodes." % district.district_name)
+		_assert_condition(district.primary_entry_node_ids.size() >= 1, "District %s should expose primary entry nodes." % district.district_name)
+		_assert_condition(district.secondary_entry_node_ids.size() >= 1, "District %s should expose secondary entry nodes." % district.district_name)
+		_assert_condition(district.patrol_hotspot_node_ids.size() >= 2, "District %s should expose patrol hotspots." % district.district_name)
 
 	var buildings = BuildingManager.get_all_buildings()
 	_assert_condition(buildings.size() == 20, "Expected 20 default buildings, got %d." % buildings.size())

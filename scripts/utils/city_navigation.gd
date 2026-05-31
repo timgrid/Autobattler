@@ -100,6 +100,18 @@ static func build_positions_for_node_ids(layout, node_ids: Array[int], is_loop: 
 			positions.append(first_node.position)
 	return positions
 
+static func get_node_primary_road_class(layout, node_id: int) -> String:
+	if layout == null:
+		return "street"
+	var best_rank := 999
+	var best_class := "street"
+	for road_edge in layout.get_road_edges_for_node(node_id):
+		var rank := _get_road_class_rank(road_edge.road_class)
+		if rank < best_rank:
+			best_rank = rank
+			best_class = road_edge.road_class
+	return best_class
+
 static func _build_adjacency(layout) -> Dictionary:
 	var adjacency := {}
 	for road_edge in layout.road_edges:
@@ -131,6 +143,18 @@ static func _get_road_class_cost_multiplier(road_class: String) -> float:
 		"trail":
 			return 1.25
 	return 1.0
+
+static func _get_road_class_rank(road_class: String) -> int:
+	match road_class:
+		"arterial":
+			return 0
+		"street":
+			return 1
+		"alley":
+			return 2
+		"trail":
+			return 3
+	return 4
 
 static func _pop_lowest_distance(open: Array[int], distances: Dictionary) -> int:
 	var best_index := 0

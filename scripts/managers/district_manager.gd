@@ -2,6 +2,7 @@ extends Node
 ## Manages city districts and their state.
 
 const CityLayoutRepositoryScript := preload("res://scripts/utils/city_layout_repository.gd")
+const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
 
 var _districts: Dictionary = {}
 var _next_id: int = 0
@@ -58,7 +59,10 @@ func setup_default_districts() -> void:
 		district.map_size = bounds.size
 		district.boundary_points = district_layout.boundary_points.duplicate()
 		district.entry_node_ids = district_layout.entry_node_ids.duplicate()
+		district.primary_entry_node_ids = district_layout.primary_entry_node_ids.duplicate()
+		district.secondary_entry_node_ids = district_layout.secondary_entry_node_ids.duplicate()
 		district.patrol_node_ids = district_layout.patrol_node_ids.duplicate()
+		district.patrol_hotspot_node_ids = district_layout.patrol_hotspot_node_ids.duplicate()
 		district.waypoints = district_layout.waypoints.duplicate()
 		_districts[district.id] = district
 		_next_id = maxi(_next_id, district.id + 1)
@@ -102,6 +106,94 @@ func boost_patrol_coverage(district_id: int, amount: float) -> void:
 	if district:
 		district.patrol_coverage = minf(district.patrol_coverage + amount, 1.0)
 
+func get_patrol_preference_profile(district: DistrictData) -> Dictionary:
+	if district == null:
+		return {
+			"arterial_weight": 1.0,
+			"street_weight": 1.0,
+			"alley_weight": 0.2,
+			"hotspot_target": 1,
+			"probe_budget": 0,
+		}
+	return district.get_patrol_preference_profile()
+
+func build_default_patrol_nodes(district: DistrictData) -> Array[int]:
+	if district == null:
+		return []
+
+	var profile := get_patrol_preference_profile(district)
+	var nodes: Array[int] = []
+
+	var primary_entries := _sort_nodes_for_role(district, district.primary_entry_node_ids, profile, "entry")
+	var secondary_entries := _sort_nodes_for_role(district, district.secondary_entry_node_ids, profile, "entry")
+	var hotspots := _sort_nodes_for_role(district, district.patrol_hotspot_node_ids, profile, "hotspot")
+	var patrol_nodes := _sort_nodes_for_role(district, district.patrol_node_ids, profile, "coverage")
+
+	if not primary_entries.is_empty():
+		nodes.append(primary_entries[0])
+		if primary_entries.size() > 1 and profile["arterial_weight"] >= 1.15 and district.current_crime_rate < 0.65:
+			nodes.append(primary_entries[1])
+	elif not district.entry_node_ids.is_empty():
+		nodes.append(district.entry_node_ids[0])
+
+	var hotspot_target: int = int(profile["hotspot_target"])
+	for node_id in hotspots:
+		if node_id not in nodes:
+			nodes.append(node_id)
+		if _count_local_nodes(district, nodes) >= hotspot_target:
+			break
+
+	var probe_budget: int = int(profile["probe_budget"])
+	if probe_budget > 0:
+		var alley_candidates := _collect_probe_candidates(district, secondary_entries + patrol_nodes, profile)
+		for node_id in alley_candidates:
+			if node_id not in nodes:
+				nodes.append(node_id)
+				probe_budget -= 1
+			if probe_budget <= 0:
+				break
+
+	if district.current_crime_rate >= 0.60:
+		for node_id in secondary_entries:
+			if node_id not in nodes:
+				nodes.append(node_id)
+				break
+
+	return nodes
+
+func get_patrol_coverage_boost(district_id: int, route: PatrolRoute) -> float:
+	var district: DistrictData = get_district(district_id)
+	if district == null or route == null:
+		return 0.02
+
+	var profile := get_patrol_preference_profile(district)
+	var route_node_ids: Array[int] = []
+	for node_id in route.node_ids:
+		if node_id in district.entry_node_ids or node_id in district.patrol_node_ids:
+			if node_id not in route_node_ids:
+				route_node_ids.append(node_id)
+
+	if route_node_ids.is_empty():
+		return 0.012
+
+	var arterial_hits := 0
+	var street_hits := 0
+	var alley_hits := 0
+	for node_id in route_node_ids:
+		match CityNavigationScript.get_node_primary_road_class(_current_layout, node_id):
+			"arterial":
+				arterial_hits += 1
+			"street":
+				street_hits += 1
+			"alley":
+				alley_hits += 1
+
+	var boost := 0.010
+	boost += minf(float(arterial_hits), 2.0) * 0.003 * float(profile["arterial_weight"])
+	boost += minf(float(street_hits), 3.0) * 0.002 * float(profile["street_weight"])
+	boost += minf(float(alley_hits), maxf(float(profile["probe_budget"]), 1.0)) * 0.0025 * float(profile["alley_weight"])
+	return clampf(boost, 0.012, 0.040)
+
 func serialize_all() -> Array:
 	var result: Array = []
 	for district: DistrictData in _districts.values():
@@ -117,3 +209,81 @@ func deserialize_all(data: Array) -> void:
 		_districts[district.id] = district
 		if district.id >= _next_id:
 			_next_id = district.id + 1
+
+func _sort_nodes_for_role(district: DistrictData, node_ids: Array[int], profile: Dictionary, role: String) -> Array[int]:
+	var scored: Array[Dictionary] = []
+	for node_id in node_ids:
+		if node_id < 0:
+			continue
+		scored.append({
+			"node_id": node_id,
+			"score": _score_node_for_role(district, node_id, profile, role),
+		})
+
+	scored.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a["score"] > b["score"]
+	)
+
+	var result: Array[int] = []
+	for entry in scored:
+		var node_id: int = entry["node_id"]
+		if node_id not in result:
+			result.append(node_id)
+	return result
+
+func _score_node_for_role(district: DistrictData, node_id: int, profile: Dictionary, role: String) -> float:
+	if _current_layout == null:
+		return 0.0
+
+	var road_node = _current_layout.get_road_node(node_id)
+	if road_node == null:
+		return 0.0
+
+	var road_class: String = CityNavigationScript.get_node_primary_road_class(_current_layout, node_id)
+	var score := _get_road_class_weight(profile, road_class)
+	var degree: int = road_node.connected_edge_ids.size()
+	var center_distance: float = road_node.position.distance_to(district.get_center())
+
+	match role:
+		"entry":
+			score += 0.40 if node_id in district.primary_entry_node_ids else 0.15
+			score += minf(float(degree), 4.0) * 0.04
+			score += minf(center_distance / 240.0, 0.25)
+		"hotspot":
+			score += 0.30 if node_id in district.patrol_hotspot_node_ids else 0.12
+			score += 0.20 - minf(center_distance / 420.0, 0.20)
+			score += minf(float(degree), 3.0) * 0.03
+		"coverage":
+			score += 0.10
+			score += minf(float(degree), 3.0) * 0.02
+
+	return score
+
+func _get_road_class_weight(profile: Dictionary, road_class: String) -> float:
+	match road_class:
+		"arterial":
+			return float(profile["arterial_weight"])
+		"street":
+			return float(profile["street_weight"])
+		"alley":
+			return float(profile["alley_weight"])
+	return 0.1
+
+func _collect_probe_candidates(district: DistrictData, node_ids: Array[int], profile: Dictionary) -> Array[int]:
+	var alley_candidates: Array[int] = []
+	var fallback_candidates: Array[int] = []
+	for node_id in _sort_nodes_for_role(district, node_ids, profile, "coverage"):
+		var road_class: String = CityNavigationScript.get_node_primary_road_class(_current_layout, node_id)
+		if road_class == "alley":
+			alley_candidates.append(node_id)
+		else:
+			fallback_candidates.append(node_id)
+	alley_candidates.append_array(fallback_candidates)
+	return alley_candidates
+
+func _count_local_nodes(district: DistrictData, node_ids: Array[int]) -> int:
+	var total := 0
+	for node_id in node_ids:
+		if node_id in district.patrol_hotspot_node_ids or node_id in district.patrol_node_ids:
+			total += 1
+	return total

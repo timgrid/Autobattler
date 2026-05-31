@@ -498,9 +498,12 @@ current_crime_rate = 0.25
 population = 620
 center_position = Vector2(277.86227, 236.6004)
 boundary_points = Array[Vector2]([Vector2(360, 88), Vector2(360, 179.3137), Vector2(364.68628, 184), Vector2(408, 184), Vector2(408, 323.31372), Vector2(412.68628, 328), Vector2(456, 328), Vector2(456, 360), Vector2(232, 360), Vector2(232, 316.68628), Vector2(227.3137, 312), Vector2(184, 312), Vector2(184, 268.68628), Vector2(179.3137, 264), Vector2(136, 264), Vector2(136, 184), Vector2(179.3137, 184), Vector2(184, 179.3137), Vector2(184, 136), Vector2(275.31372, 136), Vector2(280, 131.3137), Vector2(280, 88)])
-entry_node_ids = Array[int]([0, 34])
-patrol_node_ids = Array[int]([0, 34, 27, 35])
-waypoints = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(287.7381, 269.86987), Vector2(247.80186, 254.69836), Vector2(232.77808, 251.23364)])
+entry_node_ids = Array[int]([1, 0, 30, 24])
+primary_entry_node_ids = Array[int]([1, 0])
+secondary_entry_node_ids = Array[int]([30, 24])
+patrol_node_ids = Array[int]([28, 26])
+patrol_hotspot_node_ids = Array[int]([28, 26])
+waypoints = Array[Vector2]([Vector2(242.47827, 289.38013), Vector2(372.23907, 300.5801)])
 
 [sub_resource type="Resource" id="Resource_itb1a"]
 script = ExtResource("2_xrc0j")
@@ -514,9 +517,12 @@ population = 420
 wealth_level = 4
 center_position = Vector2(597.70374, 223.39235)
 boundary_points = Array[Vector2]([Vector2(696, 88), Vector2(696, 131.3137), Vector2(700.6863, 136), Vector2(792, 136), Vector2(792, 179.3137), Vector2(796.6863, 184), Vector2(840, 184), Vector2(840, 227.3137), Vector2(844.6863, 232), Vector2(888, 232), Vector2(888, 312), Vector2(796.6863, 312), Vector2(792, 316.68628), Vector2(792, 360), Vector2(700.6863, 360), Vector2(696, 364.68628), Vector2(696, 408), Vector2(604.6863, 408), Vector2(600, 412.68628), Vector2(600, 456), Vector2(520, 456), Vector2(520, 412.68628), Vector2(515.3137, 408), Vector2(472, 408), Vector2(472, 316.68628), Vector2(467.31372, 312), Vector2(424, 312), Vector2(424, 280), Vector2(467.31372, 280), Vector2(472, 275.31372), Vector2(472, 232), Vector2(515.3137, 232), Vector2(520, 227.3137), Vector2(520, 184), Vector2(563.3137, 184), Vector2(568, 179.3137), Vector2(568, 136), Vector2(611.3137, 136), Vector2(616, 131.3137), Vector2(616, 88)])
-entry_node_ids = Array[int]([4, 45])
-patrol_node_ids = Array[int]([4, 45, 53, 39])
-waypoints = Array[Vector2]([Vector2(597.70374, 223.39235), Vector2(552.60876, 210.36087), Vector2(555.1094, 185.13351), Vector2(639.65204, 181.48253)])
+entry_node_ids = Array[int]([3, 12, 18, 5])
+primary_entry_node_ids = Array[int]([3, 12])
+secondary_entry_node_ids = Array[int]([18, 5])
+patrol_node_ids = Array[int]([40, 44, 42])
+patrol_hotspot_node_ids = Array[int]([40, 44, 42])
+waypoints = Array[Vector2]([Vector2(666.5111, 128.6177), Vector2(543.3111, 386.2177), Vector2(800.91113, 285.4177)])
 
 [sub_resource type="Resource" id="Resource_raf33"]
 script = ExtResource("2_xrc0j")
@@ -530,9 +536,12 @@ population = 360
 wealth_level = 1
 center_position = Vector2(318.582, 533.2393)
 boundary_points = Array[Vector2]([Vector2(456, 376), Vector2(456, 419.31372), Vector2(460.68628, 424), Vector2(504, 424), Vector2(504, 467.31372), Vector2(508.68628, 472), Vector2(552, 472), Vector2(552, 648), Vector2(280, 648), Vector2(280, 604.6863), Vector2(275.31372, 600), Vector2(184, 600), Vector2(184, 520), Vector2(227.3137, 520), Vector2(232, 515.3137), Vector2(232, 424), Vector2(275.31372, 424), Vector2(280, 419.31372), Vector2(280, 376)])
-entry_node_ids = Array[int]([7, 69])
-patrol_node_ids = Array[int]([7, 69, 59, 66])
-waypoints = Array[Vector2]([Vector2(318.582, 533.2393), Vector2(297.29868, 508.23578), Vector2(282.41782, 565.7872), Vector2(348.12424, 576.7213)])
+entry_node_ids = Array[int]([15, 9, 7, 8])
+primary_entry_node_ids = Array[int]([15, 9])
+secondary_entry_node_ids = Array[int]([7, 8])
+patrol_node_ids = Array[int]([69, 66, 68])
+patrol_hotspot_node_ids = Array[int]([69, 66, 68])
+waypoints = Array[Vector2]([Vector2(297.29868, 508.23578), Vector2(348.12424, 576.7213), Vector2(251.71272, 550.1348)])
 
 [sub_resource type="Resource" id="Resource_juahb"]
 script = ExtResource("2_xrc0j")
@@ -546,9 +555,12 @@ population = 300
 wealth_level = 2
 center_position = Vector2(768.8345, 570.24567)
 boundary_points = Array[Vector2]([Vector2(888, 328), Vector2(888, 456), Vector2(844.6863, 456), Vector2(840, 460.68628), Vector2(840, 504), Vector2(796.6863, 504), Vector2(792, 508.68628), Vector2(792, 552), Vector2(748.6863, 552), Vector2(744, 556.6863), Vector2(744, 600), Vector2(652.6863, 600), Vector2(648, 604.6863), Vector2(648, 648), Vector2(568, 648), Vector2(568, 472), Vector2(611.3137, 472), Vector2(616, 467.31372), Vector2(616, 424), Vector2(707.3137, 424), Vector2(712, 419.31372), Vector2(712, 376), Vector2(803.3137, 376), Vector2(808, 371.31372), Vector2(808, 328)])
-entry_node_ids = Array[int]([82, 74])
-patrol_node_ids = Array[int]([82, 74, 81, 77])
-waypoints = Array[Vector2]([Vector2(725.515, 583.4511), Vector2(785.05035, 527.1541), Vector2(737.63696, 528.83405), Vector2(698.3649, 536.80206)])
+entry_node_ids = Array[int]([11, 76, 74, 71])
+primary_entry_node_ids = Array[int]([11, 76])
+secondary_entry_node_ids = Array[int]([74, 71])
+patrol_node_ids = Array[int]([78, 72, 77])
+patrol_hotspot_node_ids = Array[int]([78, 72, 77])
+waypoints = Array[Vector2]([Vector2(661.85034, 467.87372), Vector2(852.25037, 400.6737), Vector2(698.3649, 536.80206)])
 
 [sub_resource type="Resource" id="Resource_djqrd"]
 script = ExtResource("2_xrc0j")
@@ -562,9 +574,12 @@ population = 220
 wealth_level = 4
 center_position = Vector2(129.83836, 404.28333)
 boundary_points = Array[Vector2]([Vector2(120, 232), Vector2(120, 275.31372), Vector2(124.68629, 280), Vector2(168, 280), Vector2(168, 323.31372), Vector2(172.6863, 328), Vector2(216, 328), Vector2(216, 371.31372), Vector2(220.6863, 376), Vector2(264, 376), Vector2(264, 408), Vector2(220.6863, 408), Vector2(216, 412.68628), Vector2(216, 504), Vector2(172.6863, 504), Vector2(168, 508.68628), Vector2(168, 552), Vector2(136, 552), Vector2(136, 508.68628), Vector2(131.3137, 504), Vector2(88, 504), Vector2(88, 232)])
-entry_node_ids = Array[int]([13, 101])
-patrol_node_ids = Array[int]([13, 101, 89, 93])
-waypoints = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(128.48486, 415.7313), Vector2(161.42656, 386.90347), Vector2(139.91307, 442.02396)])
+entry_node_ids = Array[int]([13, 92, 88, 90])
+primary_entry_node_ids = Array[int]([13, 92])
+secondary_entry_node_ids = Array[int]([88, 90])
+patrol_node_ids = Array[int]([94, 89])
+patrol_hotspot_node_ids = Array[int]([94, 89])
+waypoints = Array[Vector2]([Vector2(156.55151, 477.3654), Vector2(161.42656, 386.90347)])
 
 [sub_resource type="Resource" id="Resource_urcvv"]
 script = ExtResource("2_xrc0j")
@@ -578,9 +593,12 @@ population = 160
 wealth_level = 5
 center_position = Vector2(503.80896, 123.28247)
 boundary_points = Array[Vector2]([Vector2(600, 88), Vector2(600, 120), Vector2(556.6863, 120), Vector2(552, 124.68629), Vector2(552, 168), Vector2(508.68628, 168), Vector2(504, 172.6863), Vector2(504, 216), Vector2(460.68628, 216), Vector2(456, 220.6863), Vector2(456, 264), Vector2(424, 264), Vector2(424, 172.6863), Vector2(419.31372, 168), Vector2(376, 168), Vector2(376, 88)])
-entry_node_ids = Array[int]([16, 113])
-patrol_node_ids = Array[int]([16, 113, 115, 105])
-waypoints = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(504.6857, 143.81152), Vector2(492.97696, 146.35068), Vector2(511.34836, 148.98555)])
+entry_node_ids = Array[int]([16, 104, 106, 105])
+primary_entry_node_ids = Array[int]([16, 104])
+secondary_entry_node_ids = Array[int]([106, 105])
+patrol_node_ids = Array[int]([109, 103])
+patrol_hotspot_node_ids = Array[int]([109, 103])
+waypoints = Array[Vector2]([Vector2(482.7639, 151.70105), Vector2(537.4821, 110.95082)])
 
 [sub_resource type="Resource" id="Resource_48d5b"]
 script = ExtResource("3_7vdol")
@@ -2552,9 +2570,12 @@ current_crime_rate = 0.25
 population = 217
 center_position = Vector2(277.86227, 236.6004)
 boundary_points = Array[Vector2]([Vector2(323.03802, 154.87018), Vector2(323.03802, 205.09271), Vector2(325.61548, 207.67018), Vector2(349.43802, 207.67018), Vector2(349.43802, 284.29272), Vector2(352.01547, 286.87018), Vector2(375.838, 286.87018), Vector2(375.838, 304.47018), Vector2(252.63803, 304.47018), Vector2(252.63803, 280.64764), Vector2(250.06056, 278.0702), Vector2(226.23802, 278.0702), Vector2(226.23802, 254.24763), Vector2(223.66055, 251.67018), Vector2(199.83801, 251.67018), Vector2(199.83801, 207.67018), Vector2(223.66055, 207.67018), Vector2(226.23802, 205.09271), Vector2(226.23802, 181.27017), Vector2(276.46057, 181.27017), Vector2(279.03802, 178.69272), Vector2(279.03802, 154.87018)])
-entry_node_ids = Array[int]([0, 34])
-patrol_node_ids = Array[int]([0, 34, 27, 35])
-waypoints = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(287.7381, 269.86987), Vector2(247.80186, 254.69836), Vector2(232.77808, 251.23364)])
+entry_node_ids = Array[int]([1, 0, 30, 24])
+primary_entry_node_ids = Array[int]([1, 0])
+secondary_entry_node_ids = Array[int]([30, 24])
+patrol_node_ids = Array[int]([28, 26])
+patrol_hotspot_node_ids = Array[int]([28, 26])
+waypoints = Array[Vector2]([Vector2(242.47827, 289.38013), Vector2(372.23907, 300.5801)])
 
 [sub_resource type="Resource" id="Resource_k6aq8"]
 script = ExtResource("2_xrc0j")
@@ -2569,9 +2590,12 @@ population = 147
 wealth_level = 4
 center_position = Vector2(597.70374, 223.39235)
 boundary_points = Array[Vector2]([Vector2(651.76666, 148.92654), Vector2(651.76666, 172.7491), Vector2(654.3441, 175.32655), Vector2(704.56665, 175.32655), Vector2(704.56665, 199.1491), Vector2(707.14417, 201.72656), Vector2(730.9667, 201.72656), Vector2(730.9667, 225.5491), Vector2(733.5441, 228.12656), Vector2(757.3667, 228.12656), Vector2(757.3667, 272.12656), Vector2(707.14417, 272.12656), Vector2(704.56665, 274.704), Vector2(704.56665, 298.52655), Vector2(654.3441, 298.52655), Vector2(651.76666, 301.104), Vector2(651.76666, 324.92657), Vector2(601.5441, 324.92657), Vector2(598.9667, 327.50403), Vector2(598.9667, 351.32657), Vector2(554.9667, 351.32657), Vector2(554.9667, 327.50403), Vector2(552.3892, 324.92657), Vector2(528.56665, 324.92657), Vector2(528.56665, 274.704), Vector2(525.98926, 272.12656), Vector2(502.1667, 272.12656), Vector2(502.1667, 254.52655), Vector2(525.98926, 254.52655), Vector2(528.56665, 251.9491), Vector2(528.56665, 228.12656), Vector2(552.3892, 228.12656), Vector2(554.9667, 225.5491), Vector2(554.9667, 201.72656), Vector2(578.78925, 201.72656), Vector2(581.3667, 199.1491), Vector2(581.3667, 175.32655), Vector2(605.1892, 175.32655), Vector2(607.76666, 172.7491), Vector2(607.76666, 148.92654)])
-entry_node_ids = Array[int]([4, 45])
-patrol_node_ids = Array[int]([4, 45, 53, 39])
-waypoints = Array[Vector2]([Vector2(597.70374, 223.39235), Vector2(552.60876, 210.36087), Vector2(555.1094, 185.13351), Vector2(639.65204, 181.48253)])
+entry_node_ids = Array[int]([3, 12, 18, 5])
+primary_entry_node_ids = Array[int]([3, 12])
+secondary_entry_node_ids = Array[int]([18, 5])
+patrol_node_ids = Array[int]([40, 44, 42])
+patrol_hotspot_node_ids = Array[int]([40, 44, 42])
+waypoints = Array[Vector2]([Vector2(666.5111, 128.6177), Vector2(543.3111, 386.2177), Vector2(800.91113, 285.4177)])
 
 [sub_resource type="Resource" id="Resource_rkk3o"]
 script = ExtResource("2_xrc0j")
@@ -2586,9 +2610,12 @@ population = 125
 wealth_level = 1
 center_position = Vector2(318.582, 533.2393)
 boundary_points = Array[Vector2]([Vector2(394.1619, 446.7577), Vector2(394.1619, 470.58023), Vector2(396.73935, 473.15768), Vector2(420.5619, 473.15768), Vector2(420.5619, 496.98022), Vector2(423.13934, 499.55768), Vector2(446.9619, 499.55768), Vector2(446.9619, 596.35767), Vector2(297.3619, 596.35767), Vector2(297.3619, 572.53516), Vector2(294.78445, 569.9577), Vector2(244.56189, 569.9577), Vector2(244.56189, 525.9577), Vector2(268.38443, 525.9577), Vector2(270.9619, 523.38025), Vector2(270.9619, 473.15768), Vector2(294.78445, 473.15768), Vector2(297.3619, 470.58023), Vector2(297.3619, 446.7577)])
-entry_node_ids = Array[int]([7, 69])
-patrol_node_ids = Array[int]([7, 69, 59, 66])
-waypoints = Array[Vector2]([Vector2(318.582, 533.2393), Vector2(297.29868, 508.23578), Vector2(282.41782, 565.7872), Vector2(348.12424, 576.7213)])
+entry_node_ids = Array[int]([15, 9, 7, 8])
+primary_entry_node_ids = Array[int]([15, 9])
+secondary_entry_node_ids = Array[int]([7, 8])
+patrol_node_ids = Array[int]([69, 66, 68])
+patrol_hotspot_node_ids = Array[int]([69, 66, 68])
+waypoints = Array[Vector2]([Vector2(297.29868, 508.23578), Vector2(348.12424, 576.7213), Vector2(251.71272, 550.1348)])
 
 [sub_resource type="Resource" id="Resource_4epea"]
 script = ExtResource("2_xrc0j")
@@ -2603,9 +2630,12 @@ population = 105
 wealth_level = 2
 center_position = Vector2(768.8345, 570.24567)
 boundary_points = Array[Vector2]([Vector2(834.3755, 437.01056), Vector2(834.3755, 507.41055), Vector2(810.553, 507.41055), Vector2(807.9755, 509.988), Vector2(807.9755, 533.81055), Vector2(784.15295, 533.81055), Vector2(781.5755, 536.388), Vector2(781.5755, 560.2106), Vector2(757.753, 560.2106), Vector2(755.17554, 562.788), Vector2(755.17554, 586.61053), Vector2(704.95294, 586.61053), Vector2(702.3755, 589.188), Vector2(702.3755, 613.01056), Vector2(658.3755, 613.01056), Vector2(658.3755, 516.2106), Vector2(682.19806, 516.2106), Vector2(684.7755, 513.6331), Vector2(684.7755, 489.81055), Vector2(734.99805, 489.81055), Vector2(737.5755, 487.2331), Vector2(737.5755, 463.41055), Vector2(787.79803, 463.41055), Vector2(790.3755, 460.8331), Vector2(790.3755, 437.01056)])
-entry_node_ids = Array[int]([82, 74])
-patrol_node_ids = Array[int]([82, 74, 81, 77])
-waypoints = Array[Vector2]([Vector2(725.515, 583.4511), Vector2(785.05035, 527.1541), Vector2(737.63696, 528.83405), Vector2(698.3649, 536.80206)])
+entry_node_ids = Array[int]([11, 76, 74, 71])
+primary_entry_node_ids = Array[int]([11, 76])
+secondary_entry_node_ids = Array[int]([74, 71])
+patrol_node_ids = Array[int]([78, 72, 77])
+patrol_hotspot_node_ids = Array[int]([78, 72, 77])
+waypoints = Array[Vector2]([Vector2(661.85034, 467.87372), Vector2(852.25037, 400.6737), Vector2(698.3649, 536.80206)])
 
 [sub_resource type="Resource" id="Resource_glccr"]
 script = ExtResource("2_xrc0j")
@@ -2620,9 +2650,12 @@ population = 77
 wealth_level = 4
 center_position = Vector2(129.83836, 404.28333)
 boundary_points = Array[Vector2]([Vector2(124.42726, 309.5275), Vector2(124.42726, 333.35004), Vector2(127.00472, 335.9275), Vector2(150.82727, 335.9275), Vector2(150.82727, 359.75003), Vector2(153.40472, 362.32748), Vector2(177.22726, 362.32748), Vector2(177.22726, 386.15005), Vector2(179.80472, 388.7275), Vector2(203.62726, 388.7275), Vector2(203.62726, 406.32748), Vector2(179.80472, 406.32748), Vector2(177.22726, 408.90494), Vector2(177.22726, 459.1275), Vector2(153.40472, 459.1275), Vector2(150.82727, 461.70496), Vector2(150.82727, 485.5275), Vector2(133.22726, 485.5275), Vector2(133.22726, 461.70496), Vector2(130.6498, 459.1275), Vector2(106.82726, 459.1275), Vector2(106.82726, 309.5275)])
-entry_node_ids = Array[int]([13, 101])
-patrol_node_ids = Array[int]([13, 101, 89, 93])
-waypoints = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(128.48486, 415.7313), Vector2(161.42656, 386.90347), Vector2(139.91307, 442.02396)])
+entry_node_ids = Array[int]([13, 92, 88, 90])
+primary_entry_node_ids = Array[int]([13, 92])
+secondary_entry_node_ids = Array[int]([88, 90])
+patrol_node_ids = Array[int]([94, 89])
+patrol_hotspot_node_ids = Array[int]([94, 89])
+waypoints = Array[Vector2]([Vector2(156.55151, 477.3654), Vector2(161.42656, 386.90347)])
 
 [sub_resource type="Resource" id="Resource_bui5u"]
 script = ExtResource("2_xrc0j")
@@ -2637,13 +2670,16 @@ population = 60
 wealth_level = 5
 center_position = Vector2(503.80896, 123.28247)
 boundary_points = Array[Vector2]([Vector2(556.71405, 103.87711), Vector2(556.71405, 121.47711), Vector2(532.8915, 121.47711), Vector2(530.314, 124.05457), Vector2(530.314, 147.8771), Vector2(506.4915, 147.8771), Vector2(503.91403, 150.45457), Vector2(503.91403, 174.27711), Vector2(480.0915, 174.27711), Vector2(477.51404, 176.85458), Vector2(477.51404, 200.67712), Vector2(459.91403, 200.67712), Vector2(459.91403, 150.45457), Vector2(457.33658, 147.8771), Vector2(433.51404, 147.8771), Vector2(433.51404, 103.87711)])
-entry_node_ids = Array[int]([16, 113])
-patrol_node_ids = Array[int]([16, 113, 115, 105])
-waypoints = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(504.6857, 143.81152), Vector2(492.97696, 146.35068), Vector2(511.34836, 148.98555)])
+entry_node_ids = Array[int]([16, 104, 106, 105])
+primary_entry_node_ids = Array[int]([16, 104])
+secondary_entry_node_ids = Array[int]([106, 105])
+patrol_node_ids = Array[int]([109, 103])
+patrol_hotspot_node_ids = Array[int]([109, 103])
+waypoints = Array[Vector2]([Vector2(482.7639, 151.70105), Vector2(537.4821, 110.95082)])
 
 [resource]
 script = ExtResource("5_v5rth")
-generator_version = 5
+generator_version = 6
 seed = 642531
 road_paths = Array[PackedVector2Array]([PackedVector2Array(277.86227, 236.6004, 347.0623, 274.75107, 409.84454, 323.41446, 480, 360), PackedVector2Array(597.70374, 223.39235, 539.0927, 252.23311, 537.86835, 330.51932, 480, 360), PackedVector2Array(318.582, 533.2393, 353.16733, 457.58377, 437.65677, 428.427, 480, 360), PackedVector2Array(768.8345, 570.24567, 677.6965, 493.10226, 576.3747, 429.94922, 480, 360), PackedVector2Array(129.83836, 404.28333, 250.00891, 416.80246, 364.33218, 383.08548, 480, 360), PackedVector2Array(503.80896, 123.28247, 504.93854, 203.10017, 494.7808, 281.7826, 480, 360), PackedVector2Array(768.8345, 570.24567, 851.7067, 542.032, 936, 518.4), PackedVector2Array(503.80896, 123.28247, 478.0321, 76.96797, 480, 24), PackedVector2Array(277.86227, 236.6004, 597.70374, 223.39235, 318.582, 533.2393, 768.8345, 570.24567, 129.83836, 404.28333, 503.80896, 123.28247, 277.86227, 236.6004), PackedVector2Array(277.86227, 236.6004, 277.86227, 236.6004, 277.86227, 236.6004), PackedVector2Array(277.86227, 236.6004, 309.11377, 185.97395, 335.35867, 132.58012), PackedVector2Array(277.86227, 236.6004, 335.33417, 253.42104, 372.23907, 300.5801), PackedVector2Array(277.86227, 236.6004, 247.80186, 254.69836, 242.47827, 289.38013), PackedVector2Array(277.86227, 236.6004, 228.16644, 218.30904, 178.55869, 199.78012), PackedVector2Array(335.35867, 132.58012, 337.03104, 190.91173, 355.24658, 245.61166, 372.23907, 300.5801), PackedVector2Array(372.23907, 300.5801, 329.1098, 295.4065, 287.7381, 269.86987, 242.47827, 289.38013), PackedVector2Array(242.47827, 289.38013, 232.77808, 251.23364, 203.59814, 226.98375, 178.55869, 199.78012), PackedVector2Array(178.55869, 199.78012, 237.31595, 192.52487, 279.6595, 146.97089, 335.35867, 132.58012), PackedVector2Array(597.70374, 223.39235, 597.70374, 223.39235, 597.70374, 223.39235), PackedVector2Array(597.70374, 223.39235, 639.65204, 181.48253, 666.5111, 128.6177), PackedVector2Array(597.70374, 223.39235, 702.09814, 245.26218, 800.91113, 285.4177), PackedVector2Array(597.70374, 223.39235, 594.56055, 312.8401, 543.3111, 386.2177), PackedVector2Array(597.70374, 223.39235, 552.60876, 210.36087, 509.71112, 229.41771), PackedVector2Array(666.5111, 128.6177, 704.1613, 187.01273, 750.38617, 238.05815, 800.91113, 285.4177), PackedVector2Array(800.91113, 285.4177, 715.56555, 320.34943, 631.1909, 357.76257, 543.3111, 386.2177), PackedVector2Array(543.3111, 386.2177, 515.83636, 337.43848, 523.2744, 281.17798, 509.71112, 229.41771), PackedVector2Array(509.71112, 229.41771, 555.1094, 185.13351, 615.90814, 164.80571, 666.5111, 128.6177), PackedVector2Array(318.582, 533.2393, 318.582, 533.2393, 318.582, 533.2393), PackedVector2Array(318.582, 533.2393, 381.31323, 490.99567, 414.7746, 423.1718), PackedVector2Array(318.582, 533.2393, 391.23782, 531.98926, 448.3746, 487.0914), PackedVector2Array(318.582, 533.2393, 282.41782, 565.7872, 291.5746, 613.5718), PackedVector2Array(318.582, 533.2393, 269.18542, 551.91345, 224.3746, 523.9718), PackedVector2Array(414.7746, 423.1718, 429.49823, 442.6261, 414.6389, 477.631, 448.3746, 487.0914), PackedVector2Array(448.3746, 487.0914, 411.32025, 548.1105, 348.12424, 576.7213, 291.5746, 613.5718), PackedVector2Array(291.5746, 613.5718, 262.80548, 588.482, 251.71272, 550.1348, 224.3746, 523.9718), PackedVector2Array(224.3746, 523.9718, 297.29868, 508.23578, 346.41168, 447.52332, 414.7746, 423.1718), PackedVector2Array(768.8345, 570.24567, 768.8345, 570.24567, 768.8345, 570.24567), PackedVector2Array(768.8345, 570.24567, 814.72144, 487.51544, 852.25037, 400.6737), PackedVector2Array(768.8345, 570.24567, 790.51587, 553.80774, 785.05035, 527.1541), PackedVector2Array(768.8345, 570.24567, 732.4949, 603.18396, 684.25037, 594.3541), PackedVector2Array(768.8345, 570.24567, 698.3649, 536.80206, 661.85034, 467.87372), PackedVector2Array(852.25037, 400.6737, 845.222, 451.00092, 790.6352, 476.05994, 785.05035, 527.1541), PackedVector2Array(785.05035, 527.1541, 737.63696, 528.83405, 725.515, 583.4511, 684.25037, 594.3541), PackedVector2Array(684.25037, 594.3541, 693.1611, 549.2935, 689.9917, 506.3723, 661.85034, 467.87372), PackedVector2Array(661.85034, 467.87372, 731.4044, 462.72144, 791.38794, 430.45245, 852.25037, 400.6737), PackedVector2Array(129.83836, 404.28333, 129.83836, 404.28333, 129.83836, 404.28333), PackedVector2Array(129.83836, 404.28333, 148.29832, 342.73334, 122.95151, 283.685), PackedVector2Array(129.83836, 404.28333, 161.42656, 386.90347, 159.83191, 350.885), PackedVector2Array(129.83836, 404.28333, 176.0494, 432.4962, 223.75151, 406.885), PackedVector2Array(129.83836, 404.28333, 139.91307, 442.02396, 156.55151, 477.3654), PackedVector2Array(122.95151, 283.685, 156.07828, 294.65137, 159.70618, 321.8072, 159.83191, 350.885), PackedVector2Array(159.83191, 350.885, 188.49171, 361.15848, 199.95645, 391.0588, 223.75151, 406.885), PackedVector2Array(223.75151, 406.885, 211.84352, 440.38214, 193.18867, 467.44644, 156.55151, 477.3654), PackedVector2Array(156.55151, 477.3654, 128.48486, 415.7313, 108.6331, 352.6721, 122.95151, 283.685), PackedVector2Array(503.80896, 123.28247, 503.80896, 123.28247, 503.80896, 123.28247), PackedVector2Array(503.80896, 123.28247, 537.4821, 110.95082, 571.1427, 98.58474), PackedVector2Array(503.80896, 123.28247, 511.34836, 148.98555, 537.54266, 154.58475), PackedVector2Array(503.80896, 123.28247, 478.15662, 150.82246, 473.62308, 188.18474), PackedVector2Array(503.80896, 123.28247, 482.7639, 151.70105, 447.9427, 157.86514), PackedVector2Array(571.1427, 98.58474, 564.1646, 119.784584, 553.6955, 138.88979, 537.54266, 154.58475), PackedVector2Array(537.54266, 154.58475, 504.6857, 143.81152, 492.10904, 171.61899, 473.62308, 188.18474), PackedVector2Array(447.9427, 157.86514, 492.97696, 146.35068, 539.0297, 136.95297, 571.1427, 98.58474)])
 road_nodes = [SubResource("Resource_m3qfr"), SubResource("Resource_3geb4"), SubResource("Resource_56sjs"), SubResource("Resource_eollt"), SubResource("Resource_66p83"), SubResource("Resource_fy4c1"), SubResource("Resource_djinh"), SubResource("Resource_nj0pk"), SubResource("Resource_vyymq"), SubResource("Resource_vwgmr"), SubResource("Resource_qf7hf"), SubResource("Resource_d836h"), SubResource("Resource_q0h5u"), SubResource("Resource_hp86g"), SubResource("Resource_7m4ib"), SubResource("Resource_0uiri"), SubResource("Resource_nx5vu"), SubResource("Resource_8uyxv"), SubResource("Resource_t3ju1"), SubResource("Resource_ckdif"), SubResource("Resource_ugnm2"), SubResource("Resource_qnf05"), SubResource("Resource_e11xi"), SubResource("Resource_02mrg"), SubResource("Resource_b81rh"), SubResource("Resource_10fvy"), SubResource("Resource_ud0ji"), SubResource("Resource_n8rt3"), SubResource("Resource_17iyc"), SubResource("Resource_hneg6"), SubResource("Resource_3hyka"), SubResource("Resource_bed1j"), SubResource("Resource_386yl"), SubResource("Resource_aotkp"), SubResource("Resource_o6s26"), SubResource("Resource_3s7h0"), SubResource("Resource_1bopv"), SubResource("Resource_mo3e4"), SubResource("Resource_ccxb1"), SubResource("Resource_sj0sq"), SubResource("Resource_f5rib"), SubResource("Resource_18obt"), SubResource("Resource_80vt5"), SubResource("Resource_ifxrj"), SubResource("Resource_uxcmc"), SubResource("Resource_e02fh"), SubResource("Resource_bg0ki"), SubResource("Resource_jxc6j"), SubResource("Resource_q8pyk"), SubResource("Resource_ak24u"), SubResource("Resource_hp7i0"), SubResource("Resource_v2b6n"), SubResource("Resource_1676q"), SubResource("Resource_vxmdx"), SubResource("Resource_4ragw"), SubResource("Resource_nt4f5"), SubResource("Resource_cudcp"), SubResource("Resource_nfd0l"), SubResource("Resource_6e2qe"), SubResource("Resource_wmg6r"), SubResource("Resource_jquoy"), SubResource("Resource_ugrpu"), SubResource("Resource_qefvo"), SubResource("Resource_qmdam"), SubResource("Resource_hns2g"), SubResource("Resource_mnmkq"), SubResource("Resource_jynpx"), SubResource("Resource_eo43m"), SubResource("Resource_itv1u"), SubResource("Resource_engld"), SubResource("Resource_knmbg"), SubResource("Resource_lmsyi"), SubResource("Resource_aceh8"), SubResource("Resource_ienvl"), SubResource("Resource_8kjhb"), SubResource("Resource_u28n4"), SubResource("Resource_nh7i7"), SubResource("Resource_oeoy1"), SubResource("Resource_57n7w"), SubResource("Resource_20utb"), SubResource("Resource_d1y30"), SubResource("Resource_ufvgf"), SubResource("Resource_4ibna"), SubResource("Resource_dutar"), SubResource("Resource_ie1pl"), SubResource("Resource_ixyp2"), SubResource("Resource_ih4i6"), SubResource("Resource_smbpu"), SubResource("Resource_b2nc3"), SubResource("Resource_yw21b"), SubResource("Resource_0p18e"), SubResource("Resource_kf0rq"), SubResource("Resource_jp0uu"), SubResource("Resource_v2saw"), SubResource("Resource_wek28"), SubResource("Resource_8kyb4"), SubResource("Resource_hf52m"), SubResource("Resource_me4x1"), SubResource("Resource_f4f02"), SubResource("Resource_21wf7"), SubResource("Resource_rasnl"), SubResource("Resource_e8pi0"), SubResource("Resource_6hkpp"), SubResource("Resource_y2p40"), SubResource("Resource_ga5no"), SubResource("Resource_4ko52"), SubResource("Resource_5jls4"), SubResource("Resource_wdf3t"), SubResource("Resource_uqmnj"), SubResource("Resource_ef78y"), SubResource("Resource_roea5"), SubResource("Resource_wpxkr"), SubResource("Resource_iclig"), SubResource("Resource_wuhp8"), SubResource("Resource_ys62x"), SubResource("Resource_lk0lx"), SubResource("Resource_ttpt1")]

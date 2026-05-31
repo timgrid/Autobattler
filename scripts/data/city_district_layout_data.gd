@@ -14,7 +14,10 @@ extends Resource
 @export var center_position: Vector2 = Vector2.ZERO
 @export var boundary_points: Array[Vector2] = []
 @export var entry_node_ids: Array[int] = []
+@export var primary_entry_node_ids: Array[int] = []
+@export var secondary_entry_node_ids: Array[int] = []
 @export var patrol_node_ids: Array[int] = []
+@export var patrol_hotspot_node_ids: Array[int] = []
 @export var waypoints: Array[Vector2] = []
 
 func get_bounds() -> Rect2:

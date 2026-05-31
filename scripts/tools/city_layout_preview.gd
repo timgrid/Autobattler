@@ -10,6 +10,12 @@ const DISTRICT_COLORS := {
 	DistrictData.DistrictType.TEMPLE: Color("7d6998"),
 	DistrictData.DistrictType.PALACE: Color("9a8c5b"),
 }
+const DEBUG_PRIMARY_COLOR := Color(0.35, 0.86, 1.0, 0.96)
+const DEBUG_SECONDARY_COLOR := Color(0.42, 0.62, 1.0, 0.92)
+const DEBUG_HOTSPOT_COLOR := Color(1.0, 0.78, 0.28, 0.96)
+const DEBUG_PROBE_COLOR := Color(0.94, 0.46, 1.0, 0.96)
+
+@export var show_debug_overlay: bool = true
 
 var layout = null:
 	set(value):
@@ -46,6 +52,9 @@ func _draw() -> void:
 		var color := Color(0.82, 0.76, 0.56) if building_layout.is_landmark else Color(0.18, 0.17, 0.15, 0.72)
 		_draw_polygon(building_layout.footprint, color, offset, scale)
 
+	if show_debug_overlay:
+		_draw_debug_overlay(offset, scale)
+
 func _draw_polygon_outline(points: Array[Vector2], fill_color: Color, line_color: Color, offset: Vector2, scale: float, line_width: float) -> void:
 	if points.size() < 3:
 		return
@@ -77,3 +86,35 @@ func _get_color(district_type: DistrictData.DistrictType, alpha: float) -> Color
 	var color: Color = DISTRICT_COLORS.get(district_type, Color(0.5, 0.5, 0.5))
 	color.a = alpha
 	return color
+
+func _draw_debug_overlay(offset: Vector2, scale: float) -> void:
+	for district_layout in layout.district_layouts:
+		for node_id in district_layout.primary_entry_node_ids:
+			_draw_debug_marker(layout.get_road_node_position(node_id), DEBUG_PRIMARY_COLOR, offset, scale)
+		for node_id in district_layout.secondary_entry_node_ids:
+			_draw_debug_marker(layout.get_road_node_position(node_id), DEBUG_SECONDARY_COLOR, offset, scale)
+		for node_id in district_layout.patrol_hotspot_node_ids:
+			_draw_debug_marker(layout.get_road_node_position(node_id), DEBUG_HOTSPOT_COLOR, offset, scale)
+		for node_id in _get_probe_nodes(district_layout):
+			_draw_debug_marker(layout.get_road_node_position(node_id), DEBUG_PROBE_COLOR, offset, scale)
+
+func _draw_debug_marker(position: Vector2, color: Color, offset: Vector2, scale: float) -> void:
+	var center := offset + position * scale
+	draw_circle(center, 4.0, color)
+	draw_arc(center, 4.8, 0.0, TAU, 12, Color(0.05, 0.05, 0.06, 0.95), 1.0, true)
+
+func _get_probe_nodes(district_layout) -> Array[int]:
+	var result: Array[int] = []
+	for node_id in district_layout.patrol_node_ids:
+		if node_id in district_layout.primary_entry_node_ids:
+			continue
+		if node_id in district_layout.patrol_hotspot_node_ids:
+			continue
+		var road_node = layout.get_road_node(node_id)
+		if road_node == null:
+			continue
+		for road_edge in layout.get_road_edges_for_node(node_id):
+			if road_edge.road_class == "alley":
+				result.append(node_id)
+				break
+	return result

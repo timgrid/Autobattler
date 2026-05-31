@@ -38,6 +38,17 @@ func get_road_edge(edge_id: int):
 			return road_edge
 	return null
 
+func get_road_edges_for_node(node_id: int) -> Array:
+	var result: Array = []
+	var road_node = get_road_node(node_id)
+	if road_node == null:
+		return result
+	for edge_id in road_node.connected_edge_ids:
+		var road_edge = get_road_edge(edge_id)
+		if road_edge:
+			result.append(road_edge)
+	return result
+
 func get_road_node_position(node_id: int) -> Vector2:
 	var road_node = get_road_node(node_id)
 	if road_node == null:

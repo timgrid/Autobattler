@@ -7,6 +7,7 @@ const CityDistrictLayoutDataScript := preload("res://scripts/data/city_district_
 const CityBuildingLayoutDataScript := preload("res://scripts/data/city_building_layout_data.gd")
 const CityRoadNodeDataScript := preload("res://scripts/data/city_road_node_data.gd")
 const CityRoadEdgeDataScript := preload("res://scripts/data/city_road_edge_data.gd")
+const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
 
 const PRESET_ORDER := [
 	"compact_port_city",
@@ -157,7 +158,7 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 5
+	layout.generator_version = 6
 	var preset_id: String = settings.get("preset_id", PRESET_ORDER[0])
 	var preset: Dictionary = PRESET_SPECS.get(preset_id, PRESET_SPECS[PRESET_ORDER[0]])
 	layout.preset_id = preset_id
@@ -277,7 +278,10 @@ func _build_secondary_district_layouts(core_layouts: Array) -> Array:
 		secondary.current_crime_rate = core_layout.current_crime_rate
 		secondary.center_position = core_layout.center_position
 		secondary.entry_node_ids = core_layout.entry_node_ids.duplicate()
+		secondary.primary_entry_node_ids = core_layout.primary_entry_node_ids.duplicate()
+		secondary.secondary_entry_node_ids = core_layout.secondary_entry_node_ids.duplicate()
 		secondary.patrol_node_ids = core_layout.patrol_node_ids.duplicate()
+		secondary.patrol_hotspot_node_ids = core_layout.patrol_hotspot_node_ids.duplicate()
 		for point in core_layout.boundary_points:
 			secondary.boundary_points.append(core_layout.center_position.lerp(point, 0.55))
 		secondary.waypoints = core_layout.waypoints.duplicate()
@@ -428,7 +432,10 @@ func _make_road_record(points: PackedVector2Array, road_class: String) -> Dictio
 func _attach_navigation_references(layout) -> void:
 	for district_layout in layout.district_layouts:
 		district_layout.entry_node_ids.clear()
+		district_layout.primary_entry_node_ids.clear()
+		district_layout.secondary_entry_node_ids.clear()
 		district_layout.patrol_node_ids.clear()
+		district_layout.patrol_hotspot_node_ids.clear()
 		district_layout.waypoints.clear()
 
 		var patrol_candidates := _find_district_road_nodes(layout.road_nodes, district_layout.boundary_points, district_layout.center_position)
@@ -437,16 +444,82 @@ func _attach_navigation_references(layout) -> void:
 				if node_id not in patrol_candidates:
 					patrol_candidates.append(node_id)
 
-		for node_id in patrol_candidates:
-			if district_layout.patrol_node_ids.size() >= 4:
-				break
-			district_layout.patrol_node_ids.append(node_id)
-			district_layout.waypoints.append(layout.get_road_node_position(node_id))
+		var navigation_plan := _build_district_navigation_plan(layout, district_layout, patrol_candidates)
+		district_layout.primary_entry_node_ids = navigation_plan.get("primary_entries", [])
+		district_layout.secondary_entry_node_ids = navigation_plan.get("secondary_entries", [])
+		district_layout.patrol_hotspot_node_ids = navigation_plan.get("hotspots", [])
+
+		for node_id in district_layout.primary_entry_node_ids:
+			if node_id not in district_layout.entry_node_ids:
+				district_layout.entry_node_ids.append(node_id)
+		for node_id in district_layout.secondary_entry_node_ids:
+			if node_id not in district_layout.entry_node_ids:
+				district_layout.entry_node_ids.append(node_id)
+		for node_id in district_layout.patrol_hotspot_node_ids:
+			if node_id not in district_layout.patrol_node_ids:
+				district_layout.patrol_node_ids.append(node_id)
 
 		for node_id in district_layout.patrol_node_ids:
-			if district_layout.entry_node_ids.size() >= 2:
-				break
-			district_layout.entry_node_ids.append(node_id)
+			district_layout.waypoints.append(layout.get_road_node_position(node_id))
+
+func _build_district_navigation_plan(layout, district_layout, patrol_candidates: Array[int]) -> Dictionary:
+	var scored_entries: Array[Dictionary] = []
+	var scored_hotspots: Array[Dictionary] = []
+	for node_id in patrol_candidates:
+		var road_node = layout.get_road_node(node_id)
+		if road_node == null:
+			continue
+		var road_class: String = CityNavigationScript.get_node_primary_road_class(layout, node_id)
+		var center_distance: float = road_node.position.distance_to(district_layout.center_position)
+		var boundary_distance: float = _distance_to_polygon_edges(road_node.position, district_layout.boundary_points)
+		var degree: int = road_node.connected_edge_ids.size()
+		scored_entries.append({
+			"node_id": node_id,
+			"road_class": road_class,
+			"boundary_distance": boundary_distance,
+			"center_distance": center_distance,
+			"degree": degree,
+			"class_rank": _road_class_rank(road_class),
+		})
+		scored_hotspots.append({
+			"node_id": node_id,
+			"road_class": road_class,
+			"center_distance": center_distance,
+			"degree": degree,
+			"preference": _district_hotspot_preference(district_layout, road_class),
+		})
+
+	scored_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a["class_rank"] != b["class_rank"]:
+			return a["class_rank"] < b["class_rank"]
+		if not is_equal_approx(a["boundary_distance"], b["boundary_distance"]):
+			return a["boundary_distance"] < b["boundary_distance"]
+		if a["degree"] != b["degree"]:
+			return a["degree"] > b["degree"]
+		return a["center_distance"] > b["center_distance"]
+	)
+	scored_hotspots.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if not is_equal_approx(a["preference"], b["preference"]):
+			return a["preference"] > b["preference"]
+		if a["degree"] != b["degree"]:
+			return a["degree"] > b["degree"]
+		return a["center_distance"] < b["center_distance"]
+	)
+
+	var primary_entries := _take_unique_nodes(scored_entries, 2)
+	var secondary_entries := _take_unique_nodes(scored_entries.slice(primary_entries.size()), 2, primary_entries)
+	var hotspot_target := 2 if district_layout.current_crime_rate < 0.35 else 3
+	if district_layout.current_crime_rate > 0.65:
+		hotspot_target = 4
+	var hotspots := _take_unique_nodes(scored_hotspots, hotspot_target, primary_entries + secondary_entries)
+	if hotspots.is_empty():
+		hotspots = _take_unique_nodes(scored_hotspots, 2)
+
+	return {
+		"primary_entries": primary_entries,
+		"secondary_entries": secondary_entries,
+		"hotspots": hotspots,
+	}
 
 func _find_district_road_nodes(road_nodes: Array, boundary_points: Array[Vector2], center_position: Vector2) -> Array[int]:
 	var polygon := PackedVector2Array(boundary_points)
@@ -514,6 +587,61 @@ func _find_nearest_road_nodes(road_nodes: Array, point: Vector2, limit: int) -> 
 	var result: Array[int] = []
 	for candidate in scored:
 		result.append(candidate["node_id"])
+		if result.size() >= limit:
+			break
+	return result
+
+func _distance_to_polygon_edges(point: Vector2, polygon: Array[Vector2]) -> float:
+	if polygon.size() < 2:
+		return INF
+	var best := INF
+	for index in range(polygon.size()):
+		var next_index := (index + 1) % polygon.size()
+		var closest := Geometry2D.get_closest_point_to_segment(point, polygon[index], polygon[next_index])
+		best = minf(best, point.distance_to(closest))
+	return best
+
+func _district_hotspot_preference(district_layout, road_class: String) -> float:
+	var base := 0.0
+	match road_class:
+		"arterial":
+			base = 1.0
+		"street":
+			base = 1.15
+		"alley":
+			base = 0.35
+		"trail":
+			base = 0.10
+
+	if district_layout.current_crime_rate >= 0.5 and road_class == "alley":
+		base += 0.65
+	if district_layout.current_crime_rate >= 0.7 and road_class == "alley":
+		base += 0.35
+	if district_layout.district_type == DistrictData.DistrictType.SLUMS and road_class == "alley":
+		base += 0.25
+	if district_layout.district_type in [DistrictData.DistrictType.PALACE, DistrictData.DistrictType.TEMPLE] and road_class == "arterial":
+		base += 0.10
+	return base
+
+func _road_class_rank(road_class: String) -> int:
+	match road_class:
+		"arterial":
+			return 0
+		"street":
+			return 1
+		"alley":
+			return 2
+		"trail":
+			return 3
+	return 4
+
+func _take_unique_nodes(scored_candidates: Array, limit: int, excluded: Array[int] = []) -> Array[int]:
+	var result: Array[int] = []
+	for candidate in scored_candidates:
+		var node_id: int = candidate.get("node_id", -1)
+		if node_id < 0 or node_id in excluded or node_id in result:
+			continue
+		result.append(node_id)
 		if result.size() >= limit:
 			break
 	return result

@@ -49,7 +49,10 @@ func simulate_hour(squad: SquadData, route: PatrolRoute) -> Array[Dictionary]:
 
 	# Update patrol coverage for covered districts
 	for district_id in route.covered_district_ids:
-		DistrictManager.boost_patrol_coverage(district_id, 0.02)
+		DistrictManager.boost_patrol_coverage(
+			district_id,
+			DistrictManager.get_patrol_coverage_boost(district_id, route)
+		)
 
 	return events
 
