@@ -42,17 +42,21 @@ func _run() -> void:
 	_check_road_graph(layout_a)
 	_check_landmarks(layout_a)
 	_check_no_core_overlap(layout_a)
+	_check_arterial_backbone(layout_a)
 	_check_buildings_do_not_overlap(layout_a)
 	_check_buildings_clear_roads(layout_a)
 	_check_buildings_in_districts(layout_a)
+	_check_building_frontage(layout_a)
 
 	_check_districts(default_layout)
 	_check_road_graph(default_layout)
 	_check_landmarks(default_layout)
 	_check_no_core_overlap(default_layout)
+	_check_arterial_backbone(default_layout)
 	_check_buildings_do_not_overlap(default_layout)
 	_check_buildings_clear_roads(default_layout)
 	_check_buildings_in_districts(default_layout)
+	_check_building_frontage(default_layout)
 	_finish_test("CityLayoutGeneratorTest")
 
 func _check_districts(layout) -> void:
@@ -73,15 +77,19 @@ func _check_road_graph(layout) -> void:
 	_assert(layout.road_nodes.size() >= 8, "Generated layout should expose a road graph.")
 	_assert(layout.road_edges.size() >= 8, "Generated layout should expose connected road edges.")
 	var seen_road_classes: Array[String] = []
+	var arterial_count := 0
 	for road_edge in layout.road_edges:
 		_assert(layout.get_road_node(road_edge.from_node_id) != null, "Road edge should reference a valid from-node.")
 		_assert(layout.get_road_node(road_edge.to_node_id) != null, "Road edge should reference a valid to-node.")
 		_assert(road_edge.length > 0.0, "Road edge length should be positive.")
 		_assert(road_edge.road_class != "", "Road edge should declare a road class.")
+		if road_edge.road_class == "arterial":
+			arterial_count += 1
 		if road_edge.road_class not in seen_road_classes:
 			seen_road_classes.append(road_edge.road_class)
 	for required_class in ["arterial", "street", "alley"]:
 		_assert(required_class in seen_road_classes, "Generated layout should include road class '%s'." % required_class)
+	_assert(arterial_count >= 8, "Generated layout should expose a meaningful arterial backbone.")
 
 func _check_landmarks(layout) -> void:
 	var landmark_ids: Array[String] = []
@@ -141,6 +149,38 @@ func _check_buildings_in_districts(layout) -> void:
 				Geometry2D.is_point_in_polygon(point, polygon),
 				"Building footprint should stay inside its district: %s" % _describe_building(building_layout)
 			)
+
+func _check_arterial_backbone(layout) -> void:
+	var district_centers: Array[Vector2] = []
+	for district_layout in layout.get_core_district_layouts():
+		district_centers.append(district_layout.center_position)
+
+	for center in district_centers:
+		var nearest_arterial := INF
+		for road_edge in layout.road_edges:
+			if road_edge.road_class != "arterial":
+				continue
+			nearest_arterial = minf(nearest_arterial, _distance_to_polyline(center, PackedVector2Array(road_edge.path_points)))
+		_assert(nearest_arterial < 180.0, "Each district center should stay near the arterial skeleton.")
+
+func _check_building_frontage(layout) -> void:
+	var frontage_hits := 0
+	var generic_total := 0
+	for building_layout in layout.building_layouts:
+		if building_layout.is_landmark:
+			continue
+		generic_total += 1
+		var nearest_road := INF
+		for road_edge in layout.road_edges:
+			nearest_road = minf(nearest_road, _distance_to_polyline(building_layout.position, PackedVector2Array(road_edge.path_points)))
+		if nearest_road <= 54.0:
+			frontage_hits += 1
+
+	_assert(generic_total > 0, "Generated layout should include generic buildings.")
+	_assert(
+		float(frontage_hits) / maxf(float(generic_total), 1.0) >= 0.65,
+		"Most generic buildings should sit near a street-facing frontage band."
+	)
 
 func _distance_to_polyline(point: Vector2, polyline: PackedVector2Array) -> float:
 	if polyline.size() < 2:

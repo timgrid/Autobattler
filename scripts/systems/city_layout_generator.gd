@@ -158,7 +158,7 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 6
+	layout.generator_version = 7
 	var preset_id: String = settings.get("preset_id", PRESET_ORDER[0])
 	var preset: Dictionary = PRESET_SPECS.get(preset_id, PRESET_SPECS[PRESET_ORDER[0]])
 	layout.preset_id = preset_id
@@ -171,10 +171,11 @@ func generate(seed: int, settings: Dictionary):
 
 	var city_center: Vector2 = layout.city_size / 2.0
 	var anchors := _generate_anchors(layout.city_size, city_center, preset)
-	var district_cells := _assign_grid_cells(layout.city_size, city_margin, anchors)
+	var arterial_skeleton := _build_arterial_skeleton(layout.city_size, anchors, preset)
+	var district_cells := _assign_grid_cells(layout.city_size, city_margin, anchors, arterial_skeleton)
 
 	layout.district_layouts = _build_core_district_layouts(district_cells, anchors, district_inset)
-	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts, preset)
+	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts, preset, arterial_skeleton)
 	layout.road_paths = _extract_road_paths(road_records)
 	var graph_data := _build_road_graph(road_records)
 	layout.road_nodes = graph_data.get("nodes", [])
@@ -203,7 +204,7 @@ func _generate_anchors(city_size: Vector2, city_center: Vector2, preset: Diction
 		})
 	return anchors
 
-func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[Dictionary]) -> Dictionary:
+func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[Dictionary], arterial_skeleton: Array[Dictionary]) -> Dictionary:
 	var district_cells: Dictionary = {}
 	for anchor in anchors:
 		district_cells[anchor["id"]] = []
@@ -224,6 +225,7 @@ func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[D
 					var spec: Dictionary = anchor["spec"]
 					var score := point.distance_squared_to(anchor["position"])
 					score += absf(anchor["distance_to_center"] - point.distance_to(center)) * 8.0
+					score += _get_arterial_influence_score(point, anchor["id"], arterial_skeleton)
 					match spec["type"]:
 						DistrictData.DistrictType.PORT:
 							score += point.y * -0.35
@@ -288,31 +290,18 @@ func _build_secondary_district_layouts(core_layouts: Array) -> Array:
 		result.append(secondary)
 	return result
 
-func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array, preset: Dictionary) -> Array[Dictionary]:
-	var roads: Array[Dictionary] = []
-	var center := city_size / 2.0
-	var primary_ring := PackedVector2Array()
+func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array, preset: Dictionary, arterial_skeleton: Array[Dictionary]) -> Array[Dictionary]:
+	var roads: Array[Dictionary] = arterial_skeleton.duplicate(true)
 	var alley_bonus: int = preset.get("alley_bonus", 0)
 
 	for district_layout in district_layouts:
-		primary_ring.append(district_layout.center_position)
-		roads.append(_make_road_record(_make_curved_path(district_layout.center_position, center, 2), "arterial"))
-
-	for anchor in anchors:
-		var spec: Dictionary = anchor["spec"]
-		match spec["type"]:
-			DistrictData.DistrictType.PORT:
-				roads.append(_make_road_record(_make_curved_path(anchor["position"], Vector2(city_size.x - 24.0, city_size.y * 0.72), 1), "arterial"))
-			DistrictData.DistrictType.PALACE:
-				roads.append(_make_road_record(_make_curved_path(anchor["position"], Vector2(city_size.x * 0.50, 24.0), 1), "arterial"))
-
-	if primary_ring.size() >= 3:
-		primary_ring.append(primary_ring[0])
-		roads.append(_make_road_record(primary_ring, "arterial"))
-
-	for district_layout in district_layouts:
 		for waypoint in district_layout.waypoints:
-			roads.append(_make_road_record(_make_curved_path(district_layout.center_position, waypoint, 1), "street"))
+			roads.append(_make_road_record(
+				_make_curved_path(district_layout.center_position, waypoint, 1),
+				"street",
+				[district_layout.district_id],
+				"local_spine"
+			))
 
 		var peripheral_waypoints: Array[Vector2] = district_layout.waypoints.slice(1)
 		if peripheral_waypoints.size() < 2:
@@ -323,7 +312,12 @@ func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layou
 			var to_waypoint: Vector2 = peripheral_waypoints[(alley_index + 1) % peripheral_waypoints.size()]
 			if from_waypoint.distance_to(to_waypoint) < GRID_STEP * 0.9:
 				continue
-			roads.append(_make_road_record(_make_curved_path(from_waypoint, to_waypoint, 2), "alley"))
+			roads.append(_make_road_record(
+				_make_curved_path(from_waypoint, to_waypoint, 2),
+				"alley",
+				[district_layout.district_id],
+				"local_alley"
+			))
 
 	return roads
 
@@ -340,7 +334,7 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 
 		var bounds := _get_bounds(district_layout.boundary_points)
 		var occupied_rects: Array = occupied_by_district.get(district_layout.district_id, [])
-		var building = _build_landmark_with_fallback(spec, district_layout, bounds, layout.road_paths, road_clearance, occupied_rects)
+		var building = _build_landmark_with_fallback(spec, district_layout, bounds, layout, road_clearance, occupied_rects)
 		if building:
 			building.access_node_id = _find_nearest_road_node_id(layout.road_nodes, building.position)
 			buildings.append(building)
@@ -356,7 +350,7 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 				_rng.randf_range(13.0, 22.0),
 				_rng.randf_range(11.0, 19.0)
 			)
-			var building = _build_building_in_district("", "", district_layout, bounds, size, layout.road_paths, road_clearance, occupied_rects)
+			var building = _build_building_in_district("", "", district_layout, bounds, size, layout, road_clearance, occupied_rects, "generic")
 			if building:
 				building.access_node_id = _find_nearest_road_node_id(layout.road_nodes, building.position)
 				buildings.append(building)
@@ -415,6 +409,117 @@ func _build_road_graph(road_records: Array[Dictionary]) -> Dictionary:
 
 	return {"nodes": road_nodes, "edges": road_edges}
 
+func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], preset: Dictionary) -> Array[Dictionary]:
+	var roads: Array[Dictionary] = []
+	var anchors_by_type := _map_anchors_by_type(anchors)
+	var center := city_size / 2.0
+
+	var palace = anchors_by_type.get(DistrictData.DistrictType.PALACE)
+	var commercial = anchors_by_type.get(DistrictData.DistrictType.COMMERCIAL)
+	var port = anchors_by_type.get(DistrictData.DistrictType.PORT)
+	var temple = anchors_by_type.get(DistrictData.DistrictType.TEMPLE)
+	var slums = anchors_by_type.get(DistrictData.DistrictType.SLUMS)
+	var residential = anchors_by_type.get(DistrictData.DistrictType.RESIDENTIAL)
+
+	if palace and commercial:
+		roads.append(_make_road_record(
+			_make_curved_path(palace["position"], commercial["position"], 1),
+			"arterial",
+			[palace["id"], commercial["id"]],
+			"civic_spine"
+		))
+	if commercial and port:
+		roads.append(_make_road_record(
+			_make_curved_path(commercial["position"], port["position"], 1),
+			"arterial",
+			[commercial["id"], port["id"]],
+			"trade_spine"
+		))
+	if commercial and residential:
+		roads.append(_make_road_record(
+			_make_curved_path(residential["position"], commercial["position"], 1),
+			"arterial",
+			[residential["id"], commercial["id"]],
+			"market_residential"
+		))
+	if commercial and slums:
+		roads.append(_make_road_record(
+			_make_curved_path(commercial["position"], slums["position"], 1),
+			"arterial",
+			[commercial["id"], slums["id"]],
+			"market_slums"
+		))
+	if temple and palace:
+		roads.append(_make_road_record(
+			_make_curved_path(temple["position"], palace["position"], 1),
+			"arterial",
+			[temple["id"], palace["id"]],
+			"civic_temple"
+		))
+
+	var ring_points := PackedVector2Array()
+	for district_type in [
+		DistrictData.DistrictType.RESIDENTIAL,
+		DistrictData.DistrictType.TEMPLE,
+		DistrictData.DistrictType.PALACE,
+		DistrictData.DistrictType.COMMERCIAL,
+		DistrictData.DistrictType.PORT,
+		DistrictData.DistrictType.SLUMS,
+	]:
+		var anchor = anchors_by_type.get(district_type)
+		if anchor:
+			ring_points.append(anchor["position"])
+	if ring_points.size() >= 4:
+		ring_points.append(ring_points[0])
+		var owned_ids: Array[int] = []
+		for anchor in anchors:
+			owned_ids.append(anchor["id"])
+		roads.append(_make_road_record(ring_points, "arterial", owned_ids, "inner_ring"))
+
+	if palace:
+		roads.append(_make_road_record(
+			_make_curved_path(palace["position"], Vector2(city_size.x * 0.50, 24.0), 1),
+			"arterial",
+			[palace["id"]],
+			"north_approach"
+		))
+	if port:
+		roads.append(_make_road_record(
+			_make_curved_path(port["position"], Vector2(city_size.x - 24.0, city_size.y * 0.78), 1),
+			"arterial",
+			[port["id"]],
+			"port_approach"
+		))
+
+	var preset_label := String(preset.get("label", ""))
+	match preset_label:
+		"Walled Market Town":
+			if commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(commercial["position"], center, 1),
+					"arterial",
+					[commercial["id"]],
+					"market_square"
+				))
+		"Temple Civic City":
+			if temple and commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(temple["position"], commercial["position"], 1),
+					"arterial",
+					[temple["id"], commercial["id"]],
+					"ceremonial_axis"
+				))
+		"Slum Heavy River City":
+			if slums and port:
+				roads.append(_make_road_record(
+					_make_curved_path(slums["position"], port["position"], 2),
+					"arterial",
+					[slums["id"], port["id"]],
+					"river_edge"
+				))
+
+	return roads
+
 func _extract_road_paths(road_records: Array[Dictionary]) -> Array[PackedVector2Array]:
 	var road_paths: Array[PackedVector2Array] = []
 	for road_record in road_records:
@@ -423,10 +528,39 @@ func _extract_road_paths(road_records: Array[Dictionary]) -> Array[PackedVector2
 			road_paths.append(road_path)
 	return road_paths
 
-func _make_road_record(points: PackedVector2Array, road_class: String) -> Dictionary:
+func _map_anchors_by_type(anchors: Array[Dictionary]) -> Dictionary:
+	var result := {}
+	for anchor in anchors:
+		result[anchor["spec"]["type"]] = anchor
+	return result
+
+func _get_arterial_influence_score(point: Vector2, anchor_id: int, arterial_skeleton: Array[Dictionary]) -> float:
+	if arterial_skeleton.is_empty():
+		return 0.0
+
+	var own_distance := INF
+	var foreign_distance := INF
+	for road_record in arterial_skeleton:
+		var owners: Array = road_record.get("owners", [])
+		var distance := _distance_to_polyline(point, road_record.get("points", PackedVector2Array()))
+		if anchor_id in owners:
+			own_distance = minf(own_distance, distance)
+		else:
+			foreign_distance = minf(foreign_distance, distance)
+
+	var score := 0.0
+	if own_distance < INF:
+		score += own_distance * 42.0
+	if foreign_distance < INF:
+		score += maxf(160.0 - foreign_distance, 0.0) * 18.0
+	return score
+
+func _make_road_record(points: PackedVector2Array, road_class: String, owners: Array[int] = [], role: String = "local") -> Dictionary:
 	return {
 		"points": points,
 		"road_class": road_class,
+		"owners": owners.duplicate(),
+		"role": role,
 	}
 
 func _attach_navigation_references(layout) -> void:
@@ -656,7 +790,7 @@ func _edge_exists(road_edges: Array, from_node_id: int, to_node_id: int) -> bool
 			return true
 	return false
 
-func _build_landmark_with_fallback(spec: Dictionary, district_layout, bounds: Rect2, road_paths: Array, road_clearance: float, occupied_rects: Array):
+func _build_landmark_with_fallback(spec: Dictionary, district_layout, bounds: Rect2, layout, road_clearance: float, occupied_rects: Array):
 	var size: Vector2 = spec.get("size", Vector2(28, 22))
 	var clearance_variants := [road_clearance + 6.0, road_clearance, maxf(road_clearance * 0.6, 10.0)]
 	for clearance in clearance_variants:
@@ -666,9 +800,10 @@ func _build_landmark_with_fallback(spec: Dictionary, district_layout, bounds: Re
 			district_layout,
 			bounds,
 			size,
-			road_paths,
+			layout,
 			clearance,
-			occupied_rects
+			occupied_rects,
+			"landmark"
 		)
 		if building:
 			building.icon_path = spec["icon"]
@@ -676,8 +811,18 @@ func _build_landmark_with_fallback(spec: Dictionary, district_layout, bounds: Re
 			return building
 	return null
 
-func _build_building_in_district(building_id: String, building_name: String, district_layout, bounds: Rect2, size: Vector2, road_paths: Array, road_clearance: float, occupied_rects: Array):
-	var position := _find_buildable_point(district_layout.boundary_points, bounds, district_layout.center_position, size, road_paths, road_clearance, occupied_rects)
+func _build_building_in_district(building_id: String, building_name: String, district_layout, bounds: Rect2, size: Vector2, layout, road_clearance: float, occupied_rects: Array, frontage_mode: String):
+	var position := _find_buildable_point(
+		district_layout.boundary_points,
+		bounds,
+		district_layout.center_position,
+		size,
+		layout,
+		district_layout,
+		road_clearance,
+		occupied_rects,
+		frontage_mode
+	)
 	if position == Vector2.INF:
 		return null
 
@@ -819,23 +964,31 @@ func _make_building_footprint(center_position: Vector2, size: Vector2 = Vector2(
 		center_position + Vector2(-half.x, half.y),
 	]
 
-func _find_buildable_point(polygon: Array[Vector2], bounds: Rect2, fallback_center: Vector2, size: Vector2, road_paths: Array, road_clearance: float, occupied_rects: Array) -> Vector2:
+func _find_buildable_point(polygon: Array[Vector2], bounds: Rect2, fallback_center: Vector2, size: Vector2, layout, district_layout, road_clearance: float, occupied_rects: Array, frontage_mode: String) -> Vector2:
 	if polygon.is_empty():
 		return Vector2.INF
 
+	var best_candidate := Vector2.INF
+	var best_score := -INF
 	for _i in range(96):
 		var candidate := Vector2(
 			_rng.randf_range(bounds.position.x + size.x, bounds.end.x - size.x),
 			_rng.randf_range(bounds.position.y + size.y, bounds.end.y - size.y)
 		)
 		var footprint := _make_building_footprint(candidate, size)
-		if _is_footprint_valid(footprint, polygon, road_paths, road_clearance, occupied_rects):
-			return candidate
+		if _is_footprint_valid(footprint, polygon, layout.road_paths, road_clearance, occupied_rects):
+			var score := _score_frontage_candidate(candidate, layout, district_layout, frontage_mode, road_clearance)
+			if score > best_score:
+				best_score = score
+				best_candidate = candidate
 
 	var fallback_footprint := _make_building_footprint(fallback_center, size)
-	if _is_footprint_valid(fallback_footprint, polygon, road_paths, road_clearance, occupied_rects):
-		return fallback_center
-	return Vector2.INF
+	if _is_footprint_valid(fallback_footprint, polygon, layout.road_paths, road_clearance, occupied_rects):
+		var fallback_score := _score_frontage_candidate(fallback_center, layout, district_layout, frontage_mode, road_clearance)
+		if fallback_score > best_score:
+			best_candidate = fallback_center
+
+	return best_candidate
 
 func _is_footprint_valid(footprint: Array[Vector2], polygon: Array[Vector2], road_paths: Array, road_clearance: float, occupied_rects: Array) -> bool:
 	var center := Vector2.ZERO
@@ -869,6 +1022,55 @@ func _distance_to_polyline(point: Vector2, polyline: PackedVector2Array) -> floa
 	for index in range(polyline.size() - 1):
 		best = minf(best, Geometry2D.get_closest_point_to_segment(point, polyline[index], polyline[index + 1]).distance_to(point))
 	return best
+
+func _score_frontage_candidate(position: Vector2, layout, district_layout, frontage_mode: String, road_clearance: float) -> float:
+	var best_arterial := INF
+	var best_street := INF
+	var best_alley := INF
+	for road_edge in layout.road_edges:
+		if road_edge == null:
+			continue
+		var distance := _distance_to_polyline(position, PackedVector2Array(road_edge.path_points))
+		match road_edge.road_class:
+			"arterial":
+				best_arterial = minf(best_arterial, distance)
+			"street":
+				best_street = minf(best_street, distance)
+			"alley":
+				best_alley = minf(best_alley, distance)
+
+	var street_target := road_clearance + 18.0
+	var arterial_target := road_clearance + 26.0
+	var alley_target := road_clearance + 12.0
+	var score := 0.0
+
+	if frontage_mode == "landmark":
+		score += _distance_band_score(best_arterial, arterial_target, 24.0) * 1.25
+		score += _distance_band_score(best_street, street_target, 20.0) * 0.55
+	else:
+		match district_layout.district_type:
+			DistrictData.DistrictType.PALACE, DistrictData.DistrictType.TEMPLE:
+				score += _distance_band_score(best_arterial, arterial_target, 20.0) * 1.10
+				score += _distance_band_score(best_street, street_target, 18.0) * 0.60
+			DistrictData.DistrictType.SLUMS:
+				score += _distance_band_score(best_street, street_target, 18.0) * 0.85
+				score += _distance_band_score(best_alley, alley_target, 14.0) * 0.95
+			DistrictData.DistrictType.PORT:
+				score += _distance_band_score(best_street, street_target, 18.0) * 0.90
+				score += _distance_band_score(best_arterial, arterial_target, 20.0) * 0.70
+				score += _distance_band_score(best_alley, alley_target, 12.0) * 0.40
+			_:
+				score += _distance_band_score(best_street, street_target, 18.0) * 1.00
+				score += _distance_band_score(best_alley, alley_target, 12.0) * 0.35
+				score += _distance_band_score(best_arterial, arterial_target, 22.0) * 0.35
+
+	return score
+
+func _distance_band_score(distance: float, target: float, tolerance: float) -> float:
+	if distance == INF:
+		return 0.0
+	var normalized := absf(distance - target) / maxf(tolerance, 1.0)
+	return clampf(1.0 - normalized, 0.0, 1.0)
 
 func _find_core_district_by_type(core_layouts: Array, district_type: DistrictData.DistrictType):
 	for district_layout in core_layouts:
