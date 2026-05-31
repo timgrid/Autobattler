@@ -112,13 +112,25 @@ static func _build_adjacency(layout) -> Dictionary:
 
 		adjacency[road_edge.from_node_id].append({
 			"node_id": road_edge.to_node_id,
-			"cost": maxf(road_edge.length, 1.0),
+			"cost": maxf(road_edge.length, 1.0) * _get_road_class_cost_multiplier(road_edge.road_class),
 		})
 		adjacency[road_edge.to_node_id].append({
 			"node_id": road_edge.from_node_id,
-			"cost": maxf(road_edge.length, 1.0),
+			"cost": maxf(road_edge.length, 1.0) * _get_road_class_cost_multiplier(road_edge.road_class),
 		})
 	return adjacency
+
+static func _get_road_class_cost_multiplier(road_class: String) -> float:
+	match road_class:
+		"arterial":
+			return 0.92
+		"street":
+			return 1.0
+		"alley":
+			return 1.12
+		"trail":
+			return 1.25
+	return 1.0
 
 static func _pop_lowest_distance(open: Array[int], distances: Dictionary) -> int:
 	var best_index := 0

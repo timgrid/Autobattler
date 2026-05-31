@@ -89,7 +89,7 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 3
+	layout.generator_version = 4
 	layout.city_size = settings.get("city_size", Vector2(960, 720))
 
 	var city_margin: float = settings.get("city_margin", 64.0)
@@ -102,8 +102,9 @@ func generate(seed: int, settings: Dictionary):
 	var district_cells := _assign_grid_cells(layout.city_size, city_margin, anchors)
 
 	layout.district_layouts = _build_core_district_layouts(district_cells, anchors, district_inset)
-	layout.road_paths = _build_roads(layout.city_size, anchors, layout.district_layouts)
-	var graph_data := _build_road_graph(layout.road_paths)
+	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts)
+	layout.road_paths = _extract_road_paths(road_records)
+	var graph_data := _build_road_graph(road_records)
 	layout.road_nodes = graph_data.get("nodes", [])
 	layout.road_edges = graph_data.get("edges", [])
 	_attach_navigation_references(layout)
@@ -210,30 +211,39 @@ func _build_secondary_district_layouts(core_layouts: Array) -> Array:
 		result.append(secondary)
 	return result
 
-func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array) -> Array[PackedVector2Array]:
-	var roads: Array[PackedVector2Array] = []
+func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array) -> Array[Dictionary]:
+	var roads: Array[Dictionary] = []
 	var center := city_size / 2.0
 	var primary_ring := PackedVector2Array()
 
 	for district_layout in district_layouts:
 		primary_ring.append(district_layout.center_position)
-		roads.append(_make_curved_path(district_layout.center_position, center, 2))
+		roads.append(_make_road_record(_make_curved_path(district_layout.center_position, center, 2), "arterial"))
 
 	for anchor in anchors:
 		var spec: Dictionary = anchor["spec"]
 		match spec["type"]:
 			DistrictData.DistrictType.PORT:
-				roads.append(_make_curved_path(anchor["position"], Vector2(city_size.x - 24.0, city_size.y * 0.72), 1))
+				roads.append(_make_road_record(_make_curved_path(anchor["position"], Vector2(city_size.x - 24.0, city_size.y * 0.72), 1), "arterial"))
 			DistrictData.DistrictType.PALACE:
-				roads.append(_make_curved_path(anchor["position"], Vector2(city_size.x * 0.50, 24.0), 1))
+				roads.append(_make_road_record(_make_curved_path(anchor["position"], Vector2(city_size.x * 0.50, 24.0), 1), "arterial"))
 
 	if primary_ring.size() >= 3:
 		primary_ring.append(primary_ring[0])
-		roads.append(primary_ring)
+		roads.append(_make_road_record(primary_ring, "arterial"))
 
 	for district_layout in district_layouts:
 		for waypoint in district_layout.waypoints:
-			roads.append(_make_curved_path(district_layout.center_position, waypoint, 1))
+			roads.append(_make_road_record(_make_curved_path(district_layout.center_position, waypoint, 1), "street"))
+
+		var peripheral_waypoints: Array[Vector2] = district_layout.waypoints.slice(1)
+		var alley_count := mini(3, maxi(peripheral_waypoints.size(), 0))
+		for alley_index in range(alley_count):
+			var from_waypoint: Vector2 = peripheral_waypoints[alley_index]
+			var to_waypoint: Vector2 = peripheral_waypoints[(alley_index + 1) % peripheral_waypoints.size()]
+			if from_waypoint.distance_to(to_waypoint) < GRID_STEP * 0.9:
+				continue
+			roads.append(_make_road_record(_make_curved_path(from_waypoint, to_waypoint, 2), "alley"))
 
 	return roads
 
@@ -275,14 +285,16 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 
 	return buildings
 
-func _build_road_graph(road_paths: Array[PackedVector2Array]) -> Dictionary:
+func _build_road_graph(road_records: Array[Dictionary]) -> Dictionary:
 	var road_nodes: Array = []
 	var road_edges: Array = []
 	var point_to_node_id: Dictionary = {}
 	var next_node_id := 0
 	var next_edge_id := 0
 
-	for road_path in road_paths:
+	for road_record in road_records:
+		var road_path: PackedVector2Array = road_record.get("points", PackedVector2Array())
+		var road_class: String = road_record.get("road_class", "street")
 		if road_path.size() < 2:
 			continue
 		for index in range(road_path.size()):
@@ -310,6 +322,7 @@ func _build_road_graph(road_paths: Array[PackedVector2Array]) -> Dictionary:
 			var path_points: Array[Vector2] = [previous_point, point]
 			edge.path_points = path_points
 			edge.length = previous_point.distance_to(point)
+			edge.road_class = road_class
 			road_edges.append(edge)
 
 	for road_edge in road_edges:
@@ -321,6 +334,20 @@ func _build_road_graph(road_paths: Array[PackedVector2Array]) -> Dictionary:
 			to_node.connected_edge_ids.append(road_edge.edge_id)
 
 	return {"nodes": road_nodes, "edges": road_edges}
+
+func _extract_road_paths(road_records: Array[Dictionary]) -> Array[PackedVector2Array]:
+	var road_paths: Array[PackedVector2Array] = []
+	for road_record in road_records:
+		var road_path: PackedVector2Array = road_record.get("points", PackedVector2Array())
+		if road_path.size() >= 2:
+			road_paths.append(road_path)
+	return road_paths
+
+func _make_road_record(points: PackedVector2Array, road_class: String) -> Dictionary:
+	return {
+		"points": points,
+		"road_class": road_class,
+	}
 
 func _attach_navigation_references(layout) -> void:
 	for district_layout in layout.district_layouts:

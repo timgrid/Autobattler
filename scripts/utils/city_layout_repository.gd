@@ -6,7 +6,7 @@ const CityLayoutGeneratorScript := preload("res://scripts/systems/city_layout_ge
 
 const DEFAULT_LAYOUT_PATH := "res://generated/city_layouts/default_city_layout.tres"
 const DEFAULT_SEED := 642531
-const MIN_LAYOUT_VERSION := 3
+const MIN_LAYOUT_VERSION := 4
 
 static func load_or_create_default():
 	if ResourceLoader.exists(DEFAULT_LAYOUT_PATH):
@@ -32,4 +32,7 @@ static func _is_layout_compatible(layout) -> bool:
 		return false
 	if layout.road_nodes.is_empty() or layout.road_edges.is_empty():
 		return false
+	for road_edge in layout.road_edges:
+		if road_edge == null or road_edge.road_class == "":
+			return false
 	return true

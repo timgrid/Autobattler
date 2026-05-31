@@ -63,10 +63,16 @@ func _check_districts(layout) -> void:
 func _check_road_graph(layout) -> void:
 	_assert(layout.road_nodes.size() >= 8, "Generated layout should expose a road graph.")
 	_assert(layout.road_edges.size() >= 8, "Generated layout should expose connected road edges.")
+	var seen_road_classes: Array[String] = []
 	for road_edge in layout.road_edges:
 		_assert(layout.get_road_node(road_edge.from_node_id) != null, "Road edge should reference a valid from-node.")
 		_assert(layout.get_road_node(road_edge.to_node_id) != null, "Road edge should reference a valid to-node.")
 		_assert(road_edge.length > 0.0, "Road edge length should be positive.")
+		_assert(road_edge.road_class != "", "Road edge should declare a road class.")
+		if road_edge.road_class not in seen_road_classes:
+			seen_road_classes.append(road_edge.road_class)
+	for required_class in ["arterial", "street", "alley"]:
+		_assert(required_class in seen_road_classes, "Generated layout should include road class '%s'." % required_class)
 
 func _check_landmarks(layout) -> void:
 	var landmark_ids: Array[String] = []

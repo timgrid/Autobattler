@@ -1,534 +1,579 @@
 [gd_resource type="Resource" script_class="CityLayoutData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/city_building_layout_data.gd" id="1_tvvwr"]
-[ext_resource type="Script" path="res://scripts/data/city_district_layout_data.gd" id="2_ismue"]
-[ext_resource type="Script" path="res://scripts/data/city_layout_data.gd" id="3_uy04o"]
+[ext_resource type="Script" path="res://scripts/data/city_building_layout_data.gd" id="1_uy04o"]
+[ext_resource type="Script" path="res://scripts/data/city_district_layout_data.gd" id="2_xrc0j"]
+[ext_resource type="Script" path="res://scripts/data/city_road_edge_data.gd" id="3_7vdol"]
+[ext_resource type="Script" path="res://scripts/data/city_road_node_data.gd" id="4_ijp3d"]
+[ext_resource type="Script" path="res://scripts/data/city_layout_data.gd" id="5_v5rth"]
 
-[sub_resource type="Resource" id="Resource_xrc0j"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_n0ici"]
+script = ExtResource("1_uy04o")
 building_id = "city_hall"
 building_name = "Ратуша"
 district_id = 5
-position = Vector2(436.1928, 70.57932)
-footprint = Array[Vector2]([Vector2(424.1928, 61.079323), Vector2(448.1928, 61.079323), Vector2(448.1928, 80.07932), Vector2(424.1928, 80.07932)])
+position = Vector2(431.1564, 97.84876)
+footprint = Array[Vector2]([Vector2(419.1564, 88.34876), Vector2(443.1564, 88.34876), Vector2(443.1564, 107.34876), Vector2(419.1564, 107.34876)])
 is_landmark = true
+access_node_id = 21
 
-[sub_resource type="Resource" id="Resource_7vdol"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_4onnv"]
+script = ExtResource("1_uy04o")
 building_id = "barracks"
 building_name = "Казарма"
 district_id = 5
-position = Vector2(431.89325, 98.51706)
-footprint = Array[Vector2]([Vector2(419.39325, 88.51706), Vector2(444.39325, 88.51706), Vector2(444.39325, 108.51706), Vector2(419.39325, 108.51706)])
+position = Vector2(433.5455, 68.261986)
+footprint = Array[Vector2]([Vector2(421.0455, 58.261986), Vector2(446.0455, 58.261986), Vector2(446.0455, 78.261986), Vector2(421.0455, 78.261986)])
 icon_path = "res://assets/sprites/map/building_barracks.png"
 is_landmark = true
+access_node_id = 21
 
-[sub_resource type="Resource" id="Resource_ijp3d"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_y8bpa"]
+script = ExtResource("1_uy04o")
 building_id = "prison"
 building_name = "Тюрьма"
 district_id = 5
-position = Vector2(413.96292, 127.21293)
-footprint = Array[Vector2]([Vector2(403.46292, 118.71293), Vector2(424.46292, 118.71293), Vector2(424.46292, 135.71292), Vector2(403.46292, 135.71292)])
+position = Vector2(427.6538, 120.635056)
+footprint = Array[Vector2]([Vector2(417.1538, 112.135056), Vector2(438.1538, 112.135056), Vector2(438.1538, 129.13506), Vector2(417.1538, 129.13506)])
 icon_path = "res://assets/sprites/map/building_prison.png"
 is_landmark = true
+access_node_id = 21
 
-[sub_resource type="Resource" id="Resource_v5rth"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_xdy3n"]
+script = ExtResource("1_uy04o")
 building_id = "library"
 building_name = "Библиотека"
 district_id = 4
-position = Vector2(113.491196, 471.22858)
-footprint = Array[Vector2]([Vector2(99.491196, 460.22858), Vector2(127.491196, 460.22858), Vector2(127.491196, 482.22858), Vector2(99.491196, 482.22858)])
+position = Vector2(112.92134, 476.2749)
+footprint = Array[Vector2]([Vector2(98.92134, 465.2749), Vector2(126.92134, 465.2749), Vector2(126.92134, 487.2749), Vector2(98.92134, 487.2749)])
 is_landmark = true
+access_node_id = 84
 
-[sub_resource type="Resource" id="Resource_n0ici"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_qevpn"]
+script = ExtResource("1_uy04o")
 building_id = "temple_b"
 building_name = "Храм"
 district_id = 4
-position = Vector2(78.4272, 367.6891)
-footprint = Array[Vector2]([Vector2(66.4272, 358.1891), Vector2(90.4272, 358.1891), Vector2(90.4272, 377.1891), Vector2(66.4272, 377.1891)])
+position = Vector2(74.47336, 346.11926)
+footprint = Array[Vector2]([Vector2(62.47336, 336.61926), Vector2(86.47336, 336.61926), Vector2(86.47336, 355.61926), Vector2(62.47336, 355.61926)])
 is_landmark = true
+access_node_id = 87
 
-[sub_resource type="Resource" id="Resource_4onnv"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_8p4d3"]
+script = ExtResource("1_uy04o")
+building_id = "archive"
+building_name = "Архив"
+district_id = 4
+position = Vector2(147.63672, 481.46008)
+footprint = Array[Vector2]([Vector2(133.63672, 470.46008), Vector2(161.63672, 470.46008), Vector2(161.63672, 492.46008), Vector2(133.63672, 492.46008)])
+is_landmark = true
+access_node_id = 84
+
+[sub_resource type="Resource" id="Resource_p6weu"]
+script = ExtResource("1_uy04o")
 building_id = "market"
 building_name = "Рынок"
 district_id = 1
-position = Vector2(709.6063, 350.59872)
-footprint = Array[Vector2]([Vector2(697.6063, 341.09872), Vector2(721.6063, 341.09872), Vector2(721.6063, 360.09872), Vector2(697.6063, 360.09872)])
+position = Vector2(589.4114, 381.37344)
+footprint = Array[Vector2]([Vector2(577.4114, 371.87344), Vector2(601.4114, 371.87344), Vector2(601.4114, 390.87344), Vector2(577.4114, 390.87344)])
 icon_path = "res://assets/sprites/map/building_tavern.png"
 is_landmark = true
+access_node_id = 12
 
-[sub_resource type="Resource" id="Resource_y8bpa"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_rwtve"]
+script = ExtResource("1_uy04o")
 building_id = "warehouse"
 building_name = "Склад"
 district_id = 1
-position = Vector2(659.5532, 351.265)
-footprint = Array[Vector2]([Vector2(645.5532, 340.265), Vector2(673.5532, 340.265), Vector2(673.5532, 362.265), Vector2(645.5532, 362.265)])
+position = Vector2(807.92615, 206.85786)
+footprint = Array[Vector2]([Vector2(793.92615, 195.85786), Vector2(821.92615, 195.85786), Vector2(821.92615, 217.85786), Vector2(793.92615, 217.85786)])
 is_landmark = true
+access_node_id = 40
 
-[sub_resource type="Resource" id="Resource_xdy3n"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_dwcx4"]
+script = ExtResource("1_uy04o")
 building_id = "forge"
 building_name = "Кузница"
 district_id = 1
-position = Vector2(815.5353, 205.32486)
-footprint = Array[Vector2]([Vector2(801.5353, 194.32486), Vector2(829.5353, 194.32486), Vector2(829.5353, 216.32486), Vector2(801.5353, 216.32486)])
+position = Vector2(833.1006, 265.30054)
+footprint = Array[Vector2]([Vector2(819.1006, 254.30054), Vector2(847.1006, 254.30054), Vector2(847.1006, 276.30054), Vector2(819.1006, 276.30054)])
 is_landmark = true
+access_node_id = 40
 
-[sub_resource type="Resource" id="Resource_qevpn"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_awat7"]
+script = ExtResource("1_uy04o")
 building_id = "alchemy"
 building_name = "Алхимическая лаборатория"
 district_id = 1
-position = Vector2(693.31494, 302.43427)
-footprint = Array[Vector2]([Vector2(679.31494, 291.43427), Vector2(707.31494, 291.43427), Vector2(707.31494, 313.43427), Vector2(679.31494, 313.43427)])
+position = Vector2(686.283, 348.21405)
+footprint = Array[Vector2]([Vector2(672.283, 337.21405), Vector2(700.283, 337.21405), Vector2(700.283, 359.21405), Vector2(672.283, 359.21405)])
 is_landmark = true
+access_node_id = 48
 
-[sub_resource type="Resource" id="Resource_8p4d3"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_t3x1n"]
+script = ExtResource("1_uy04o")
 building_id = "rookery"
 building_name = "Голубятня"
 district_id = 1
-position = Vector2(750.3509, 304.88818)
-footprint = Array[Vector2]([Vector2(736.3509, 293.88818), Vector2(764.3509, 293.88818), Vector2(764.3509, 315.88818), Vector2(736.3509, 315.88818)])
+position = Vector2(812.8117, 305.77014)
+footprint = Array[Vector2]([Vector2(798.8117, 294.77014), Vector2(826.8117, 294.77014), Vector2(826.8117, 316.77014), Vector2(798.8117, 316.77014)])
 is_landmark = true
+access_node_id = 40
 
-[sub_resource type="Resource" id="Resource_p6weu"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_fm18b"]
+script = ExtResource("1_uy04o")
 building_id = "tavern"
 building_name = "Таверна"
 district_id = 1
-position = Vector2(591.5546, 378.70593)
-footprint = Array[Vector2]([Vector2(577.5546, 367.70593), Vector2(605.5546, 367.70593), Vector2(605.5546, 389.70593), Vector2(577.5546, 389.70593)])
+position = Vector2(863.8778, 307.55148)
+footprint = Array[Vector2]([Vector2(849.8778, 296.55148), Vector2(877.8778, 296.55148), Vector2(877.8778, 318.55148), Vector2(849.8778, 318.55148)])
 icon_path = "res://assets/sprites/map/building_tavern.png"
 is_landmark = true
+access_node_id = 66
 
-[sub_resource type="Resource" id="Resource_rwtve"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_nkdyg"]
+script = ExtResource("1_uy04o")
 building_id = "stables"
 building_name = "Конюшня"
 district_id = 0
-position = Vector2(326.34958, 344.93536)
-footprint = Array[Vector2]([Vector2(312.34958, 333.93536), Vector2(340.34958, 333.93536), Vector2(340.34958, 355.93536), Vector2(312.34958, 355.93536)])
+position = Vector2(264.3805, 158.93774)
+footprint = Array[Vector2]([Vector2(250.3805, 147.93774), Vector2(278.3805, 147.93774), Vector2(278.3805, 169.93774), Vector2(250.3805, 169.93774)])
 is_landmark = true
+access_node_id = 23
 
-[sub_resource type="Resource" id="Resource_dwcx4"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_rtddg"]
+script = ExtResource("1_uy04o")
 building_id = "infirmary"
 building_name = "Лазарет"
 district_id = 0
-position = Vector2(269.26132, 121.11081)
-footprint = Array[Vector2]([Vector2(255.26132, 110.11081), Vector2(283.26132, 110.11081), Vector2(283.26132, 132.11081), Vector2(255.26132, 132.11081)])
+position = Vector2(324.70032, 325.95294)
+footprint = Array[Vector2]([Vector2(310.70032, 314.95294), Vector2(338.70032, 314.95294), Vector2(338.70032, 336.95294), Vector2(310.70032, 336.95294)])
 is_landmark = true
+access_node_id = 33
 
-[sub_resource type="Resource" id="Resource_awat7"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_yfodp"]
+script = ExtResource("1_uy04o")
 building_id = "training"
 building_name = "Тренировочный плац"
 district_id = 0
-position = Vector2(223.75233, 164.38864)
-footprint = Array[Vector2]([Vector2(209.75233, 153.38864), Vector2(237.75233, 153.38864), Vector2(237.75233, 175.38864), Vector2(209.75233, 175.38864)])
+position = Vector2(272.51364, 119.61336)
+footprint = Array[Vector2]([Vector2(258.51364, 108.61336), Vector2(286.51364, 108.61336), Vector2(286.51364, 130.61336), Vector2(258.51364, 130.61336)])
 is_landmark = true
+access_node_id = 24
 
-[sub_resource type="Resource" id="Resource_t3x1n"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_ln8uc"]
+script = ExtResource("1_uy04o")
 building_id = "watchtower"
 building_name = "Сторожевая башня"
 district_id = 3
-position = Vector2(712.1513, 435.46466)
-footprint = Array[Vector2]([Vector2(698.1513, 424.46466), Vector2(726.1513, 424.46466), Vector2(726.1513, 446.46466), Vector2(698.1513, 446.46466)])
+position = Vector2(703.5558, 413.98584)
+footprint = Array[Vector2]([Vector2(689.5558, 402.98584), Vector2(717.5558, 402.98584), Vector2(717.5558, 424.98584), Vector2(689.5558, 424.98584)])
 is_landmark = true
+access_node_id = 11
 
-[sub_resource type="Resource" id="Resource_fm18b"]
-script = ExtResource("1_tvvwr")
+[sub_resource type="Resource" id="Resource_c4lda"]
+script = ExtResource("1_uy04o")
 building_id = "wall"
 building_name = "Городская стена"
 district_id = 3
-position = Vector2(646.73126, 587.0188)
-footprint = Array[Vector2]([Vector2(632.73126, 576.0188), Vector2(660.73126, 576.0188), Vector2(660.73126, 598.0188), Vector2(632.73126, 598.0188)])
+position = Vector2(645.0187, 399.815)
+footprint = Array[Vector2]([Vector2(631.0187, 388.815), Vector2(659.0187, 388.815), Vector2(659.0187, 410.815), Vector2(631.0187, 410.815)])
 is_landmark = true
-
-[sub_resource type="Resource" id="Resource_nkdyg"]
-script = ExtResource("1_tvvwr")
-building_id = "arena"
-building_name = "Арена"
-district_id = 2
-position = Vector2(469.8114, 571.11487)
-footprint = Array[Vector2]([Vector2(455.8114, 560.11487), Vector2(483.8114, 560.11487), Vector2(483.8114, 582.11487), Vector2(455.8114, 582.11487)])
-is_landmark = true
-
-[sub_resource type="Resource" id="Resource_rtddg"]
-script = ExtResource("1_tvvwr")
-district_id = 0
-position = Vector2(301.9231, 319.88116)
-footprint = Array[Vector2]([Vector2(292.93512, 312.37515), Vector2(310.91107, 312.37515), Vector2(310.91107, 327.38718), Vector2(292.93512, 327.38718)])
-
-[sub_resource type="Resource" id="Resource_yfodp"]
-script = ExtResource("1_tvvwr")
-district_id = 0
-position = Vector2(209.70331, 273.8468)
-footprint = Array[Vector2]([Vector2(203.15971, 266.33902), Vector2(216.2469, 266.33902), Vector2(216.2469, 281.35458), Vector2(203.15971, 281.35458)])
-
-[sub_resource type="Resource" id="Resource_ln8uc"]
-script = ExtResource("1_tvvwr")
-district_id = 0
-position = Vector2(183.20595, 243.57394)
-footprint = Array[Vector2]([Vector2(175.79987, 236.16914), Vector2(190.61203, 236.16914), Vector2(190.61203, 250.97874), Vector2(175.79987, 250.97874)])
-
-[sub_resource type="Resource" id="Resource_c4lda"]
-script = ExtResource("1_tvvwr")
-district_id = 0
-position = Vector2(289.84418, 143.88977)
-footprint = Array[Vector2]([Vector2(280.46893, 136.36841), Vector2(299.21942, 136.36841), Vector2(299.21942, 151.41113), Vector2(280.46893, 151.41113)])
+access_node_id = 11
 
 [sub_resource type="Resource" id="Resource_27hng"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 0
-position = Vector2(260.05768, 154.70001)
-footprint = Array[Vector2]([Vector2(253.25883, 147.0061), Vector2(266.8565, 147.0061), Vector2(266.8565, 162.39392), Vector2(253.25883, 162.39392)])
+position = Vector2(213.19118, 153.63306)
+footprint = Array[Vector2]([Vector2(206.52278, 146.16101), Vector2(219.85957, 146.16101), Vector2(219.85957, 161.1051), Vector2(206.52278, 161.1051)])
+access_node_id = 30
 
 [sub_resource type="Resource" id="Resource_5wwcj"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 0
-position = Vector2(283.61545, 164.43236)
-footprint = Array[Vector2]([Vector2(273.27667, 157.08337), Vector2(293.95422, 157.08337), Vector2(293.95422, 171.78134), Vector2(273.27667, 171.78134)])
+position = Vector2(164.78365, 249.69278)
+footprint = Array[Vector2]([Vector2(154.40926, 240.402), Vector2(175.15804, 240.402), Vector2(175.15804, 258.98355), Vector2(154.40926, 258.98355)])
+access_node_id = 36
 
 [sub_resource type="Resource" id="Resource_d63u2"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 0
-position = Vector2(355.91104, 329.8218)
-footprint = Array[Vector2]([Vector2(346.829, 320.84772), Vector2(364.99307, 320.84772), Vector2(364.99307, 338.7959), Vector2(346.829, 338.7959)])
+position = Vector2(382.17972, 346.1861)
+footprint = Array[Vector2]([Vector2(373.8393, 339.13922), Vector2(390.52014, 339.13922), Vector2(390.52014, 353.23297), Vector2(373.8393, 353.23297)])
+access_node_id = 2
 
 [sub_resource type="Resource" id="Resource_ik56k"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 0
-position = Vector2(263.77908, 351.13434)
-footprint = Array[Vector2]([Vector2(256.38266, 343.34933), Vector2(271.1755, 343.34933), Vector2(271.1755, 358.91934), Vector2(256.38266, 358.91934)])
+position = Vector2(228.5478, 175.85132)
+footprint = Array[Vector2]([Vector2(217.59106, 169.85966), Vector2(239.50455, 169.85966), Vector2(239.50455, 181.84297), Vector2(217.59106, 181.84297)])
+access_node_id = 29
 
 [sub_resource type="Resource" id="Resource_mm60n"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 0
-position = Vector2(160.63318, 236.62296)
-footprint = Array[Vector2]([Vector2(153.08662, 227.9022), Vector2(168.17973, 227.9022), Vector2(168.17973, 245.3437), Vector2(153.08662, 245.3437)])
+position = Vector2(197.88089, 268.97385)
+footprint = Array[Vector2]([Vector2(190.72432, 262.60205), Vector2(205.03746, 262.60205), Vector2(205.03746, 275.34564), Vector2(190.72432, 275.34564)])
+access_node_id = 36
 
 [sub_resource type="Resource" id="Resource_y112x"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 0
-position = Vector2(204.49474, 254.79205)
-footprint = Array[Vector2]([Vector2(196.2748, 247.2802), Vector2(212.71468, 247.2802), Vector2(212.71468, 262.30392), Vector2(196.2748, 262.30392)])
+position = Vector2(257.52765, 354.9757)
+footprint = Array[Vector2]([Vector2(248.9276, 348.80164), Vector2(266.1277, 348.80164), Vector2(266.1277, 361.14978), Vector2(248.9276, 361.14978)])
+access_node_id = 28
 
 [sub_resource type="Resource" id="Resource_l000d"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 0
-position = Vector2(326.30637, 316.75214)
-footprint = Array[Vector2]([Vector2(317.47177, 309.478), Vector2(335.14096, 309.478), Vector2(335.14096, 324.02628), Vector2(317.47177, 324.02628)])
+position = Vector2(201.44495, 294.0178)
+footprint = Array[Vector2]([Vector2(192.34062, 285.37848), Vector2(210.54927, 285.37848), Vector2(210.54927, 302.6571), Vector2(192.34062, 302.6571)])
+access_node_id = 28
 
 [sub_resource type="Resource" id="Resource_sxwah"]
-script = ExtResource("1_tvvwr")
-district_id = 1
-position = Vector2(876.027, 303.37045)
-footprint = Array[Vector2]([Vector2(868.934, 297.75027), Vector2(883.11993, 297.75027), Vector2(883.11993, 308.99063), Vector2(868.934, 308.99063)])
+script = ExtResource("1_uy04o")
+district_id = 0
+position = Vector2(294.4423, 143.95122)
+footprint = Array[Vector2]([Vector2(287.25183, 136.07442), Vector2(301.63275, 136.07442), Vector2(301.63275, 151.82802), Vector2(287.25183, 151.82802)])
+access_node_id = 24
 
 [sub_resource type="Resource" id="Resource_gpsrh"]
-script = ExtResource("1_tvvwr")
-district_id = 1
-position = Vector2(713.8456, 203.33493)
-footprint = Array[Vector2]([Vector2(706.60846, 196.16502), Vector2(721.0827, 196.16502), Vector2(721.0827, 210.50484), Vector2(706.60846, 210.50484)])
+script = ExtResource("1_uy04o")
+district_id = 0
+position = Vector2(267.29977, 180.86078)
+footprint = Array[Vector2]([Vector2(260.63565, 174.34279), Vector2(273.9639, 174.34279), Vector2(273.9639, 187.37877), Vector2(260.63565, 187.37877)])
+access_node_id = 23
 
 [sub_resource type="Resource" id="Resource_nwsnh"]
-script = ExtResource("1_tvvwr")
-district_id = 1
-position = Vector2(736.3804, 194.47116)
-footprint = Array[Vector2]([Vector2(728.5403, 187.49867), Vector2(744.22046, 187.49867), Vector2(744.22046, 201.44365), Vector2(728.5403, 201.44365)])
+script = ExtResource("1_uy04o")
+district_id = 0
+position = Vector2(288.68118, 338.34967)
+footprint = Array[Vector2]([Vector2(280.1472, 330.2791), Vector2(297.21518, 330.2791), Vector2(297.21518, 346.42023), Vector2(280.1472, 346.42023)])
+access_node_id = 28
 
 [sub_resource type="Resource" id="Resource_qdtjn"]
-script = ExtResource("1_tvvwr")
-district_id = 1
-position = Vector2(667.89014, 324.36224)
-footprint = Array[Vector2]([Vector2(660.83105, 315.26648), Vector2(674.9492, 315.26648), Vector2(674.9492, 333.458), Vector2(660.83105, 333.458)])
+script = ExtResource("1_uy04o")
+district_id = 0
+position = Vector2(300.51703, 121.3715)
+footprint = Array[Vector2]([Vector2(293.3379, 113.1661), Vector2(307.69617, 113.1661), Vector2(307.69617, 129.57689), Vector2(293.3379, 129.57689)])
+access_node_id = 24
 
 [sub_resource type="Resource" id="Resource_nw7qh"]
-script = ExtResource("1_tvvwr")
-district_id = 1
-position = Vector2(789.0763, 204.30023)
-footprint = Array[Vector2]([Vector2(781.5647, 196.47112), Vector2(796.5879, 196.47112), Vector2(796.5879, 212.12935), Vector2(781.5647, 212.12935)])
+script = ExtResource("1_uy04o")
+district_id = 0
+position = Vector2(353.5021, 337.41235)
+footprint = Array[Vector2]([Vector2(343.6111, 330.54056), Vector2(363.3931, 330.54056), Vector2(363.3931, 344.28415), Vector2(343.6111, 344.28415)])
+access_node_id = 15
 
 [sub_resource type="Resource" id="Resource_k2orw"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(823.9119, 282.79333)
-footprint = Array[Vector2]([Vector2(816.32495, 275.58582), Vector2(831.4989, 275.58582), Vector2(831.4989, 290.00085), Vector2(816.32495, 290.00085)])
+position = Vector2(682.9081, 182.44742)
+footprint = Array[Vector2]([Vector2(672.57477, 174.18991), Vector2(693.2414, 174.18991), Vector2(693.2414, 190.70493), Vector2(672.57477, 190.70493)])
+access_node_id = 37
 
 [sub_resource type="Resource" id="Resource_qwerr"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(767.44653, 188.8467)
-footprint = Array[Vector2]([Vector2(757.742, 179.6726), Vector2(777.15106, 179.6726), Vector2(777.15106, 198.02078), Vector2(757.742, 198.02078)])
+position = Vector2(731.3397, 309.4576)
+footprint = Array[Vector2]([Vector2(723.0611, 300.12646), Vector2(739.61835, 300.12646), Vector2(739.61835, 318.78876), Vector2(723.0611, 318.78876)])
+access_node_id = 47
 
 [sub_resource type="Resource" id="Resource_7kupq"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(819.5202, 243.86575)
-footprint = Array[Vector2]([Vector2(809.80255, 235.53069), Vector2(829.23785, 235.53069), Vector2(829.23785, 252.20082), Vector2(809.80255, 252.20082)])
+position = Vector2(588.1735, 357.65)
+footprint = Array[Vector2]([Vector2(579.5309, 348.5857), Vector2(596.81616, 348.5857), Vector2(596.81616, 366.7143), Vector2(579.5309, 366.7143)])
+access_node_id = 42
 
 [sub_resource type="Resource" id="Resource_7kv16"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(737.0348, 328.17813)
-footprint = Array[Vector2]([Vector2(730.2775, 322.0425), Vector2(743.79205, 322.0425), Vector2(743.79205, 334.31375), Vector2(730.2775, 334.31375)])
+position = Vector2(768.54517, 305.1218)
+footprint = Array[Vector2]([Vector2(759.79205, 296.13376), Vector2(777.2983, 296.13376), Vector2(777.2983, 314.10983), Vector2(759.79205, 314.10983)])
+access_node_id = 40
 
 [sub_resource type="Resource" id="Resource_2ytpf"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(638.35254, 120.5811)
-footprint = Array[Vector2]([Vector2(631.35376, 112.29948), Vector2(645.3513, 112.29948), Vector2(645.3513, 128.86272), Vector2(631.35376, 128.86272)])
+position = Vector2(642.35583, 356.60013)
+footprint = Array[Vector2]([Vector2(635.3281, 348.52448), Vector2(649.38354, 348.52448), Vector2(649.38354, 364.67578), Vector2(635.3281, 364.67578)])
+access_node_id = 42
 
 [sub_resource type="Resource" id="Resource_edpk3"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(763.83105, 223.59605)
-footprint = Array[Vector2]([Vector2(755.06555, 216.98117), Vector2(772.59656, 216.98117), Vector2(772.59656, 230.21094), Vector2(755.06555, 230.21094)])
+position = Vector2(782.5571, 173.30804)
+footprint = Array[Vector2]([Vector2(771.5716, 163.9909), Vector2(793.54266, 163.9909), Vector2(793.54266, 182.62518), Vector2(771.5716, 182.62518)])
+access_node_id = 45
 
 [sub_resource type="Resource" id="Resource_7kyuu"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(792.2123, 230.69754)
-footprint = Array[Vector2]([Vector2(781.8096, 224.05545), Vector2(802.615, 224.05545), Vector2(802.615, 237.33963), Vector2(781.8096, 237.33963)])
+position = Vector2(731.05786, 336.25305)
+footprint = Array[Vector2]([Vector2(723.4363, 328.73288), Vector2(738.67944, 328.73288), Vector2(738.67944, 343.77322), Vector2(723.4363, 343.77322)])
+access_node_id = 47
 
 [sub_resource type="Resource" id="Resource_0qpks"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(684.9967, 195.19957)
-footprint = Array[Vector2]([Vector2(675.1235, 186.95668), Vector2(694.86993, 186.95668), Vector2(694.86993, 203.44246), Vector2(675.1235, 203.44246)])
+position = Vector2(803.5054, 236.05295)
+footprint = Array[Vector2]([Vector2(794.4152, 228.48515), Vector2(812.5955, 228.48515), Vector2(812.5955, 243.62074), Vector2(794.4152, 243.62074)])
+access_node_id = 40
 
 [sub_resource type="Resource" id="Resource_8vedr"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(710.0884, 329.7914)
-footprint = Array[Vector2]([Vector2(702.367, 324.11456), Vector2(717.80975, 324.11456), Vector2(717.80975, 335.46826), Vector2(702.367, 335.46826)])
+position = Vector2(601.2079, 165.39685)
+footprint = Array[Vector2]([Vector2(594.6715, 157.47653), Vector2(607.74426, 157.47653), Vector2(607.74426, 173.31717), Vector2(594.6715, 173.31717)])
+access_node_id = 103
 
 [sub_resource type="Resource" id="Resource_skjaa"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(762.17993, 163.86049)
-footprint = Array[Vector2]([Vector2(755.24384, 155.32698), Vector2(769.116, 155.32698), Vector2(769.116, 172.394), Vector2(755.24384, 172.394)])
+position = Vector2(623.46545, 358.82513)
+footprint = Array[Vector2]([Vector2(616.4907, 352.90115), Vector2(630.4402, 352.90115), Vector2(630.4402, 364.7491), Vector2(616.4907, 364.7491)])
+access_node_id = 42
 
 [sub_resource type="Resource" id="Resource_ky127"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(717.2286, 165.15062)
-footprint = Array[Vector2]([Vector2(706.82684, 159.25899), Vector2(727.6303, 159.25899), Vector2(727.6303, 171.04225), Vector2(706.82684, 171.04225)])
+position = Vector2(556.23047, 360.3816)
+footprint = Array[Vector2]([Vector2(548.9632, 354.00778), Vector2(563.49774, 354.00778), Vector2(563.49774, 366.7554), Vector2(548.9632, 366.7554)])
+access_node_id = 6
 
 [sub_resource type="Resource" id="Resource_hg62s"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(784.52606, 165.14786)
-footprint = Array[Vector2]([Vector2(777.523, 158.56433), Vector2(791.5291, 158.56433), Vector2(791.5291, 171.73138), Vector2(777.523, 171.73138)])
+position = Vector2(838.90625, 242.19305)
+footprint = Array[Vector2]([Vector2(831.0357, 235.51381), Vector2(846.7768, 235.51381), Vector2(846.7768, 248.8723), Vector2(831.0357, 248.8723)])
+access_node_id = 40
 
 [sub_resource type="Resource" id="Resource_5ptwn"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 1
-position = Vector2(650.4721, 267.1292)
-footprint = Array[Vector2]([Vector2(639.48285, 261.13138), Vector2(661.46136, 261.13138), Vector2(661.46136, 273.12704), Vector2(639.48285, 273.12704)])
+position = Vector2(648.93933, 110.7424)
+footprint = Array[Vector2]([Vector2(638.54865, 105.05317), Vector2(659.33, 105.05317), Vector2(659.33, 116.43163), Vector2(638.54865, 116.43163)])
+access_node_id = 38
 
 [sub_resource type="Resource" id="Resource_0fl1a"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 2
-position = Vector2(489.7458, 604.51227)
-footprint = Array[Vector2]([Vector2(480.13632, 599.0102), Vector2(499.35526, 599.0102), Vector2(499.35526, 610.01434), Vector2(480.13632, 610.01434)])
+position = Vector2(306.32745, 567.008)
+footprint = Array[Vector2]([Vector2(296.9561, 559.1862), Vector2(315.69882, 559.1862), Vector2(315.69882, 574.8298), Vector2(296.9561, 574.8298)])
+access_node_id = 55
 
 [sub_resource type="Resource" id="Resource_klqfs"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 2
-position = Vector2(350.31268, 585.1039)
-footprint = Array[Vector2]([Vector2(341.2831, 575.8363), Vector2(359.34225, 575.8363), Vector2(359.34225, 594.37146), Vector2(341.2831, 594.37146)])
+position = Vector2(473.91675, 636.6068)
+footprint = Array[Vector2]([Vector2(466.29938, 627.7589), Vector2(481.53412, 627.7589), Vector2(481.53412, 645.4547), Vector2(466.29938, 645.4547)])
+access_node_id = 54
 
 [sub_resource type="Resource" id="Resource_tt8f1"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 2
-position = Vector2(349.9265, 622.7524)
-footprint = Array[Vector2]([Vector2(340.07248, 615.6506), Vector2(359.78055, 615.6506), Vector2(359.78055, 629.8542), Vector2(340.07248, 629.8542)])
+position = Vector2(475.70926, 570.2124)
+footprint = Array[Vector2]([Vector2(467.81815, 563.238), Vector2(483.60037, 563.238), Vector2(483.60037, 577.1868), Vector2(467.81815, 577.1868)])
+access_node_id = 54
 
 [sub_resource type="Resource" id="Resource_jecrx"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 2
-position = Vector2(375.3834, 609.10394)
-footprint = Array[Vector2]([Vector2(365.51443, 601.93195), Vector2(385.25235, 601.93195), Vector2(385.25235, 616.27594), Vector2(365.51443, 616.27594)])
+position = Vector2(486.62067, 439.6843)
+footprint = Array[Vector2]([Vector2(475.65656, 432.16696), Vector2(497.58478, 432.16696), Vector2(497.58478, 447.20163), Vector2(475.65656, 447.20163)])
+access_node_id = 9
 
 [sub_resource type="Resource" id="Resource_cs3fw"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 2
-position = Vector2(494.1891, 622.50977)
-footprint = Array[Vector2]([Vector2(486.12302, 616.02924), Vector2(502.25516, 616.02924), Vector2(502.25516, 628.9903), Vector2(486.12302, 628.9903)])
+position = Vector2(391.1883, 621.70917)
+footprint = Array[Vector2]([Vector2(382.2822, 615.3059), Vector2(400.0944, 615.3059), Vector2(400.0944, 628.1124), Vector2(382.2822, 628.1124)])
+access_node_id = 61
 
 [sub_resource type="Resource" id="Resource_1md17"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 2
-position = Vector2(249.56223, 474.21207)
-footprint = Array[Vector2]([Vector2(240.70908, 465.9775), Vector2(258.41537, 465.9775), Vector2(258.41537, 482.44662), Vector2(240.70908, 482.44662)])
+position = Vector2(494.12018, 606.3919)
+footprint = Array[Vector2]([Vector2(485.7003, 599.0689), Vector2(502.54007, 599.0689), Vector2(502.54007, 613.7149), Vector2(485.7003, 613.7149)])
+access_node_id = 54
 
 [sub_resource type="Resource" id="Resource_tyexp"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 2
-position = Vector2(399.82196, 637.53546)
-footprint = Array[Vector2]([Vector2(392.4315, 629.1118), Vector2(407.21243, 629.1118), Vector2(407.21243, 645.9591), Vector2(392.4315, 645.9591)])
+position = Vector2(363.20844, 633.9733)
+footprint = Array[Vector2]([Vector2(354.57648, 626.92413), Vector2(371.8404, 626.92413), Vector2(371.8404, 641.0225), Vector2(354.57648, 641.0225)])
+access_node_id = 62
 
 [sub_resource type="Resource" id="Resource_h0klw"]
-script = ExtResource("1_tvvwr")
-district_id = 2
-position = Vector2(467.68286, 449.01215)
-footprint = Array[Vector2]([Vector2(460.38763, 443.15527), Vector2(474.9781, 443.15527), Vector2(474.9781, 454.86902), Vector2(460.38763, 454.86902)])
+script = ExtResource("1_uy04o")
+district_id = 3
+position = Vector2(877.57904, 439.27893)
+footprint = Array[Vector2]([Vector2(868.5812, 432.47986), Vector2(886.5769, 432.47986), Vector2(886.5769, 446.078), Vector2(868.5812, 446.078)])
+access_node_id = 73
 
 [sub_resource type="Resource" id="Resource_lutoj"]
-script = ExtResource("1_tvvwr")
-district_id = 2
-position = Vector2(322.91357, 568.4523)
-footprint = Array[Vector2]([Vector2(312.86145, 561.72174), Vector2(332.9657, 561.72174), Vector2(332.9657, 575.1828), Vector2(312.86145, 575.1828)])
+script = ExtResource("1_uy04o")
+district_id = 3
+position = Vector2(721.31494, 466.24515)
+footprint = Array[Vector2]([Vector2(712.92664, 460.35748), Vector2(729.70325, 460.35748), Vector2(729.70325, 472.1328), Vector2(712.92664, 472.1328)])
+access_node_id = 71
 
 [sub_resource type="Resource" id="Resource_hwnf6"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(720.5079, 470.5728)
-footprint = Array[Vector2]([Vector2(712.2624, 461.94), Vector2(728.75336, 461.94), Vector2(728.75336, 479.20563), Vector2(712.2624, 479.20563)])
+position = Vector2(745.0482, 439.43936)
+footprint = Array[Vector2]([Vector2(735.47, 431.50626), Vector2(754.62646, 431.50626), Vector2(754.62646, 447.37247), Vector2(735.47, 447.37247)])
+access_node_id = 65
 
 [sub_resource type="Resource" id="Resource_lqta8"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(552.4814, 606.0194)
-footprint = Array[Vector2]([Vector2(543.3239, 597.5339), Vector2(561.63885, 597.5339), Vector2(561.63885, 614.50494), Vector2(543.3239, 614.50494)])
+position = Vector2(566.07355, 633.74963)
+footprint = Array[Vector2]([Vector2(555.1879, 625.15656), Vector2(576.95917, 625.15656), Vector2(576.95917, 642.3427), Vector2(555.1879, 642.3427)])
+access_node_id = 54
 
 [sub_resource type="Resource" id="Resource_2va13"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(859.2141, 364.08667)
-footprint = Array[Vector2]([Vector2(848.92017, 355.57822), Vector2(869.50806, 355.57822), Vector2(869.50806, 372.59512), Vector2(848.92017, 372.59512)])
+position = Vector2(575.4083, 567.65326)
+footprint = Array[Vector2]([Vector2(565.9177, 560.51434), Vector2(584.8989, 560.51434), Vector2(584.8989, 574.7922), Vector2(565.9177, 574.7922)])
+access_node_id = 78
 
 [sub_resource type="Resource" id="Resource_shkke"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(801.60815, 371.60712)
-footprint = Array[Vector2]([Vector2(795.08844, 364.4135), Vector2(808.12787, 364.4135), Vector2(808.12787, 378.80072), Vector2(795.08844, 378.80072)])
+position = Vector2(718.4089, 437.5588)
+footprint = Array[Vector2]([Vector2(711.33203, 429.10443), Vector2(725.4857, 429.10443), Vector2(725.4857, 446.01318), Vector2(711.33203, 446.01318)])
+access_node_id = 71
 
 [sub_resource type="Resource" id="Resource_atr6j"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(559.18494, 469.40356)
-footprint = Array[Vector2]([Vector2(550.7844, 460.92545), Vector2(567.58545, 460.92545), Vector2(567.58545, 477.88168), Vector2(550.7844, 477.88168)])
+position = Vector2(594.332, 586.19464)
+footprint = Array[Vector2]([Vector2(584.14923, 579.3), Vector2(604.5147, 579.3), Vector2(604.5147, 593.0893), Vector2(584.14923, 593.0893)])
+access_node_id = 78
 
 [sub_resource type="Resource" id="Resource_xdh6a"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(739.6224, 403.17966)
-footprint = Array[Vector2]([Vector2(730.5571, 394.51242), Vector2(748.6876, 394.51242), Vector2(748.6876, 411.8469), Vector2(730.5571, 411.8469)])
+position = Vector2(785.8902, 415.676)
+footprint = Array[Vector2]([Vector2(775.7309, 408.84937), Vector2(796.0495, 408.84937), Vector2(796.0495, 422.50262), Vector2(775.7309, 422.50262)])
+access_node_id = 65
 
 [sub_resource type="Resource" id="Resource_wkhr3"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(744.5319, 432.69516)
-footprint = Array[Vector2]([Vector2(736.2229, 423.84348), Vector2(752.84094, 423.84348), Vector2(752.84094, 441.54684), Vector2(736.2229, 441.54684)])
+position = Vector2(775.21936, 396.86636)
+footprint = Array[Vector2]([Vector2(768.6074, 389.52234), Vector2(781.8313, 389.52234), Vector2(781.8313, 404.2104), Vector2(768.6074, 404.2104)])
+access_node_id = 66
 
 [sub_resource type="Resource" id="Resource_d5bkr"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(873.5737, 427.4775)
-footprint = Array[Vector2]([Vector2(862.9813, 421.45322), Vector2(884.16614, 421.45322), Vector2(884.16614, 433.5018), Vector2(862.9813, 433.5018)])
+position = Vector2(824.803, 367.6171)
+footprint = Array[Vector2]([Vector2(814.5948, 358.4251), Vector2(835.01117, 358.4251), Vector2(835.01117, 376.80908), Vector2(814.5948, 376.80908)])
+access_node_id = 66
 
 [sub_resource type="Resource" id="Resource_iseg2"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(766.8712, 405.30286)
-footprint = Array[Vector2]([Vector2(756.75616, 398.51566), Vector2(776.98627, 398.51566), Vector2(776.98627, 412.09006), Vector2(756.75616, 412.09006)])
+position = Vector2(546.8546, 609.9238)
+footprint = Array[Vector2]([Vector2(539.3541, 600.544), Vector2(554.3551, 600.544), Vector2(554.3551, 619.30365), Vector2(539.3541, 619.30365)])
+access_node_id = 54
 
 [sub_resource type="Resource" id="Resource_cniwn"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(574.2854, 637.8053)
-footprint = Array[Vector2]([Vector2(564.81165, 630.04803), Vector2(583.75916, 630.04803), Vector2(583.75916, 645.56256), Vector2(564.81165, 645.56256)])
+position = Vector2(752.3701, 392.0785)
+footprint = Array[Vector2]([Vector2(745.12775, 386.26727), Vector2(759.6125, 386.26727), Vector2(759.6125, 397.8897), Vector2(745.12775, 397.8897)])
+access_node_id = 65
 
 [sub_resource type="Resource" id="Resource_jckgf"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(543.6258, 638.12866)
-footprint = Array[Vector2]([Vector2(536.3861, 629.84717), Vector2(550.8655, 629.84717), Vector2(550.8655, 646.41016), Vector2(536.3861, 646.41016)])
+position = Vector2(626.76764, 586.2707)
+footprint = Array[Vector2]([Vector2(616.25073, 579.65967), Vector2(637.28455, 579.65967), Vector2(637.28455, 592.8817), Vector2(616.25073, 592.8817)])
+access_node_id = 78
 
 [sub_resource type="Resource" id="Resource_itb1a"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 3
-position = Vector2(549.98206, 569.5855)
-footprint = Array[Vector2]([Vector2(540.3185, 562.21014), Vector2(559.6456, 562.21014), Vector2(559.6456, 576.9609), Vector2(540.3185, 576.9609)])
+position = Vector2(784.43994, 368.4193)
+footprint = Array[Vector2]([Vector2(773.5866, 362.63507), Vector2(795.2933, 362.63507), Vector2(795.2933, 374.20355), Vector2(773.5866, 374.20355)])
+access_node_id = 66
 
 [sub_resource type="Resource" id="Resource_raf33"]
-script = ExtResource("1_tvvwr")
-district_id = 3
-position = Vector2(682.2832, 414.28198)
-footprint = Array[Vector2]([Vector2(673.5174, 408.3663), Vector2(691.049, 408.3663), Vector2(691.049, 420.19766), Vector2(673.5174, 420.19766)])
+script = ExtResource("1_uy04o")
+district_id = 4
+position = Vector2(75.53266, 370.08063)
+footprint = Array[Vector2]([Vector2(65.26799, 363.25583), Vector2(85.79733, 363.25583), Vector2(85.79733, 376.90543), Vector2(65.26799, 376.90543)])
+access_node_id = 85
 
 [sub_resource type="Resource" id="Resource_juahb"]
-script = ExtResource("1_tvvwr")
-district_id = 3
-position = Vector2(811.39185, 482.81305)
-footprint = Array[Vector2]([Vector2(802.3181, 474.3525), Vector2(820.4656, 474.3525), Vector2(820.4656, 491.2736), Vector2(802.3181, 491.2736)])
+script = ExtResource("1_uy04o")
+district_id = 4
+position = Vector2(125.60973, 449.2345)
+footprint = Array[Vector2]([Vector2(116.91927, 443.14096), Vector2(134.3002, 443.14096), Vector2(134.3002, 455.32803), Vector2(116.91927, 455.32803)])
+access_node_id = 86
 
 [sub_resource type="Resource" id="Resource_djqrd"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 4
-position = Vector2(159.8118, 486.674)
-footprint = Array[Vector2]([Vector2(151.33688, 480.01883), Vector2(168.28671, 480.01883), Vector2(168.28671, 493.3292), Vector2(151.33688, 493.3292)])
+position = Vector2(108.97864, 256.82605)
+footprint = Array[Vector2]([Vector2(98.650345, 248.85542), Vector2(119.30693, 248.85542), Vector2(119.30693, 264.79666), Vector2(98.650345, 264.79666)])
+access_node_id = 80
 
 [sub_resource type="Resource" id="Resource_urcvv"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 4
-position = Vector2(70.21544, 400.7635)
-footprint = Array[Vector2]([Vector2(59.647987, 391.6793), Vector2(80.78289, 391.6793), Vector2(80.78289, 409.8477), Vector2(59.647987, 409.8477)])
+position = Vector2(75.84956, 388.5688)
+footprint = Array[Vector2]([Vector2(66.75331, 381.7142), Vector2(84.945816, 381.7142), Vector2(84.945816, 395.42337), Vector2(66.75331, 395.42337)])
+access_node_id = 85
 
 [sub_resource type="Resource" id="Resource_48d5b"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 4
-position = Vector2(159.74635, 315.4869)
-footprint = Array[Vector2]([Vector2(152.53638, 308.426), Vector2(166.95633, 308.426), Vector2(166.95633, 322.54782), Vector2(152.53638, 322.54782)])
+position = Vector2(101.13963, 359.25803)
+footprint = Array[Vector2]([Vector2(94.47953, 351.19168), Vector2(107.799736, 351.19168), Vector2(107.799736, 367.32437), Vector2(94.47953, 367.32437)])
+access_node_id = 85
 
 [sub_resource type="Resource" id="Resource_i1c4v"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 4
-position = Vector2(105.85475, 493.25153)
-footprint = Array[Vector2]([Vector2(96.5334, 487.52817), Vector2(115.1761, 487.52817), Vector2(115.1761, 498.97488), Vector2(96.5334, 498.97488)])
+position = Vector2(107.92355, 498.69995)
+footprint = Array[Vector2]([Vector2(98.24251, 493.01727), Vector2(117.6046, 493.01727), Vector2(117.6046, 504.38263), Vector2(98.24251, 504.38263)])
+access_node_id = 84
 
 [sub_resource type="Resource" id="Resource_1xohq"]
-script = ExtResource("1_tvvwr")
-district_id = 4
-position = Vector2(78.2736, 345.03098)
-footprint = Array[Vector2]([Vector2(70.80166, 338.4063), Vector2(85.74554, 338.4063), Vector2(85.74554, 351.65564), Vector2(70.80166, 351.65564)])
+script = ExtResource("1_uy04o")
+district_id = 5
+position = Vector2(402.16577, 93.424614)
+footprint = Array[Vector2]([Vector2(394.81732, 86.850174), Vector2(409.51422, 86.850174), Vector2(409.51422, 99.999054), Vector2(394.81732, 99.999054)])
+access_node_id = 24
 
 [sub_resource type="Resource" id="Resource_varnj"]
-script = ExtResource("1_tvvwr")
-district_id = 4
-position = Vector2(128.42105, 495.5233)
-footprint = Array[Vector2]([Vector2(120.75822, 489.8721), Vector2(136.0839, 489.8721), Vector2(136.0839, 501.17447), Vector2(120.75822, 501.17447)])
+script = ExtResource("1_uy04o")
+district_id = 5
+position = Vector2(404.3019, 120.05963)
+footprint = Array[Vector2]([Vector2(397.10556, 112.00821), Vector2(411.49826, 112.00821), Vector2(411.49826, 128.11105), Vector2(397.10556, 128.11105)])
+access_node_id = 24
 
 [sub_resource type="Resource" id="Resource_ewawq"]
-script = ExtResource("1_tvvwr")
-district_id = 4
-position = Vector2(111.32771, 259.5556)
-footprint = Array[Vector2]([Vector2(102.84129, 253.13994), Vector2(119.81413, 253.13994), Vector2(119.81413, 265.97125), Vector2(102.84129, 265.97125)])
+script = ExtResource("1_uy04o")
+district_id = 5
+position = Vector2(406.90268, 72.04957)
+footprint = Array[Vector2]([Vector2(399.02756, 63.752163), Vector2(414.7778, 63.752163), Vector2(414.7778, 80.34698), Vector2(399.02756, 80.34698)])
+access_node_id = 21
 
 [sub_resource type="Resource" id="Resource_0r67s"]
-script = ExtResource("1_tvvwr")
+script = ExtResource("1_uy04o")
 district_id = 5
-position = Vector2(407.8748, 71.19869)
-footprint = Array[Vector2]([Vector2(398.54245, 62.262558), Vector2(417.20712, 62.262558), Vector2(417.20712, 80.13483), Vector2(398.54245, 80.13483)])
+position = Vector2(456.33176, 109.634926)
+footprint = Array[Vector2]([Vector2(448.87772, 103.4724), Vector2(463.7858, 103.4724), Vector2(463.7858, 115.797455), Vector2(448.87772, 115.797455)])
+access_node_id = 21
 
 [sub_resource type="Resource" id="Resource_gxnsv"]
-script = ExtResource("1_tvvwr")
-district_id = 5
-position = Vector2(403.36542, 92.083954)
-footprint = Array[Vector2]([Vector2(395.39496, 86.504814), Vector2(411.33588, 86.504814), Vector2(411.33588, 97.66309), Vector2(395.39496, 97.66309)])
-
-[sub_resource type="Resource" id="Resource_ymii5"]
-script = ExtResource("2_ismue")
+script = ExtResource("2_xrc0j")
 district_id = 0
 district_name = "Жилой квартал"
 parent_core_id = 0
@@ -537,10 +582,12 @@ current_crime_rate = 0.25
 population = 620
 center_position = Vector2(277.86227, 236.6004)
 boundary_points = Array[Vector2]([Vector2(368, 96), Vector2(368, 187.3137), Vector2(372.68628, 192), Vector2(416, 192), Vector2(416, 283.31372), Vector2(420.68628, 288), Vector2(464, 288), Vector2(464, 368), Vector2(240, 368), Vector2(240, 324.68628), Vector2(235.3137, 320), Vector2(192, 320), Vector2(192, 276.68628), Vector2(187.3137, 272), Vector2(144, 272), Vector2(144, 192), Vector2(187.3137, 192), Vector2(192, 187.3137), Vector2(192, 144), Vector2(235.3137, 144), Vector2(240, 139.3137), Vector2(240, 96)])
-waypoints = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(340.95868, 138.18011), Vector2(377.83908, 272.5801), Vector2(248.07828, 294.98013), Vector2(184.15869, 205.38013)])
+entry_node_ids = Array[int]([0, 34])
+patrol_node_ids = Array[int]([0, 34, 27, 35])
+waypoints = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(287.36322, 264.52347), Vector2(249.70605, 259.0232), Vector2(238.37808, 256.83365)])
 
-[sub_resource type="Resource" id="Resource_7tip7"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_ymii5"]
+script = ExtResource("2_xrc0j")
 district_id = 1
 district_name = "Торговый район"
 district_type = 1
@@ -551,10 +598,12 @@ population = 420
 wealth_level = 4
 center_position = Vector2(616.9038, 216.19235)
 boundary_points = Array[Vector2]([Vector2(704, 96), Vector2(704, 139.3137), Vector2(708.6863, 144), Vector2(800, 144), Vector2(800, 187.3137), Vector2(804.6863, 192), Vector2(848, 192), Vector2(848, 283.31372), Vector2(852.6863, 288), Vector2(896, 288), Vector2(896, 320), Vector2(756.6863, 320), Vector2(752, 324.68628), Vector2(752, 368), Vector2(612.6863, 368), Vector2(608, 372.68628), Vector2(608, 416), Vector2(480, 416), Vector2(480, 240), Vector2(523.3137, 240), Vector2(528, 235.3137), Vector2(528, 192), Vector2(571.3137, 192), Vector2(576, 187.3137), Vector2(576, 144), Vector2(619.3137, 144), Vector2(624, 139.3137), Vector2(624, 96)])
-waypoints = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(677.87115, 132.05771), Vector2(778.67114, 263.1773), Vector2(613.95154, 322.4577), Vector2(554.67114, 199.2577)])
+entry_node_ids = Array[int]([4, 43])
+patrol_node_ids = Array[int]([4, 43, 37, 41])
+waypoints = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(583.27747, 216.9489), Vector2(640.3315, 169.012), Vector2(606.1079, 269.0661)])
 
-[sub_resource type="Resource" id="Resource_27m5y"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_7tip7"]
+script = ExtResource("2_xrc0j")
 district_id = 2
 district_name = "Трущобы"
 district_type = 2
@@ -565,10 +614,12 @@ population = 360
 wealth_level = 1
 center_position = Vector2(289.78198, 511.63934)
 boundary_points = Array[Vector2]([Vector2(464, 384), Vector2(464, 427.31372), Vector2(468.68628, 432), Vector2(512, 432), Vector2(512, 656), Vector2(336, 656), Vector2(336, 612.6863), Vector2(331.31372, 608), Vector2(240, 608), Vector2(240, 564.6863), Vector2(235.3137, 560), Vector2(144, 560), Vector2(144, 528), Vector2(187.3137, 528), Vector2(192, 523.3137), Vector2(192, 480), Vector2(235.3137, 480), Vector2(240, 475.31372), Vector2(240, 384)])
-waypoints = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(411.7346, 422.2918), Vector2(445.3346, 612.6918), Vector2(254.9346, 579.0918), Vector2(187.73459, 523.0918)])
+entry_node_ids = Array[int]([7, 55])
+patrol_node_ids = Array[int]([7, 55, 57, 64])
+waypoints = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(269.62488, 543.9535), Vector2(235.84125, 491.3733), Vector2(226.4334, 522.1999)])
 
-[sub_resource type="Resource" id="Resource_r5ne4"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_27m5y"]
+script = ExtResource("2_xrc0j")
 district_id = 3
 district_name = "Порт"
 district_type = 3
@@ -579,10 +630,12 @@ population = 300
 wealth_level = 2
 center_position = Vector2(740.03455, 548.6457)
 boundary_points = Array[Vector2]([Vector2(896, 336), Vector2(896, 464), Vector2(852.6863, 464), Vector2(848, 468.68628), Vector2(848, 512), Vector2(804.6863, 512), Vector2(800, 516.6863), Vector2(800, 560), Vector2(756.6863, 560), Vector2(752, 564.6863), Vector2(752, 608), Vector2(612.6863, 608), Vector2(608, 612.6863), Vector2(608, 656), Vector2(528, 656), Vector2(528, 432), Vector2(619.3137, 432), Vector2(624, 427.31372), Vector2(624, 384), Vector2(763.3137, 384), Vector2(768, 379.31372), Vector2(768, 336)])
-waypoints = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(849.2104, 399.7937), Vector2(785.2908, 522.9937), Vector2(748.41034, 590.1937), Vector2(591.61035, 466.9937)])
+entry_node_ids = Array[int]([10, 76])
+patrol_node_ids = Array[int]([10, 76, 69, 67])
+waypoints = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(747.98987, 560.8161), Vector2(738.1715, 570.6395), Vector2(758.7368, 528.89355)])
 
-[sub_resource type="Resource" id="Resource_esp4g"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_r5ne4"]
+script = ExtResource("2_xrc0j")
 district_id = 4
 district_name = "Храмовый квартал"
 district_type = 4
@@ -593,10 +646,12 @@ population = 220
 wealth_level = 4
 center_position = Vector2(129.83836, 404.28333)
 boundary_points = Array[Vector2]([Vector2(128, 240), Vector2(128, 283.31372), Vector2(132.6863, 288), Vector2(176, 288), Vector2(176, 331.31372), Vector2(180.6863, 336), Vector2(224, 336), Vector2(224, 464), Vector2(180.6863, 464), Vector2(176, 468.68628), Vector2(176, 512), Vector2(96, 512), Vector2(96, 420.68628), Vector2(91.31371, 416), Vector2(48, 416), Vector2(48, 336), Vector2(91.31371, 336), Vector2(96, 331.31372), Vector2(96, 240)])
-waypoints = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(128.55151, 289.285), Vector2(162.1515, 353.2046), Vector2(165.43192, 446.085), Vector2(106.15151, 415.76538)])
+entry_node_ids = Array[int]([13, 92])
+patrol_node_ids = Array[int]([13, 92, 85, 86])
+waypoints = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(134.5769, 408.92975), Vector2(110.740005, 395.05783), Vector2(106.15151, 415.76538)])
 
-[sub_resource type="Resource" id="Resource_x744o"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_esp4g"]
+script = ExtResource("2_xrc0j")
 district_id = 5
 district_name = "Дворцовый квартал"
 district_type = 5
@@ -607,10 +662,1776 @@ population = 160
 wealth_level = 5
 center_position = Vector2(503.80896, 123.28247)
 boundary_points = Array[Vector2]([Vector2(560, 48), Vector2(560, 91.31371), Vector2(564.6863, 96), Vector2(608, 96), Vector2(608, 128), Vector2(564.6863, 128), Vector2(560, 132.6863), Vector2(560, 176), Vector2(516.6863, 176), Vector2(512, 180.6863), Vector2(512, 224), Vector2(468.68628, 224), Vector2(464, 228.6863), Vector2(464, 272), Vector2(432, 272), Vector2(432, 180.6863), Vector2(427.31372, 176), Vector2(384, 176), Vector2(384, 48)])
-waypoints = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(543.1427, 70.58475), Vector2(576.7427, 126.58474), Vector2(512.82306, 160.18474), Vector2(475.9427, 197.06516)])
+entry_node_ids = Array[int]([16, 97])
+patrol_node_ids = Array[int]([16, 97, 93, 98])
+waypoints = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(521.7993, 138.44005), Vector2(526.27606, 99.023705), Vector2(512.82306, 160.18474)])
+
+[sub_resource type="Resource" id="Resource_x744o"]
+script = ExtResource("3_7vdol")
+edge_id = 0
+from_node_id = 0
+to_node_id = 1
+path_points = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(347.0623, 274.75107)])
+length = 79.019714
+road_class = "arterial"
 
 [sub_resource type="Resource" id="Resource_tffu7"]
-script = ExtResource("2_ismue")
+script = ExtResource("3_7vdol")
+edge_id = 1
+from_node_id = 1
+to_node_id = 2
+path_points = Array[Vector2]([Vector2(347.0623, 274.75107), Vector2(409.84454, 323.41446)])
+length = 79.43385
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_0625l"]
+script = ExtResource("3_7vdol")
+edge_id = 2
+from_node_id = 2
+to_node_id = 3
+path_points = Array[Vector2]([Vector2(409.84454, 323.41446), Vector2(480, 360)])
+length = 79.121994
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_eupw7"]
+script = ExtResource("3_7vdol")
+edge_id = 3
+from_node_id = 4
+to_node_id = 5
+path_points = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(552.7445, 246.49283)])
+length = 70.95445
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_f5vge"]
+script = ExtResource("3_7vdol")
+edge_id = 4
+from_node_id = 5
+to_node_id = 6
+path_points = Array[Vector2]([Vector2(552.7445, 246.49283), Vector2(543.4493, 329.0236)])
+length = 83.05256
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_mui8l"]
+script = ExtResource("3_7vdol")
+edge_id = 5
+from_node_id = 6
+to_node_id = 3
+path_points = Array[Vector2]([Vector2(543.4493, 329.0236), Vector2(480, 360)])
+length = 70.607
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_hgi7b"]
+script = ExtResource("3_7vdol")
+edge_id = 6
+from_node_id = 7
+to_node_id = 8
+path_points = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(336.81183, 440.55048)])
+length = 85.23751
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_xuhq3"]
+script = ExtResource("3_7vdol")
+edge_id = 7
+from_node_id = 8
+to_node_id = 9
+path_points = Array[Vector2]([Vector2(336.81183, 440.55048), Vector2(426.36035, 422.7975)])
+length = 91.29133
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_fuxl3"]
+script = ExtResource("3_7vdol")
+edge_id = 8
+from_node_id = 9
+to_node_id = 3
+path_points = Array[Vector2]([Vector2(426.36035, 422.7975), Vector2(480, 360)])
+length = 82.587746
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_qrfqe"]
+script = ExtResource("3_7vdol")
+edge_id = 9
+from_node_id = 10
+to_node_id = 11
+path_points = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(658.4852, 478.69406)])
+length = 107.44078
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_y1uwd"]
+script = ExtResource("3_7vdol")
+edge_id = 10
+from_node_id = 11
+to_node_id = 12
+path_points = Array[Vector2]([Vector2(658.4852, 478.69406), Vector2(566.77454, 422.74908)])
+length = 107.42761
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_qdbmw"]
+script = ExtResource("3_7vdol")
+edge_id = 11
+from_node_id = 12
+to_node_id = 3
+path_points = Array[Vector2]([Vector2(566.77454, 422.74908), Vector2(480, 360)])
+length = 107.08533
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_6nxm7"]
+script = ExtResource("3_7vdol")
+edge_id = 12
+from_node_id = 13
+to_node_id = 14
+path_points = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(250.00891, 416.80246)])
+length = 120.8209
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_7wbw0"]
+script = ExtResource("3_7vdol")
+edge_id = 13
+from_node_id = 14
+to_node_id = 15
+path_points = Array[Vector2]([Vector2(250.00891, 416.80246), Vector2(364.33218, 383.08548)])
+length = 119.191635
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_xbqop"]
+script = ExtResource("3_7vdol")
+edge_id = 14
+from_node_id = 15
+to_node_id = 3
+path_points = Array[Vector2]([Vector2(364.33218, 383.08548), Vector2(480, 360)])
+length = 117.94907
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_i2yc0"]
+script = ExtResource("3_7vdol")
+edge_id = 15
+from_node_id = 16
+to_node_id = 17
+path_points = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(504.93854, 203.10017)])
+length = 79.8257
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_1anug"]
+script = ExtResource("3_7vdol")
+edge_id = 16
+from_node_id = 17
+to_node_id = 18
+path_points = Array[Vector2]([Vector2(504.93854, 203.10017), Vector2(494.7808, 281.7826)])
+length = 79.33538
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_l2suc"]
+script = ExtResource("3_7vdol")
+edge_id = 17
+from_node_id = 18
+to_node_id = 3
+path_points = Array[Vector2]([Vector2(494.7808, 281.7826), Vector2(480, 360)])
+length = 79.60172
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_wjelu"]
+script = ExtResource("3_7vdol")
+edge_id = 18
+from_node_id = 10
+to_node_id = 19
+path_points = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(837.6514, 531.1524)])
+length = 99.17192
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_k0awx"]
+script = ExtResource("3_7vdol")
+edge_id = 19
+from_node_id = 19
+to_node_id = 20
+path_points = Array[Vector2]([Vector2(837.6514, 531.1524), Vector2(936, 518.4)])
+length = 99.17189
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_o7a6g"]
+script = ExtResource("3_7vdol")
+edge_id = 20
+from_node_id = 16
+to_node_id = 21
+path_points = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(478.0321, 76.96797)])
+length = 53.00452
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_bqh06"]
+script = ExtResource("3_7vdol")
+edge_id = 21
+from_node_id = 21
+to_node_id = 22
+path_points = Array[Vector2]([Vector2(478.0321, 76.96797), Vector2(480, 24)])
+length = 53.004513
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_pi43t"]
+script = ExtResource("3_7vdol")
+edge_id = 22
+from_node_id = 0
+to_node_id = 4
+path_points = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(616.9038, 216.19235)])
+length = 339.6552
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_puilu"]
+script = ExtResource("3_7vdol")
+edge_id = 23
+from_node_id = 4
+to_node_id = 7
+path_points = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(289.78198, 511.63934)])
+length = 440.79202
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_vj241"]
+script = ExtResource("3_7vdol")
+edge_id = 24
+from_node_id = 7
+to_node_id = 10
+path_points = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(740.03455, 548.6457)])
+length = 451.77078
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_l3eso"]
+script = ExtResource("3_7vdol")
+edge_id = 25
+from_node_id = 10
+to_node_id = 13
+path_points = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(129.83836, 404.28333)])
+length = 627.0406
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_rrw20"]
+script = ExtResource("3_7vdol")
+edge_id = 26
+from_node_id = 13
+to_node_id = 16
+path_points = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(503.80896, 123.28247)])
+length = 467.77716
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_h2qqh"]
+script = ExtResource("3_7vdol")
+edge_id = 27
+from_node_id = 16
+to_node_id = 0
+path_points = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(277.86227, 236.6004)])
+length = 252.77037
+road_class = "arterial"
+
+[sub_resource type="Resource" id="Resource_gk1lq"]
+script = ExtResource("3_7vdol")
+edge_id = 28
+from_node_id = 0
+to_node_id = 23
+path_points = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(311.8184, 188.93396)])
+length = 58.524418
+
+[sub_resource type="Resource" id="Resource_5472d"]
+script = ExtResource("3_7vdol")
+edge_id = 29
+from_node_id = 23
+to_node_id = 24
+path_points = Array[Vector2]([Vector2(311.8184, 188.93396), Vector2(340.95868, 138.18011)])
+length = 58.524433
+
+[sub_resource type="Resource" id="Resource_djd0n"]
+script = ExtResource("3_7vdol")
+edge_id = 30
+from_node_id = 0
+to_node_id = 25
+path_points = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(334.05637, 237.34654)])
+length = 56.199043
+
+[sub_resource type="Resource" id="Resource_y6a1h"]
+script = ExtResource("3_7vdol")
+edge_id = 31
+from_node_id = 25
+to_node_id = 26
+path_points = Array[Vector2]([Vector2(334.05637, 237.34654), Vector2(377.83908, 272.5801)])
+length = 56.199024
+
+[sub_resource type="Resource" id="Resource_hff6s"]
+script = ExtResource("3_7vdol")
+edge_id = 32
+from_node_id = 0
+to_node_id = 27
+path_points = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(249.70605, 259.0232)])
+length = 35.99381
+
+[sub_resource type="Resource" id="Resource_nfid8"]
+script = ExtResource("3_7vdol")
+edge_id = 33
+from_node_id = 27
+to_node_id = 28
+path_points = Array[Vector2]([Vector2(249.70605, 259.0232), Vector2(248.07828, 294.98013)])
+length = 35.993767
+
+[sub_resource type="Resource" id="Resource_utpaf"]
+script = ExtResource("3_7vdol")
+edge_id = 34
+from_node_id = 0
+to_node_id = 29
+path_points = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(230.97044, 221.11044)])
+length = 49.384033
+
+[sub_resource type="Resource" id="Resource_l1n46"]
+script = ExtResource("3_7vdol")
+edge_id = 35
+from_node_id = 29
+to_node_id = 30
+path_points = Array[Vector2]([Vector2(230.97044, 221.11044), Vector2(184.15869, 205.38013)])
+length = 49.384037
+
+[sub_resource type="Resource" id="Resource_ftkxx"]
+script = ExtResource("3_7vdol")
+edge_id = 36
+from_node_id = 24
+to_node_id = 31
+path_points = Array[Vector2]([Vector2(340.95868, 138.18011), Vector2(342.76578, 185.85765)])
+length = 47.71177
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_4noxg"]
+script = ExtResource("3_7vdol")
+edge_id = 37
+from_node_id = 31
+to_node_id = 32
+path_points = Array[Vector2]([Vector2(342.76578, 185.85765), Vector2(360.90622, 229.0532)])
+length = 46.850098
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_pnr82"]
+script = ExtResource("3_7vdol")
+edge_id = 38
+from_node_id = 32
+to_node_id = 26
+path_points = Array[Vector2]([Vector2(360.90622, 229.0532), Vector2(377.83908, 272.5801)])
+length = 46.70453
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_u44uh"]
+script = ExtResource("3_7vdol")
+edge_id = 39
+from_node_id = 26
+to_node_id = 33
+path_points = Array[Vector2]([Vector2(377.83908, 272.5801), Vector2(334.33957, 278.6222)])
+length = 43.91713
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_r2hdu"]
+script = ExtResource("3_7vdol")
+edge_id = 40
+from_node_id = 33
+to_node_id = 34
+path_points = Array[Vector2]([Vector2(334.33957, 278.6222), Vector2(287.36322, 264.52347)])
+length = 49.04642
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_pa0h7"]
+script = ExtResource("3_7vdol")
+edge_id = 41
+from_node_id = 34
+to_node_id = 28
+path_points = Array[Vector2]([Vector2(287.36322, 264.52347), Vector2(248.07828, 294.98013)])
+length = 49.7083
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_a5nbv"]
+script = ExtResource("3_7vdol")
+edge_id = 42
+from_node_id = 28
+to_node_id = 35
+path_points = Array[Vector2]([Vector2(248.07828, 294.98013), Vector2(238.37808, 256.83365)])
+length = 39.36049
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_sqtdv"]
+script = ExtResource("3_7vdol")
+edge_id = 43
+from_node_id = 35
+to_node_id = 36
+path_points = Array[Vector2]([Vector2(238.37808, 256.83365), Vector2(209.19815, 232.58376)])
+length = 37.941082
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_suf26"]
+script = ExtResource("3_7vdol")
+edge_id = 44
+from_node_id = 36
+to_node_id = 30
+path_points = Array[Vector2]([Vector2(209.19815, 232.58376), Vector2(184.15869, 205.38013)])
+length = 36.973125
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_d6i6x"]
+script = ExtResource("3_7vdol")
+edge_id = 45
+from_node_id = 4
+to_node_id = 37
+path_points = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(640.3315, 169.012)])
+length = 52.676773
+
+[sub_resource type="Resource" id="Resource_0mke7"]
+script = ExtResource("3_7vdol")
+edge_id = 46
+from_node_id = 37
+to_node_id = 38
+path_points = Array[Vector2]([Vector2(640.3315, 169.012), Vector2(677.87115, 132.05771)])
+length = 52.676807
+
+[sub_resource type="Resource" id="Resource_h3oj1"]
+script = ExtResource("3_7vdol")
+edge_id = 47
+from_node_id = 4
+to_node_id = 39
+path_points = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(699.21423, 234.77246)])
+length = 84.38143
+
+[sub_resource type="Resource" id="Resource_50tbq"]
+script = ExtResource("3_7vdol")
+edge_id = 48
+from_node_id = 39
+to_node_id = 40
+path_points = Array[Vector2]([Vector2(699.21423, 234.77246), Vector2(778.67114, 263.1773)])
+length = 84.38149
+
+[sub_resource type="Resource" id="Resource_s0wl7"]
+script = ExtResource("3_7vdol")
+edge_id = 49
+from_node_id = 4
+to_node_id = 41
+path_points = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(606.1079, 269.0661)])
+length = 53.964664
+
+[sub_resource type="Resource" id="Resource_71wke"]
+script = ExtResource("3_7vdol")
+edge_id = 50
+from_node_id = 41
+to_node_id = 42
+path_points = Array[Vector2]([Vector2(606.1079, 269.0661), Vector2(613.95154, 322.4577)])
+length = 53.96467
+
+[sub_resource type="Resource" id="Resource_km5vm"]
+script = ExtResource("3_7vdol")
+edge_id = 51
+from_node_id = 4
+to_node_id = 43
+path_points = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(583.27747, 216.9489)])
+length = 33.634853
+
+[sub_resource type="Resource" id="Resource_y15jh"]
+script = ExtResource("3_7vdol")
+edge_id = 52
+from_node_id = 43
+to_node_id = 44
+path_points = Array[Vector2]([Vector2(583.27747, 216.9489), Vector2(554.67114, 199.2577)])
+length = 33.634804
+
+[sub_resource type="Resource" id="Resource_gwyi6"]
+script = ExtResource("3_7vdol")
+edge_id = 53
+from_node_id = 38
+to_node_id = 45
+path_points = Array[Vector2]([Vector2(677.87115, 132.05771), Vector2(731.57635, 160.30807)])
+length = 60.68222
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_xdv5l"]
+script = ExtResource("3_7vdol")
+edge_id = 54
+from_node_id = 45
+to_node_id = 46
+path_points = Array[Vector2]([Vector2(731.57635, 160.30807), Vector2(732.32153, 229.27225)])
+length = 68.9682
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_8d6ud"]
+script = ExtResource("3_7vdol")
+edge_id = 55
+from_node_id = 46
+to_node_id = 40
+path_points = Array[Vector2]([Vector2(732.32153, 229.27225), Vector2(778.67114, 263.1773)])
+length = 57.42682
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_t5u31"]
+script = ExtResource("3_7vdol")
+edge_id = 56
+from_node_id = 40
+to_node_id = 47
+path_points = Array[Vector2]([Vector2(778.67114, 263.1773), Vector2(720.5758, 274.077)])
+length = 59.10898
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_3nayv"]
+script = ExtResource("3_7vdol")
+edge_id = 57
+from_node_id = 47
+to_node_id = 48
+path_points = Array[Vector2]([Vector2(720.5758, 274.077), Vector2(666.3048, 295.6028)])
+length = 58.38409
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_1ads7"]
+script = ExtResource("3_7vdol")
+edge_id = 58
+from_node_id = 48
+to_node_id = 42
+path_points = Array[Vector2]([Vector2(666.3048, 295.6028), Vector2(613.95154, 322.4577)])
+length = 58.839188
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_jhq3h"]
+script = ExtResource("3_7vdol")
+edge_id = 59
+from_node_id = 42
+to_node_id = 49
+path_points = Array[Vector2]([Vector2(613.95154, 322.4577), Vector2(592.9028, 282.0111)])
+length = 45.595806
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_rqwbi"]
+script = ExtResource("3_7vdol")
+edge_id = 60
+from_node_id = 49
+to_node_id = 50
+path_points = Array[Vector2]([Vector2(592.9028, 282.0111), Vector2(569.4529, 242.71983)])
+length = 45.756985
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_6iwh1"]
+script = ExtResource("3_7vdol")
+edge_id = 61
+from_node_id = 50
+to_node_id = 44
+path_points = Array[Vector2]([Vector2(569.4529, 242.71983), Vector2(554.67114, 199.2577)])
+length = 45.90704
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_2br6h"]
+script = ExtResource("3_7vdol")
+edge_id = 62
+from_node_id = 7
+to_node_id = 51
+path_points = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(352.1867, 468.91525)])
+length = 75.62868
+
+[sub_resource type="Resource" id="Resource_0qma5"]
+script = ExtResource("3_7vdol")
+edge_id = 63
+from_node_id = 51
+to_node_id = 52
+path_points = Array[Vector2]([Vector2(352.1867, 468.91525), Vector2(411.7346, 422.2918)])
+length = 75.62867
+
+[sub_resource type="Resource" id="Resource_xl6xq"]
+script = ExtResource("3_7vdol")
+edge_id = 64
+from_node_id = 7
+to_node_id = 53
+path_points = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(374.4777, 551.5143)])
+length = 93.61289
+
+[sub_resource type="Resource" id="Resource_lfdyy"]
+script = ExtResource("3_7vdol")
+edge_id = 65
+from_node_id = 53
+to_node_id = 54
+path_points = Array[Vector2]([Vector2(374.4777, 551.5143), Vector2(445.3346, 612.6918)])
+length = 93.61296
+
+[sub_resource type="Resource" id="Resource_gep1b"]
+script = ExtResource("3_7vdol")
+edge_id = 66
+from_node_id = 7
+to_node_id = 55
+path_points = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(269.62488, 543.9535)])
+length = 38.0856
+
+[sub_resource type="Resource" id="Resource_ql0en"]
+script = ExtResource("3_7vdol")
+edge_id = 67
+from_node_id = 55
+to_node_id = 56
+path_points = Array[Vector2]([Vector2(269.62488, 543.9535), Vector2(254.9346, 579.0918)])
+length = 38.08549
+
+[sub_resource type="Resource" id="Resource_6b7gc"]
+script = ExtResource("3_7vdol")
+edge_id = 68
+from_node_id = 7
+to_node_id = 57
+path_points = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(235.84125, 491.3733)])
+length = 57.62218
+
+[sub_resource type="Resource" id="Resource_268qs"]
+script = ExtResource("3_7vdol")
+edge_id = 69
+from_node_id = 57
+to_node_id = 58
+path_points = Array[Vector2]([Vector2(235.84125, 491.3733), Vector2(187.73459, 523.0918)])
+length = 57.62217
+
+[sub_resource type="Resource" id="Resource_0h5ms"]
+script = ExtResource("3_7vdol")
+edge_id = 70
+from_node_id = 52
+to_node_id = 59
+path_points = Array[Vector2]([Vector2(411.7346, 422.2918), Vector2(403.79407, 489.1362)])
+length = 67.31437
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_q51yf"]
+script = ExtResource("3_7vdol")
+edge_id = 71
+from_node_id = 59
+to_node_id = 60
+path_points = Array[Vector2]([Vector2(403.79407, 489.1362), Vector2(411.32468, 553.25037)])
+length = 64.55491
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_cepi7"]
+script = ExtResource("3_7vdol")
+edge_id = 72
+from_node_id = 60
+to_node_id = 54
+path_points = Array[Vector2]([Vector2(411.32468, 553.25037), Vector2(445.3346, 612.6918)])
+length = 68.483246
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_aachd"]
+script = ExtResource("3_7vdol")
+edge_id = 73
+from_node_id = 54
+to_node_id = 61
+path_points = Array[Vector2]([Vector2(445.3346, 612.6918), Vector2(386.02258, 577.94867)])
+length = 68.738625
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_7bbs4"]
+script = ExtResource("3_7vdol")
+edge_id = 74
+from_node_id = 61
+to_node_id = 62
+path_points = Array[Vector2]([Vector2(386.02258, 577.94867), Vector2(314.33115, 613.3558)])
+length = 79.958275
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_ygfda"]
+script = ExtResource("3_7vdol")
+edge_id = 75
+from_node_id = 62
+to_node_id = 56
+path_points = Array[Vector2]([Vector2(314.33115, 613.3558), Vector2(254.9346, 579.0918)])
+length = 68.57091
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_gth1q"]
+script = ExtResource("3_7vdol")
+edge_id = 76
+from_node_id = 56
+to_node_id = 63
+path_points = Array[Vector2]([Vector2(254.9346, 579.0918), Vector2(229.98615, 563.4832)])
+length = 29.428783
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_mgk1f"]
+script = ExtResource("3_7vdol")
+edge_id = 77
+from_node_id = 63
+to_node_id = 64
+path_points = Array[Vector2]([Vector2(229.98615, 563.4832), Vector2(226.4334, 522.1999)])
+length = 41.435917
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_xvayn"]
+script = ExtResource("3_7vdol")
+edge_id = 78
+from_node_id = 64
+to_node_id = 58
+path_points = Array[Vector2]([Vector2(226.4334, 522.1999), Vector2(187.73459, 523.0918)])
+length = 38.709084
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_5rhtx"]
+script = ExtResource("3_7vdol")
+edge_id = 79
+from_node_id = 10
+to_node_id = 65
+path_points = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(789.12164, 470.18512)])
+length = 92.55055
+
+[sub_resource type="Resource" id="Resource_yvjle"]
+script = ExtResource("3_7vdol")
+edge_id = 80
+from_node_id = 65
+to_node_id = 66
+path_points = Array[Vector2]([Vector2(789.12164, 470.18512), Vector2(849.2104, 399.7937)])
+length = 92.550575
+
+[sub_resource type="Resource" id="Resource_iylqn"]
+script = ExtResource("3_7vdol")
+edge_id = 81
+from_node_id = 10
+to_node_id = 67
+path_points = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(758.7368, 528.89355)])
+length = 27.201504
+
+[sub_resource type="Resource" id="Resource_68cxv"]
+script = ExtResource("3_7vdol")
+edge_id = 82
+from_node_id = 67
+to_node_id = 68
+path_points = Array[Vector2]([Vector2(758.7368, 528.89355), Vector2(785.2908, 522.9937)])
+length = 27.201483
+
+[sub_resource type="Resource" id="Resource_udiks"]
+script = ExtResource("3_7vdol")
+edge_id = 83
+from_node_id = 10
+to_node_id = 69
+path_points = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(738.1715, 570.6395)])
+length = 22.072601
+
+[sub_resource type="Resource" id="Resource_2nw27"]
+script = ExtResource("3_7vdol")
+edge_id = 84
+from_node_id = 69
+to_node_id = 70
+path_points = Array[Vector2]([Vector2(738.1715, 570.6395), Vector2(748.41034, 590.1937)])
+length = 22.072615
+
+[sub_resource type="Resource" id="Resource_a0y1b"]
+script = ExtResource("3_7vdol")
+edge_id = 85
+from_node_id = 10
+to_node_id = 71
+path_points = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(675.5652, 490.10974)])
+length = 87.07902
+
+[sub_resource type="Resource" id="Resource_fjqkg"]
+script = ExtResource("3_7vdol")
+edge_id = 86
+from_node_id = 71
+to_node_id = 72
+path_points = Array[Vector2]([Vector2(675.5652, 490.10974), Vector2(591.61035, 466.9937)])
+length = 87.07907
+
+[sub_resource type="Resource" id="Resource_3o50k"]
+script = ExtResource("3_7vdol")
+edge_id = 87
+from_node_id = 66
+to_node_id = 73
+path_points = Array[Vector2]([Vector2(849.2104, 399.7937), Vector2(837.1927, 445.67966)])
+length = 47.433598
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_soeej"]
+script = ExtResource("3_7vdol")
+edge_id = 88
+from_node_id = 73
+to_node_id = 74
+path_points = Array[Vector2]([Vector2(837.1927, 445.67966), Vector2(791.0892, 473.881)])
+length = 54.044895
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_sq01r"]
+script = ExtResource("3_7vdol")
+edge_id = 89
+from_node_id = 74
+to_node_id = 68
+path_points = Array[Vector2]([Vector2(791.0892, 473.881), Vector2(785.2908, 522.9937)])
+length = 49.453804
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_yoqpp"]
+script = ExtResource("3_7vdol")
+edge_id = 90
+from_node_id = 68
+to_node_id = 75
+path_points = Array[Vector2]([Vector2(785.2908, 522.9937), Vector2(768.9145, 543.153)])
+length = 25.97268
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_osfb3"]
+script = ExtResource("3_7vdol")
+edge_id = 91
+from_node_id = 75
+to_node_id = 76
+path_points = Array[Vector2]([Vector2(768.9145, 543.153), Vector2(747.98987, 560.8161)])
+length = 27.382921
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_jaj8j"]
+script = ExtResource("3_7vdol")
+edge_id = 92
+from_node_id = 76
+to_node_id = 70
+path_points = Array[Vector2]([Vector2(747.98987, 560.8161), Vector2(748.41034, 590.1937)])
+length = 29.380634
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_28mnb"]
+script = ExtResource("3_7vdol")
+edge_id = 93
+from_node_id = 70
+to_node_id = 77
+path_points = Array[Vector2]([Vector2(748.41034, 590.1937), Vector2(682.72723, 566.2026)])
+length = 69.92743
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_4d7qe"]
+script = ExtResource("3_7vdol")
+edge_id = 94
+from_node_id = 77
+to_node_id = 78
+path_points = Array[Vector2]([Vector2(682.72723, 566.2026), Vector2(628.70544, 527.3696)])
+length = 66.53083
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_35u5r"]
+script = ExtResource("3_7vdol")
+edge_id = 95
+from_node_id = 78
+to_node_id = 72
+path_points = Array[Vector2]([Vector2(628.70544, 527.3696), Vector2(591.61035, 466.9937)])
+length = 70.86111
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_shm33"]
+script = ExtResource("3_7vdol")
+edge_id = 96
+from_node_id = 13
+to_node_id = 79
+path_points = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(148.23495, 346.5711)])
+length = 60.573383
+
+[sub_resource type="Resource" id="Resource_sxage"]
+script = ExtResource("3_7vdol")
+edge_id = 97
+from_node_id = 79
+to_node_id = 80
+path_points = Array[Vector2]([Vector2(148.23495, 346.5711), Vector2(128.55151, 289.285)])
+length = 60.573387
+
+[sub_resource type="Resource" id="Resource_cdc7d"]
+script = ExtResource("3_7vdol")
+edge_id = 98
+from_node_id = 13
+to_node_id = 81
+path_points = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(167.03986, 392.05728)])
+length = 39.159
+
+[sub_resource type="Resource" id="Resource_wwlgi"]
+script = ExtResource("3_7vdol")
+edge_id = 99
+from_node_id = 81
+to_node_id = 82
+path_points = Array[Vector2]([Vector2(167.03986, 392.05728), Vector2(162.1515, 353.2046)])
+length = 39.159004
+
+[sub_resource type="Resource" id="Resource_ptcve"]
+script = ExtResource("3_7vdol")
+edge_id = 100
+from_node_id = 13
+to_node_id = 83
+path_points = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(158.15564, 416.22607)])
+length = 30.732676
+
+[sub_resource type="Resource" id="Resource_7m1y2"]
+script = ExtResource("3_7vdol")
+edge_id = 101
+from_node_id = 83
+to_node_id = 84
+path_points = Array[Vector2]([Vector2(158.15564, 416.22607), Vector2(165.43192, 446.085)])
+length = 30.732704
+
+[sub_resource type="Resource" id="Resource_04kb0"]
+script = ExtResource("3_7vdol")
+edge_id = 102
+from_node_id = 13
+to_node_id = 85
+path_points = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(110.740005, 395.05783)])
+length = 21.209833
+
+[sub_resource type="Resource" id="Resource_apj83"]
+script = ExtResource("3_7vdol")
+edge_id = 103
+from_node_id = 85
+to_node_id = 86
+path_points = Array[Vector2]([Vector2(110.740005, 395.05783), Vector2(106.15151, 415.76538)])
+length = 21.209831
+
+[sub_resource type="Resource" id="Resource_ik26w"]
+script = ExtResource("3_7vdol")
+edge_id = 104
+from_node_id = 80
+to_node_id = 87
+path_points = Array[Vector2]([Vector2(128.55151, 289.285), Vector2(121.16638, 320.361)])
+length = 31.941465
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_aff52"]
+script = ExtResource("3_7vdol")
+edge_id = 105
+from_node_id = 87
+to_node_id = 88
+path_points = Array[Vector2]([Vector2(121.16638, 320.361), Vector2(134.7616, 340.40845)])
+length = 24.222517
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_y1iai"]
+script = ExtResource("3_7vdol")
+edge_id = 106
+from_node_id = 88
+to_node_id = 82
+path_points = Array[Vector2]([Vector2(134.7616, 340.40845), Vector2(162.1515, 353.2046)])
+length = 30.231579
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_3s7va"]
+script = ExtResource("3_7vdol")
+edge_id = 107
+from_node_id = 82
+to_node_id = 89
+path_points = Array[Vector2]([Vector2(162.1515, 353.2046), Vector2(155.42502, 384.44092)])
+length = 31.952368
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_jlnhh"]
+script = ExtResource("3_7vdol")
+edge_id = 108
+from_node_id = 89
+to_node_id = 90
+path_points = Array[Vector2]([Vector2(155.42502, 384.44092), Vector2(187.34163, 414.3124)])
+length = 43.714714
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_xy14v"]
+script = ExtResource("3_7vdol")
+edge_id = 109
+from_node_id = 90
+to_node_id = 84
+path_points = Array[Vector2]([Vector2(187.34163, 414.3124), Vector2(165.43192, 446.085)])
+length = 38.594463
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_ljgic"]
+script = ExtResource("3_7vdol")
+edge_id = 110
+from_node_id = 84
+to_node_id = 91
+path_points = Array[Vector2]([Vector2(165.43192, 446.085), Vector2(155.66191, 416.44592)])
+length = 31.20781
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_7wlv8"]
+script = ExtResource("3_7vdol")
+edge_id = 111
+from_node_id = 91
+to_node_id = 92
+path_points = Array[Vector2]([Vector2(155.66191, 416.44592), Vector2(134.5769, 408.92975)])
+length = 22.384602
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_sgmsi"]
+script = ExtResource("3_7vdol")
+edge_id = 112
+from_node_id = 92
+to_node_id = 86
+path_points = Array[Vector2]([Vector2(134.5769, 408.92975), Vector2(106.15151, 415.76538)])
+length = 29.235746
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_hvmld"]
+script = ExtResource("3_7vdol")
+edge_id = 113
+from_node_id = 16
+to_node_id = 93
+path_points = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(526.27606, 99.023705)])
+length = 33.064457
+
+[sub_resource type="Resource" id="Resource_3fmqo"]
+script = ExtResource("3_7vdol")
+edge_id = 114
+from_node_id = 93
+to_node_id = 94
+path_points = Array[Vector2]([Vector2(526.27606, 99.023705), Vector2(543.1427, 70.58475)])
+length = 33.06445
+
+[sub_resource type="Resource" id="Resource_raewk"]
+script = ExtResource("3_7vdol")
+edge_id = 115
+from_node_id = 16
+to_node_id = 95
+path_points = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(541.3507, 101.19336)])
+length = 43.55814
+
+[sub_resource type="Resource" id="Resource_sywpg"]
+script = ExtResource("3_7vdol")
+edge_id = 116
+from_node_id = 95
+to_node_id = 96
+path_points = Array[Vector2]([Vector2(541.3507, 101.19336), Vector2(576.7427, 126.58474)])
+length = 43.558163
+
+[sub_resource type="Resource" id="Resource_v5ffb"]
+script = ExtResource("3_7vdol")
+edge_id = 117
+from_node_id = 16
+to_node_id = 97
+path_points = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(521.7993, 138.44005)])
+length = 23.524563
+
+[sub_resource type="Resource" id="Resource_i1vc2"]
+script = ExtResource("3_7vdol")
+edge_id = 118
+from_node_id = 97
+to_node_id = 98
+path_points = Array[Vector2]([Vector2(521.7993, 138.44005), Vector2(512.82306, 160.18474)])
+length = 23.524555
+
+[sub_resource type="Resource" id="Resource_jksp5"]
+script = ExtResource("3_7vdol")
+edge_id = 119
+from_node_id = 16
+to_node_id = 99
+path_points = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(500.3148, 164.11641)])
+length = 40.983166
+
+[sub_resource type="Resource" id="Resource_cpgcb"]
+script = ExtResource("3_7vdol")
+edge_id = 120
+from_node_id = 99
+to_node_id = 100
+path_points = Array[Vector2]([Vector2(500.3148, 164.11641), Vector2(475.9427, 197.06516)])
+length = 40.98316
+
+[sub_resource type="Resource" id="Resource_gs4mx"]
+script = ExtResource("3_7vdol")
+edge_id = 121
+from_node_id = 94
+to_node_id = 101
+path_points = Array[Vector2]([Vector2(543.1427, 70.58475), Vector2(551.1045, 91.19434)])
+length = 22.094017
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_utggo"]
+script = ExtResource("3_7vdol")
+edge_id = 122
+from_node_id = 101
+to_node_id = 102
+path_points = Array[Vector2]([Vector2(551.1045, 91.19434), Vector2(577.9735, 100.459564)])
+length = 28.42162
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_ne5uf"]
+script = ExtResource("3_7vdol")
+edge_id = 123
+from_node_id = 102
+to_node_id = 96
+path_points = Array[Vector2]([Vector2(577.9735, 100.459564), Vector2(576.7427, 126.58474)])
+length = 26.154154
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_b2g5k"]
+script = ExtResource("3_7vdol")
+edge_id = 124
+from_node_id = 96
+to_node_id = 103
+path_points = Array[Vector2]([Vector2(576.7427, 126.58474), Vector2(564.5891, 155.19705)])
+length = 31.08655
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_j2tap"]
+script = ExtResource("3_7vdol")
+edge_id = 125
+from_node_id = 103
+to_node_id = 104
+path_points = Array[Vector2]([Vector2(564.5891, 155.19705), Vector2(542.0947, 164.13737)])
+length = 24.205923
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_ncfqk"]
+script = ExtResource("3_7vdol")
+edge_id = 126
+from_node_id = 104
+to_node_id = 98
+path_points = Array[Vector2]([Vector2(542.0947, 164.13737), Vector2(512.82306, 160.18474)])
+length = 29.53733
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_pmx6a"]
+script = ExtResource("3_7vdol")
+edge_id = 127
+from_node_id = 98
+to_node_id = 105
+path_points = Array[Vector2]([Vector2(512.82306, 160.18474), Vector2(518.8434, 190.79195)])
+length = 31.193678
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_4ek7j"]
+script = ExtResource("3_7vdol")
+edge_id = 128
+from_node_id = 105
+to_node_id = 106
+path_points = Array[Vector2]([Vector2(518.8434, 190.79195), Vector2(490.73004, 187.26556)])
+length = 28.333643
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_sqiqa"]
+script = ExtResource("3_7vdol")
+edge_id = 129
+from_node_id = 106
+to_node_id = 100
+path_points = Array[Vector2]([Vector2(490.73004, 187.26556), Vector2(475.9427, 197.06516)])
+length = 17.739725
+road_class = "alley"
+
+[sub_resource type="Resource" id="Resource_40avo"]
+script = ExtResource("4_ijp3d")
+node_id = 0
+position = Vector2(277.86227, 236.6004)
+connected_edge_ids = Array[int]([0, 22, 27, 28, 30, 32, 34])
+
+[sub_resource type="Resource" id="Resource_isc58"]
+script = ExtResource("4_ijp3d")
+node_id = 1
+position = Vector2(347.0623, 274.75107)
+connected_edge_ids = Array[int]([0, 1])
+
+[sub_resource type="Resource" id="Resource_5e4tv"]
+script = ExtResource("4_ijp3d")
+node_id = 2
+position = Vector2(409.84454, 323.41446)
+connected_edge_ids = Array[int]([1, 2])
+
+[sub_resource type="Resource" id="Resource_m3qfr"]
+script = ExtResource("4_ijp3d")
+node_id = 3
+position = Vector2(480, 360)
+connected_edge_ids = Array[int]([2, 5, 8, 11, 14, 17])
+
+[sub_resource type="Resource" id="Resource_3geb4"]
+script = ExtResource("4_ijp3d")
+node_id = 4
+position = Vector2(616.9038, 216.19235)
+connected_edge_ids = Array[int]([3, 22, 23, 45, 47, 49, 51])
+
+[sub_resource type="Resource" id="Resource_56sjs"]
+script = ExtResource("4_ijp3d")
+node_id = 5
+position = Vector2(552.7445, 246.49283)
+connected_edge_ids = Array[int]([3, 4])
+
+[sub_resource type="Resource" id="Resource_eollt"]
+script = ExtResource("4_ijp3d")
+node_id = 6
+position = Vector2(543.4493, 329.0236)
+connected_edge_ids = Array[int]([4, 5])
+
+[sub_resource type="Resource" id="Resource_66p83"]
+script = ExtResource("4_ijp3d")
+node_id = 7
+position = Vector2(289.78198, 511.63934)
+connected_edge_ids = Array[int]([6, 23, 24, 62, 64, 66, 68])
+
+[sub_resource type="Resource" id="Resource_fy4c1"]
+script = ExtResource("4_ijp3d")
+node_id = 8
+position = Vector2(336.81183, 440.55048)
+connected_edge_ids = Array[int]([6, 7])
+
+[sub_resource type="Resource" id="Resource_djinh"]
+script = ExtResource("4_ijp3d")
+node_id = 9
+position = Vector2(426.36035, 422.7975)
+connected_edge_ids = Array[int]([7, 8])
+
+[sub_resource type="Resource" id="Resource_nj0pk"]
+script = ExtResource("4_ijp3d")
+node_id = 10
+position = Vector2(740.03455, 548.6457)
+connected_edge_ids = Array[int]([9, 18, 24, 25, 79, 81, 83, 85])
+
+[sub_resource type="Resource" id="Resource_vyymq"]
+script = ExtResource("4_ijp3d")
+node_id = 11
+position = Vector2(658.4852, 478.69406)
+connected_edge_ids = Array[int]([9, 10])
+
+[sub_resource type="Resource" id="Resource_vwgmr"]
+script = ExtResource("4_ijp3d")
+node_id = 12
+position = Vector2(566.77454, 422.74908)
+connected_edge_ids = Array[int]([10, 11])
+
+[sub_resource type="Resource" id="Resource_qf7hf"]
+script = ExtResource("4_ijp3d")
+node_id = 13
+position = Vector2(129.83836, 404.28333)
+connected_edge_ids = Array[int]([12, 25, 26, 96, 98, 100, 102])
+
+[sub_resource type="Resource" id="Resource_d836h"]
+script = ExtResource("4_ijp3d")
+node_id = 14
+position = Vector2(250.00891, 416.80246)
+connected_edge_ids = Array[int]([12, 13])
+
+[sub_resource type="Resource" id="Resource_q0h5u"]
+script = ExtResource("4_ijp3d")
+node_id = 15
+position = Vector2(364.33218, 383.08548)
+connected_edge_ids = Array[int]([13, 14])
+
+[sub_resource type="Resource" id="Resource_hp86g"]
+script = ExtResource("4_ijp3d")
+node_id = 16
+position = Vector2(503.80896, 123.28247)
+connected_edge_ids = Array[int]([15, 20, 26, 27, 113, 115, 117, 119])
+
+[sub_resource type="Resource" id="Resource_7m4ib"]
+script = ExtResource("4_ijp3d")
+node_id = 17
+position = Vector2(504.93854, 203.10017)
+connected_edge_ids = Array[int]([15, 16])
+
+[sub_resource type="Resource" id="Resource_0uiri"]
+script = ExtResource("4_ijp3d")
+node_id = 18
+position = Vector2(494.7808, 281.7826)
+connected_edge_ids = Array[int]([16, 17])
+
+[sub_resource type="Resource" id="Resource_nx5vu"]
+script = ExtResource("4_ijp3d")
+node_id = 19
+position = Vector2(837.6514, 531.1524)
+connected_edge_ids = Array[int]([18, 19])
+
+[sub_resource type="Resource" id="Resource_8uyxv"]
+script = ExtResource("4_ijp3d")
+node_id = 20
+position = Vector2(936, 518.4)
+connected_edge_ids = Array[int]([19])
+
+[sub_resource type="Resource" id="Resource_t3ju1"]
+script = ExtResource("4_ijp3d")
+node_id = 21
+position = Vector2(478.0321, 76.96797)
+connected_edge_ids = Array[int]([20, 21])
+
+[sub_resource type="Resource" id="Resource_ckdif"]
+script = ExtResource("4_ijp3d")
+node_id = 22
+position = Vector2(480, 24)
+connected_edge_ids = Array[int]([21])
+
+[sub_resource type="Resource" id="Resource_ugnm2"]
+script = ExtResource("4_ijp3d")
+node_id = 23
+position = Vector2(311.8184, 188.93396)
+connected_edge_ids = Array[int]([28, 29])
+
+[sub_resource type="Resource" id="Resource_qnf05"]
+script = ExtResource("4_ijp3d")
+node_id = 24
+position = Vector2(340.95868, 138.18011)
+connected_edge_ids = Array[int]([29, 36])
+
+[sub_resource type="Resource" id="Resource_e11xi"]
+script = ExtResource("4_ijp3d")
+node_id = 25
+position = Vector2(334.05637, 237.34654)
+connected_edge_ids = Array[int]([30, 31])
+
+[sub_resource type="Resource" id="Resource_02mrg"]
+script = ExtResource("4_ijp3d")
+node_id = 26
+position = Vector2(377.83908, 272.5801)
+connected_edge_ids = Array[int]([31, 38, 39])
+
+[sub_resource type="Resource" id="Resource_b81rh"]
+script = ExtResource("4_ijp3d")
+node_id = 27
+position = Vector2(249.70605, 259.0232)
+connected_edge_ids = Array[int]([32, 33])
+
+[sub_resource type="Resource" id="Resource_10fvy"]
+script = ExtResource("4_ijp3d")
+node_id = 28
+position = Vector2(248.07828, 294.98013)
+connected_edge_ids = Array[int]([33, 41, 42])
+
+[sub_resource type="Resource" id="Resource_ud0ji"]
+script = ExtResource("4_ijp3d")
+node_id = 29
+position = Vector2(230.97044, 221.11044)
+connected_edge_ids = Array[int]([34, 35])
+
+[sub_resource type="Resource" id="Resource_n8rt3"]
+script = ExtResource("4_ijp3d")
+node_id = 30
+position = Vector2(184.15869, 205.38013)
+connected_edge_ids = Array[int]([35, 44])
+
+[sub_resource type="Resource" id="Resource_17iyc"]
+script = ExtResource("4_ijp3d")
+node_id = 31
+position = Vector2(342.76578, 185.85765)
+connected_edge_ids = Array[int]([36, 37])
+
+[sub_resource type="Resource" id="Resource_hneg6"]
+script = ExtResource("4_ijp3d")
+node_id = 32
+position = Vector2(360.90622, 229.0532)
+connected_edge_ids = Array[int]([37, 38])
+
+[sub_resource type="Resource" id="Resource_3hyka"]
+script = ExtResource("4_ijp3d")
+node_id = 33
+position = Vector2(334.33957, 278.6222)
+connected_edge_ids = Array[int]([39, 40])
+
+[sub_resource type="Resource" id="Resource_bed1j"]
+script = ExtResource("4_ijp3d")
+node_id = 34
+position = Vector2(287.36322, 264.52347)
+connected_edge_ids = Array[int]([40, 41])
+
+[sub_resource type="Resource" id="Resource_386yl"]
+script = ExtResource("4_ijp3d")
+node_id = 35
+position = Vector2(238.37808, 256.83365)
+connected_edge_ids = Array[int]([42, 43])
+
+[sub_resource type="Resource" id="Resource_aotkp"]
+script = ExtResource("4_ijp3d")
+node_id = 36
+position = Vector2(209.19815, 232.58376)
+connected_edge_ids = Array[int]([43, 44])
+
+[sub_resource type="Resource" id="Resource_o6s26"]
+script = ExtResource("4_ijp3d")
+node_id = 37
+position = Vector2(640.3315, 169.012)
+connected_edge_ids = Array[int]([45, 46])
+
+[sub_resource type="Resource" id="Resource_3s7h0"]
+script = ExtResource("4_ijp3d")
+node_id = 38
+position = Vector2(677.87115, 132.05771)
+connected_edge_ids = Array[int]([46, 53])
+
+[sub_resource type="Resource" id="Resource_1bopv"]
+script = ExtResource("4_ijp3d")
+node_id = 39
+position = Vector2(699.21423, 234.77246)
+connected_edge_ids = Array[int]([47, 48])
+
+[sub_resource type="Resource" id="Resource_mo3e4"]
+script = ExtResource("4_ijp3d")
+node_id = 40
+position = Vector2(778.67114, 263.1773)
+connected_edge_ids = Array[int]([48, 55, 56])
+
+[sub_resource type="Resource" id="Resource_ccxb1"]
+script = ExtResource("4_ijp3d")
+node_id = 41
+position = Vector2(606.1079, 269.0661)
+connected_edge_ids = Array[int]([49, 50])
+
+[sub_resource type="Resource" id="Resource_sj0sq"]
+script = ExtResource("4_ijp3d")
+node_id = 42
+position = Vector2(613.95154, 322.4577)
+connected_edge_ids = Array[int]([50, 58, 59])
+
+[sub_resource type="Resource" id="Resource_f5rib"]
+script = ExtResource("4_ijp3d")
+node_id = 43
+position = Vector2(583.27747, 216.9489)
+connected_edge_ids = Array[int]([51, 52])
+
+[sub_resource type="Resource" id="Resource_18obt"]
+script = ExtResource("4_ijp3d")
+node_id = 44
+position = Vector2(554.67114, 199.2577)
+connected_edge_ids = Array[int]([52, 61])
+
+[sub_resource type="Resource" id="Resource_80vt5"]
+script = ExtResource("4_ijp3d")
+node_id = 45
+position = Vector2(731.57635, 160.30807)
+connected_edge_ids = Array[int]([53, 54])
+
+[sub_resource type="Resource" id="Resource_ifxrj"]
+script = ExtResource("4_ijp3d")
+node_id = 46
+position = Vector2(732.32153, 229.27225)
+connected_edge_ids = Array[int]([54, 55])
+
+[sub_resource type="Resource" id="Resource_uxcmc"]
+script = ExtResource("4_ijp3d")
+node_id = 47
+position = Vector2(720.5758, 274.077)
+connected_edge_ids = Array[int]([56, 57])
+
+[sub_resource type="Resource" id="Resource_e02fh"]
+script = ExtResource("4_ijp3d")
+node_id = 48
+position = Vector2(666.3048, 295.6028)
+connected_edge_ids = Array[int]([57, 58])
+
+[sub_resource type="Resource" id="Resource_bg0ki"]
+script = ExtResource("4_ijp3d")
+node_id = 49
+position = Vector2(592.9028, 282.0111)
+connected_edge_ids = Array[int]([59, 60])
+
+[sub_resource type="Resource" id="Resource_jxc6j"]
+script = ExtResource("4_ijp3d")
+node_id = 50
+position = Vector2(569.4529, 242.71983)
+connected_edge_ids = Array[int]([60, 61])
+
+[sub_resource type="Resource" id="Resource_q8pyk"]
+script = ExtResource("4_ijp3d")
+node_id = 51
+position = Vector2(352.1867, 468.91525)
+connected_edge_ids = Array[int]([62, 63])
+
+[sub_resource type="Resource" id="Resource_ak24u"]
+script = ExtResource("4_ijp3d")
+node_id = 52
+position = Vector2(411.7346, 422.2918)
+connected_edge_ids = Array[int]([63, 70])
+
+[sub_resource type="Resource" id="Resource_hp7i0"]
+script = ExtResource("4_ijp3d")
+node_id = 53
+position = Vector2(374.4777, 551.5143)
+connected_edge_ids = Array[int]([64, 65])
+
+[sub_resource type="Resource" id="Resource_v2b6n"]
+script = ExtResource("4_ijp3d")
+node_id = 54
+position = Vector2(445.3346, 612.6918)
+connected_edge_ids = Array[int]([65, 72, 73])
+
+[sub_resource type="Resource" id="Resource_1676q"]
+script = ExtResource("4_ijp3d")
+node_id = 55
+position = Vector2(269.62488, 543.9535)
+connected_edge_ids = Array[int]([66, 67])
+
+[sub_resource type="Resource" id="Resource_vxmdx"]
+script = ExtResource("4_ijp3d")
+node_id = 56
+position = Vector2(254.9346, 579.0918)
+connected_edge_ids = Array[int]([67, 75, 76])
+
+[sub_resource type="Resource" id="Resource_4ragw"]
+script = ExtResource("4_ijp3d")
+node_id = 57
+position = Vector2(235.84125, 491.3733)
+connected_edge_ids = Array[int]([68, 69])
+
+[sub_resource type="Resource" id="Resource_nt4f5"]
+script = ExtResource("4_ijp3d")
+node_id = 58
+position = Vector2(187.73459, 523.0918)
+connected_edge_ids = Array[int]([69, 78])
+
+[sub_resource type="Resource" id="Resource_cudcp"]
+script = ExtResource("4_ijp3d")
+node_id = 59
+position = Vector2(403.79407, 489.1362)
+connected_edge_ids = Array[int]([70, 71])
+
+[sub_resource type="Resource" id="Resource_nfd0l"]
+script = ExtResource("4_ijp3d")
+node_id = 60
+position = Vector2(411.32468, 553.25037)
+connected_edge_ids = Array[int]([71, 72])
+
+[sub_resource type="Resource" id="Resource_6e2qe"]
+script = ExtResource("4_ijp3d")
+node_id = 61
+position = Vector2(386.02258, 577.94867)
+connected_edge_ids = Array[int]([73, 74])
+
+[sub_resource type="Resource" id="Resource_wmg6r"]
+script = ExtResource("4_ijp3d")
+node_id = 62
+position = Vector2(314.33115, 613.3558)
+connected_edge_ids = Array[int]([74, 75])
+
+[sub_resource type="Resource" id="Resource_jquoy"]
+script = ExtResource("4_ijp3d")
+node_id = 63
+position = Vector2(229.98615, 563.4832)
+connected_edge_ids = Array[int]([76, 77])
+
+[sub_resource type="Resource" id="Resource_ugrpu"]
+script = ExtResource("4_ijp3d")
+node_id = 64
+position = Vector2(226.4334, 522.1999)
+connected_edge_ids = Array[int]([77, 78])
+
+[sub_resource type="Resource" id="Resource_qefvo"]
+script = ExtResource("4_ijp3d")
+node_id = 65
+position = Vector2(789.12164, 470.18512)
+connected_edge_ids = Array[int]([79, 80])
+
+[sub_resource type="Resource" id="Resource_qmdam"]
+script = ExtResource("4_ijp3d")
+node_id = 66
+position = Vector2(849.2104, 399.7937)
+connected_edge_ids = Array[int]([80, 87])
+
+[sub_resource type="Resource" id="Resource_hns2g"]
+script = ExtResource("4_ijp3d")
+node_id = 67
+position = Vector2(758.7368, 528.89355)
+connected_edge_ids = Array[int]([81, 82])
+
+[sub_resource type="Resource" id="Resource_mnmkq"]
+script = ExtResource("4_ijp3d")
+node_id = 68
+position = Vector2(785.2908, 522.9937)
+connected_edge_ids = Array[int]([82, 89, 90])
+
+[sub_resource type="Resource" id="Resource_jynpx"]
+script = ExtResource("4_ijp3d")
+node_id = 69
+position = Vector2(738.1715, 570.6395)
+connected_edge_ids = Array[int]([83, 84])
+
+[sub_resource type="Resource" id="Resource_eo43m"]
+script = ExtResource("4_ijp3d")
+node_id = 70
+position = Vector2(748.41034, 590.1937)
+connected_edge_ids = Array[int]([84, 92, 93])
+
+[sub_resource type="Resource" id="Resource_itv1u"]
+script = ExtResource("4_ijp3d")
+node_id = 71
+position = Vector2(675.5652, 490.10974)
+connected_edge_ids = Array[int]([85, 86])
+
+[sub_resource type="Resource" id="Resource_engld"]
+script = ExtResource("4_ijp3d")
+node_id = 72
+position = Vector2(591.61035, 466.9937)
+connected_edge_ids = Array[int]([86, 95])
+
+[sub_resource type="Resource" id="Resource_knmbg"]
+script = ExtResource("4_ijp3d")
+node_id = 73
+position = Vector2(837.1927, 445.67966)
+connected_edge_ids = Array[int]([87, 88])
+
+[sub_resource type="Resource" id="Resource_lmsyi"]
+script = ExtResource("4_ijp3d")
+node_id = 74
+position = Vector2(791.0892, 473.881)
+connected_edge_ids = Array[int]([88, 89])
+
+[sub_resource type="Resource" id="Resource_aceh8"]
+script = ExtResource("4_ijp3d")
+node_id = 75
+position = Vector2(768.9145, 543.153)
+connected_edge_ids = Array[int]([90, 91])
+
+[sub_resource type="Resource" id="Resource_ienvl"]
+script = ExtResource("4_ijp3d")
+node_id = 76
+position = Vector2(747.98987, 560.8161)
+connected_edge_ids = Array[int]([91, 92])
+
+[sub_resource type="Resource" id="Resource_8kjhb"]
+script = ExtResource("4_ijp3d")
+node_id = 77
+position = Vector2(682.72723, 566.2026)
+connected_edge_ids = Array[int]([93, 94])
+
+[sub_resource type="Resource" id="Resource_u28n4"]
+script = ExtResource("4_ijp3d")
+node_id = 78
+position = Vector2(628.70544, 527.3696)
+connected_edge_ids = Array[int]([94, 95])
+
+[sub_resource type="Resource" id="Resource_nh7i7"]
+script = ExtResource("4_ijp3d")
+node_id = 79
+position = Vector2(148.23495, 346.5711)
+connected_edge_ids = Array[int]([96, 97])
+
+[sub_resource type="Resource" id="Resource_oeoy1"]
+script = ExtResource("4_ijp3d")
+node_id = 80
+position = Vector2(128.55151, 289.285)
+connected_edge_ids = Array[int]([97, 104])
+
+[sub_resource type="Resource" id="Resource_57n7w"]
+script = ExtResource("4_ijp3d")
+node_id = 81
+position = Vector2(167.03986, 392.05728)
+connected_edge_ids = Array[int]([98, 99])
+
+[sub_resource type="Resource" id="Resource_20utb"]
+script = ExtResource("4_ijp3d")
+node_id = 82
+position = Vector2(162.1515, 353.2046)
+connected_edge_ids = Array[int]([99, 106, 107])
+
+[sub_resource type="Resource" id="Resource_d1y30"]
+script = ExtResource("4_ijp3d")
+node_id = 83
+position = Vector2(158.15564, 416.22607)
+connected_edge_ids = Array[int]([100, 101])
+
+[sub_resource type="Resource" id="Resource_ufvgf"]
+script = ExtResource("4_ijp3d")
+node_id = 84
+position = Vector2(165.43192, 446.085)
+connected_edge_ids = Array[int]([101, 109, 110])
+
+[sub_resource type="Resource" id="Resource_4ibna"]
+script = ExtResource("4_ijp3d")
+node_id = 85
+position = Vector2(110.740005, 395.05783)
+connected_edge_ids = Array[int]([102, 103])
+
+[sub_resource type="Resource" id="Resource_dutar"]
+script = ExtResource("4_ijp3d")
+node_id = 86
+position = Vector2(106.15151, 415.76538)
+connected_edge_ids = Array[int]([103, 112])
+
+[sub_resource type="Resource" id="Resource_ie1pl"]
+script = ExtResource("4_ijp3d")
+node_id = 87
+position = Vector2(121.16638, 320.361)
+connected_edge_ids = Array[int]([104, 105])
+
+[sub_resource type="Resource" id="Resource_ixyp2"]
+script = ExtResource("4_ijp3d")
+node_id = 88
+position = Vector2(134.7616, 340.40845)
+connected_edge_ids = Array[int]([105, 106])
+
+[sub_resource type="Resource" id="Resource_ih4i6"]
+script = ExtResource("4_ijp3d")
+node_id = 89
+position = Vector2(155.42502, 384.44092)
+connected_edge_ids = Array[int]([107, 108])
+
+[sub_resource type="Resource" id="Resource_smbpu"]
+script = ExtResource("4_ijp3d")
+node_id = 90
+position = Vector2(187.34163, 414.3124)
+connected_edge_ids = Array[int]([108, 109])
+
+[sub_resource type="Resource" id="Resource_b2nc3"]
+script = ExtResource("4_ijp3d")
+node_id = 91
+position = Vector2(155.66191, 416.44592)
+connected_edge_ids = Array[int]([110, 111])
+
+[sub_resource type="Resource" id="Resource_yw21b"]
+script = ExtResource("4_ijp3d")
+node_id = 92
+position = Vector2(134.5769, 408.92975)
+connected_edge_ids = Array[int]([111, 112])
+
+[sub_resource type="Resource" id="Resource_0p18e"]
+script = ExtResource("4_ijp3d")
+node_id = 93
+position = Vector2(526.27606, 99.023705)
+connected_edge_ids = Array[int]([113, 114])
+
+[sub_resource type="Resource" id="Resource_kf0rq"]
+script = ExtResource("4_ijp3d")
+node_id = 94
+position = Vector2(543.1427, 70.58475)
+connected_edge_ids = Array[int]([114, 121])
+
+[sub_resource type="Resource" id="Resource_jp0uu"]
+script = ExtResource("4_ijp3d")
+node_id = 95
+position = Vector2(541.3507, 101.19336)
+connected_edge_ids = Array[int]([115, 116])
+
+[sub_resource type="Resource" id="Resource_v2saw"]
+script = ExtResource("4_ijp3d")
+node_id = 96
+position = Vector2(576.7427, 126.58474)
+connected_edge_ids = Array[int]([116, 123, 124])
+
+[sub_resource type="Resource" id="Resource_wek28"]
+script = ExtResource("4_ijp3d")
+node_id = 97
+position = Vector2(521.7993, 138.44005)
+connected_edge_ids = Array[int]([117, 118])
+
+[sub_resource type="Resource" id="Resource_8kyb4"]
+script = ExtResource("4_ijp3d")
+node_id = 98
+position = Vector2(512.82306, 160.18474)
+connected_edge_ids = Array[int]([118, 126, 127])
+
+[sub_resource type="Resource" id="Resource_hf52m"]
+script = ExtResource("4_ijp3d")
+node_id = 99
+position = Vector2(500.3148, 164.11641)
+connected_edge_ids = Array[int]([119, 120])
+
+[sub_resource type="Resource" id="Resource_me4x1"]
+script = ExtResource("4_ijp3d")
+node_id = 100
+position = Vector2(475.9427, 197.06516)
+connected_edge_ids = Array[int]([120, 129])
+
+[sub_resource type="Resource" id="Resource_f4f02"]
+script = ExtResource("4_ijp3d")
+node_id = 101
+position = Vector2(551.1045, 91.19434)
+connected_edge_ids = Array[int]([121, 122])
+
+[sub_resource type="Resource" id="Resource_21wf7"]
+script = ExtResource("4_ijp3d")
+node_id = 102
+position = Vector2(577.9735, 100.459564)
+connected_edge_ids = Array[int]([122, 123])
+
+[sub_resource type="Resource" id="Resource_rasnl"]
+script = ExtResource("4_ijp3d")
+node_id = 103
+position = Vector2(564.5891, 155.19705)
+connected_edge_ids = Array[int]([124, 125])
+
+[sub_resource type="Resource" id="Resource_e8pi0"]
+script = ExtResource("4_ijp3d")
+node_id = 104
+position = Vector2(542.0947, 164.13737)
+connected_edge_ids = Array[int]([125, 126])
+
+[sub_resource type="Resource" id="Resource_6hkpp"]
+script = ExtResource("4_ijp3d")
+node_id = 105
+position = Vector2(518.8434, 190.79195)
+connected_edge_ids = Array[int]([127, 128])
+
+[sub_resource type="Resource" id="Resource_y2p40"]
+script = ExtResource("4_ijp3d")
+node_id = 106
+position = Vector2(490.73004, 187.26556)
+connected_edge_ids = Array[int]([128, 129])
+
+[sub_resource type="Resource" id="Resource_ga5no"]
+script = ExtResource("2_xrc0j")
 district_id = 100
 district_name = "Жилой квартал - внутренний квартал"
 is_core = false
@@ -620,10 +2441,12 @@ current_crime_rate = 0.25
 population = 217
 center_position = Vector2(277.86227, 236.6004)
 boundary_points = Array[Vector2]([Vector2(327.43802, 159.27017), Vector2(327.43802, 209.49272), Vector2(330.01547, 212.07018), Vector2(353.838, 212.07018), Vector2(353.838, 262.29272), Vector2(356.41547, 264.87018), Vector2(380.23804, 264.87018), Vector2(380.23804, 308.87018), Vector2(257.03802, 308.87018), Vector2(257.03802, 285.04764), Vector2(254.46056, 282.47018), Vector2(230.63803, 282.47018), Vector2(230.63803, 258.64764), Vector2(228.06056, 256.0702), Vector2(204.23802, 256.0702), Vector2(204.23802, 212.07018), Vector2(228.06056, 212.07018), Vector2(230.63803, 209.49272), Vector2(230.63803, 185.67018), Vector2(254.46056, 185.67018), Vector2(257.03802, 183.09271), Vector2(257.03802, 159.27017)])
-waypoints = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(312.5653, 182.46924), Vector2(332.84952, 256.38925), Vector2(261.48108, 268.70926), Vector2(226.3253, 219.42924)])
+entry_node_ids = Array[int]([0, 34])
+patrol_node_ids = Array[int]([0, 34, 27, 35])
+waypoints = Array[Vector2]([Vector2(277.86227, 236.6004), Vector2(287.36322, 264.52347), Vector2(249.70605, 259.0232), Vector2(238.37808, 256.83365)])
 
-[sub_resource type="Resource" id="Resource_0625l"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_4ko52"]
+script = ExtResource("2_xrc0j")
 district_id = 101
 district_name = "Торговый район - внутренний квартал"
 district_type = 1
@@ -635,10 +2458,12 @@ population = 147
 wealth_level = 4
 center_position = Vector2(616.9038, 216.19235)
 boundary_points = Array[Vector2]([Vector2(664.8067, 150.08655), Vector2(664.8067, 173.90909), Vector2(667.38416, 176.48656), Vector2(717.6067, 176.48656), Vector2(717.6067, 200.3091), Vector2(720.18414, 202.88657), Vector2(744.0067, 202.88657), Vector2(744.0067, 253.1091), Vector2(746.58417, 255.68655), Vector2(770.40674, 255.68655), Vector2(770.40674, 273.28656), Vector2(693.7842, 273.28656), Vector2(691.2067, 275.864), Vector2(691.2067, 299.68655), Vector2(614.58417, 299.68655), Vector2(612.0067, 302.264), Vector2(612.0067, 326.08655), Vector2(541.6067, 326.08655), Vector2(541.6067, 229.28656), Vector2(565.42926, 229.28656), Vector2(568.0067, 226.70909), Vector2(568.0067, 202.88657), Vector2(591.8293, 202.88657), Vector2(594.40674, 200.3091), Vector2(594.40674, 176.48656), Vector2(618.22925, 176.48656), Vector2(620.8067, 173.90909), Vector2(620.8067, 150.08655)])
-waypoints = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(650.43585, 169.91829), Vector2(705.87585, 242.03407), Vector2(615.28, 274.6383), Vector2(582.67584, 206.8783)])
+entry_node_ids = Array[int]([4, 43])
+patrol_node_ids = Array[int]([4, 43, 37, 41])
+waypoints = Array[Vector2]([Vector2(616.9038, 216.19235), Vector2(583.27747, 216.9489), Vector2(640.3315, 169.012), Vector2(606.1079, 269.0661)])
 
-[sub_resource type="Resource" id="Resource_eupw7"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_5jls4"]
+script = ExtResource("2_xrc0j")
 district_id = 102
 district_name = "Трущобы - внутренний квартал"
 district_type = 2
@@ -650,10 +2475,12 @@ population = 125
 wealth_level = 1
 center_position = Vector2(289.78198, 511.63934)
 boundary_points = Array[Vector2]([Vector2(385.6019, 441.4377), Vector2(385.6019, 465.26025), Vector2(388.17935, 467.8377), Vector2(412.0019, 467.8377), Vector2(412.0019, 591.0377), Vector2(315.2019, 591.0377), Vector2(315.2019, 567.21515), Vector2(312.62445, 564.6377), Vector2(262.4019, 564.6377), Vector2(262.4019, 540.8152), Vector2(259.82443, 538.23773), Vector2(209.6019, 538.23773), Vector2(209.6019, 520.6377), Vector2(233.42442, 520.6377), Vector2(236.00189, 518.06024), Vector2(236.00189, 494.2377), Vector2(259.82443, 494.2377), Vector2(262.4019, 491.66025), Vector2(262.4019, 441.4377)])
-waypoints = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(356.85593, 462.4982), Vector2(375.3359, 567.2182), Vector2(270.6159, 548.73816), Vector2(233.65593, 517.9382)])
+entry_node_ids = Array[int]([7, 55])
+patrol_node_ids = Array[int]([7, 55, 57, 64])
+waypoints = Array[Vector2]([Vector2(289.78198, 511.63934), Vector2(269.62488, 543.9535), Vector2(235.84125, 491.3733), Vector2(226.4334, 522.1999)])
 
-[sub_resource type="Resource" id="Resource_f5vge"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_wdf3t"]
+script = ExtResource("2_xrc0j")
 district_id = 103
 district_name = "Порт - внутренний квартал"
 district_type = 3
@@ -665,10 +2492,12 @@ population = 105
 wealth_level = 2
 center_position = Vector2(740.03455, 548.6457)
 boundary_points = Array[Vector2]([Vector2(825.81555, 431.69055), Vector2(825.81555, 502.09058), Vector2(801.993, 502.09058), Vector2(799.4155, 504.66803), Vector2(799.4155, 528.49054), Vector2(775.593, 528.49054), Vector2(773.01556, 531.068), Vector2(773.01556, 554.89056), Vector2(749.193, 554.89056), Vector2(746.61554, 557.468), Vector2(746.61554, 581.2906), Vector2(669.993, 581.2906), Vector2(667.4155, 583.86804), Vector2(667.4155, 607.69055), Vector2(623.4155, 607.69055), Vector2(623.4155, 484.49057), Vector2(673.63806, 484.49057), Vector2(676.2156, 481.91312), Vector2(676.2156, 458.09058), Vector2(752.8381, 458.09058), Vector2(755.4155, 455.51312), Vector2(755.4155, 431.69055)])
-waypoints = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(800.08124, 466.7771), Vector2(764.9255, 534.5371), Vector2(744.64124, 571.49713), Vector2(658.40125, 503.73712)])
+entry_node_ids = Array[int]([10, 76])
+patrol_node_ids = Array[int]([10, 76, 69, 67])
+waypoints = Array[Vector2]([Vector2(740.03455, 548.6457), Vector2(747.98987, 560.8161), Vector2(738.1715, 570.6395), Vector2(758.7368, 528.89355)])
 
-[sub_resource type="Resource" id="Resource_mui8l"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_uqmnj"]
+script = ExtResource("2_xrc0j")
 district_id = 104
 district_name = "Храмовый квартал - внутренний квартал"
 district_type = 4
@@ -680,10 +2509,12 @@ population = 77
 wealth_level = 4
 center_position = Vector2(129.83836, 404.28333)
 boundary_points = Array[Vector2]([Vector2(128.82727, 313.9275), Vector2(128.82727, 337.75003), Vector2(131.40472, 340.32748), Vector2(155.22726, 340.32748), Vector2(155.22726, 364.15005), Vector2(157.80472, 366.7275), Vector2(181.62726, 366.7275), Vector2(181.62726, 437.1275), Vector2(157.80472, 437.1275), Vector2(155.22726, 439.70496), Vector2(155.22726, 463.5275), Vector2(111.227264, 463.5275), Vector2(111.227264, 413.30496), Vector2(108.6498, 410.7275), Vector2(84.82726, 410.7275), Vector2(84.82726, 366.7275), Vector2(108.6498, 366.7275), Vector2(111.227264, 364.15005), Vector2(111.227264, 313.9275)])
-waypoints = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(129.1306, 341.03424), Vector2(147.6106, 376.19003), Vector2(149.41481, 427.27426), Vector2(116.81059, 410.59848)])
+entry_node_ids = Array[int]([13, 92])
+patrol_node_ids = Array[int]([13, 92, 85, 86])
+waypoints = Array[Vector2]([Vector2(129.83836, 404.28333), Vector2(134.5769, 408.92975), Vector2(110.740005, 395.05783), Vector2(106.15151, 415.76538)])
 
-[sub_resource type="Resource" id="Resource_hgi7b"]
-script = ExtResource("2_ismue")
+[sub_resource type="Resource" id="Resource_ef78y"]
+script = ExtResource("2_xrc0j")
 district_id = 105
 district_name = "Дворцовый квартал - внутренний квартал"
 district_type = 5
@@ -695,13 +2526,17 @@ population = 60
 wealth_level = 5
 center_position = Vector2(503.80896, 123.28247)
 boundary_points = Array[Vector2]([Vector2(534.71405, 81.877106), Vector2(534.71405, 105.69965), Vector2(537.2915, 108.277115), Vector2(561.114, 108.277115), Vector2(561.114, 125.87711), Vector2(537.2915, 125.87711), Vector2(534.71405, 128.45457), Vector2(534.71405, 152.27711), Vector2(510.89148, 152.27711), Vector2(508.31403, 154.85457), Vector2(508.31403, 178.67711), Vector2(484.4915, 178.67711), Vector2(481.91403, 181.25458), Vector2(481.91403, 205.07712), Vector2(464.31403, 205.07712), Vector2(464.31403, 154.85457), Vector2(461.73657, 152.27711), Vector2(437.91403, 152.27711), Vector2(437.91403, 81.877106)])
-waypoints = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(525.4425, 94.29871), Vector2(543.9225, 125.098724), Vector2(508.76672, 143.57872), Vector2(488.4825, 163.86295)])
+entry_node_ids = Array[int]([16, 97])
+patrol_node_ids = Array[int]([16, 97, 93, 98])
+waypoints = Array[Vector2]([Vector2(503.80896, 123.28247), Vector2(521.7993, 138.44005), Vector2(526.27606, 99.023705), Vector2(512.82306, 160.18474)])
 
 [resource]
-script = ExtResource("3_uy04o")
-generator_version = 2
+script = ExtResource("5_v5rth")
+generator_version = 4
 seed = 642531
-road_paths = Array[PackedVector2Array]([PackedVector2Array(277.86227, 236.6004, 347.0623, 274.75107, 409.84454, 323.41446, 480, 360), PackedVector2Array(616.9038, 216.19235, 552.7445, 246.49283, 543.4493, 329.0236, 480, 360), PackedVector2Array(289.78198, 511.63934, 336.81183, 440.55048, 426.36035, 422.7975, 480, 360), PackedVector2Array(740.03455, 548.6457, 658.4852, 478.69406, 566.77454, 422.74908, 480, 360), PackedVector2Array(129.83836, 404.28333, 250.00891, 416.80246, 364.33218, 383.08548, 480, 360), PackedVector2Array(503.80896, 123.28247, 504.93854, 203.10017, 494.7808, 281.7826, 480, 360), PackedVector2Array(740.03455, 548.6457, 837.6514, 531.1524, 936, 518.4), PackedVector2Array(503.80896, 123.28247, 478.0321, 76.96797, 480, 24), PackedVector2Array(277.86227, 236.6004, 616.9038, 216.19235, 289.78198, 511.63934, 740.03455, 548.6457, 129.83836, 404.28333, 503.80896, 123.28247, 277.86227, 236.6004), PackedVector2Array(277.86227, 236.6004, 277.86227, 236.6004, 277.86227, 236.6004), PackedVector2Array(277.86227, 236.6004, 311.8184, 188.93396, 340.95868, 138.18011), PackedVector2Array(277.86227, 236.6004, 334.05637, 237.34654, 377.83908, 272.5801), PackedVector2Array(277.86227, 236.6004, 249.70605, 259.0232, 248.07828, 294.98013), PackedVector2Array(277.86227, 236.6004, 230.97044, 221.11044, 184.15869, 205.38013), PackedVector2Array(616.9038, 216.19235, 616.9038, 216.19235, 616.9038, 216.19235), PackedVector2Array(616.9038, 216.19235, 651.2831, 176.94797, 677.87115, 132.05771), PackedVector2Array(616.9038, 216.19235, 697.3843, 241.0731, 778.67114, 263.1773), PackedVector2Array(616.9038, 216.19235, 592.1066, 268.6771, 613.95154, 322.4577), PackedVector2Array(616.9038, 216.19235, 589.53094, 193.96826, 554.67114, 199.2577), PackedVector2Array(289.78198, 511.63934, 289.78198, 511.63934, 289.78198, 511.63934), PackedVector2Array(289.78198, 511.63934, 360.49622, 480.25708, 411.7346, 422.2918), PackedVector2Array(289.78198, 511.63934, 372.30533, 554.8583, 445.3346, 612.6918), PackedVector2Array(289.78198, 511.63934, 276.90298, 547.7135, 254.9346, 579.0918), PackedVector2Array(289.78198, 511.63934, 237.71849, 508.10043, 187.73459, 523.0918), PackedVector2Array(740.03455, 548.6457, 740.03455, 548.6457, 740.03455, 548.6457), PackedVector2Array(740.03455, 548.6457, 774.1734, 459.2213, 849.2104, 399.7937), PackedVector2Array(740.03455, 548.6457, 770.5927, 549.81024, 785.2908, 522.9937), PackedVector2Array(740.03455, 548.6457, 734.99133, 571.2806, 748.41034, 590.1937), PackedVector2Array(740.03455, 548.6457, 669.45685, 501.2132, 591.61035, 466.9937), PackedVector2Array(129.83836, 404.28333, 129.83836, 404.28333, 129.83836, 404.28333), PackedVector2Array(129.83836, 404.28333, 123.67056, 346.846, 128.55151, 289.285), PackedVector2Array(129.83836, 404.28333, 131.92906, 369.8457, 162.1515, 353.2046), PackedVector2Array(129.83836, 404.28333, 145.79492, 426.75107, 165.43192, 446.085), PackedVector2Array(129.83836, 404.28333, 123.53527, 421.45377, 106.15151, 415.76538), PackedVector2Array(503.80896, 123.28247, 503.80896, 123.28247, 503.80896, 123.28247), PackedVector2Array(503.80896, 123.28247, 544.43634, 112.578606, 543.1427, 70.58475), PackedVector2Array(503.80896, 123.28247, 539.39667, 144.35, 576.7427, 126.58474), PackedVector2Array(503.80896, 123.28247, 485.81522, 147.22987, 512.82306, 160.18474), PackedVector2Array(503.80896, 123.28247, 467.5109, 151.72702, 475.9427, 197.06516)])
-district_layouts = [SubResource("Resource_ymii5"), SubResource("Resource_7tip7"), SubResource("Resource_27m5y"), SubResource("Resource_r5ne4"), SubResource("Resource_esp4g"), SubResource("Resource_x744o")]
-secondary_district_layouts = [SubResource("Resource_tffu7"), SubResource("Resource_0625l"), SubResource("Resource_eupw7"), SubResource("Resource_f5vge"), SubResource("Resource_mui8l"), SubResource("Resource_hgi7b")]
-building_layouts = [SubResource("Resource_xrc0j"), SubResource("Resource_7vdol"), SubResource("Resource_ijp3d"), SubResource("Resource_v5rth"), SubResource("Resource_n0ici"), SubResource("Resource_4onnv"), SubResource("Resource_y8bpa"), SubResource("Resource_xdy3n"), SubResource("Resource_qevpn"), SubResource("Resource_8p4d3"), SubResource("Resource_p6weu"), SubResource("Resource_rwtve"), SubResource("Resource_dwcx4"), SubResource("Resource_awat7"), SubResource("Resource_t3x1n"), SubResource("Resource_fm18b"), SubResource("Resource_nkdyg"), SubResource("Resource_rtddg"), SubResource("Resource_yfodp"), SubResource("Resource_ln8uc"), SubResource("Resource_c4lda"), SubResource("Resource_27hng"), SubResource("Resource_5wwcj"), SubResource("Resource_d63u2"), SubResource("Resource_ik56k"), SubResource("Resource_mm60n"), SubResource("Resource_y112x"), SubResource("Resource_l000d"), SubResource("Resource_sxwah"), SubResource("Resource_gpsrh"), SubResource("Resource_nwsnh"), SubResource("Resource_qdtjn"), SubResource("Resource_nw7qh"), SubResource("Resource_k2orw"), SubResource("Resource_qwerr"), SubResource("Resource_7kupq"), SubResource("Resource_7kv16"), SubResource("Resource_2ytpf"), SubResource("Resource_edpk3"), SubResource("Resource_7kyuu"), SubResource("Resource_0qpks"), SubResource("Resource_8vedr"), SubResource("Resource_skjaa"), SubResource("Resource_ky127"), SubResource("Resource_hg62s"), SubResource("Resource_5ptwn"), SubResource("Resource_0fl1a"), SubResource("Resource_klqfs"), SubResource("Resource_tt8f1"), SubResource("Resource_jecrx"), SubResource("Resource_cs3fw"), SubResource("Resource_1md17"), SubResource("Resource_tyexp"), SubResource("Resource_h0klw"), SubResource("Resource_lutoj"), SubResource("Resource_hwnf6"), SubResource("Resource_lqta8"), SubResource("Resource_2va13"), SubResource("Resource_shkke"), SubResource("Resource_atr6j"), SubResource("Resource_xdh6a"), SubResource("Resource_wkhr3"), SubResource("Resource_d5bkr"), SubResource("Resource_iseg2"), SubResource("Resource_cniwn"), SubResource("Resource_jckgf"), SubResource("Resource_itb1a"), SubResource("Resource_raf33"), SubResource("Resource_juahb"), SubResource("Resource_djqrd"), SubResource("Resource_urcvv"), SubResource("Resource_48d5b"), SubResource("Resource_i1c4v"), SubResource("Resource_1xohq"), SubResource("Resource_varnj"), SubResource("Resource_ewawq"), SubResource("Resource_0r67s"), SubResource("Resource_gxnsv")]
+road_paths = Array[PackedVector2Array]([PackedVector2Array(277.86227, 236.6004, 347.0623, 274.75107, 409.84454, 323.41446, 480, 360), PackedVector2Array(616.9038, 216.19235, 552.7445, 246.49283, 543.4493, 329.0236, 480, 360), PackedVector2Array(289.78198, 511.63934, 336.81183, 440.55048, 426.36035, 422.7975, 480, 360), PackedVector2Array(740.03455, 548.6457, 658.4852, 478.69406, 566.77454, 422.74908, 480, 360), PackedVector2Array(129.83836, 404.28333, 250.00891, 416.80246, 364.33218, 383.08548, 480, 360), PackedVector2Array(503.80896, 123.28247, 504.93854, 203.10017, 494.7808, 281.7826, 480, 360), PackedVector2Array(740.03455, 548.6457, 837.6514, 531.1524, 936, 518.4), PackedVector2Array(503.80896, 123.28247, 478.0321, 76.96797, 480, 24), PackedVector2Array(277.86227, 236.6004, 616.9038, 216.19235, 289.78198, 511.63934, 740.03455, 548.6457, 129.83836, 404.28333, 503.80896, 123.28247, 277.86227, 236.6004), PackedVector2Array(277.86227, 236.6004, 277.86227, 236.6004, 277.86227, 236.6004), PackedVector2Array(277.86227, 236.6004, 311.8184, 188.93396, 340.95868, 138.18011), PackedVector2Array(277.86227, 236.6004, 334.05637, 237.34654, 377.83908, 272.5801), PackedVector2Array(277.86227, 236.6004, 249.70605, 259.0232, 248.07828, 294.98013), PackedVector2Array(277.86227, 236.6004, 230.97044, 221.11044, 184.15869, 205.38013), PackedVector2Array(340.95868, 138.18011, 342.76578, 185.85765, 360.90622, 229.0532, 377.83908, 272.5801), PackedVector2Array(377.83908, 272.5801, 334.33957, 278.6222, 287.36322, 264.52347, 248.07828, 294.98013), PackedVector2Array(248.07828, 294.98013, 238.37808, 256.83365, 209.19815, 232.58376, 184.15869, 205.38013), PackedVector2Array(616.9038, 216.19235, 616.9038, 216.19235, 616.9038, 216.19235), PackedVector2Array(616.9038, 216.19235, 640.3315, 169.012, 677.87115, 132.05771), PackedVector2Array(616.9038, 216.19235, 699.21423, 234.77246, 778.67114, 263.1773), PackedVector2Array(616.9038, 216.19235, 606.1079, 269.0661, 613.95154, 322.4577), PackedVector2Array(616.9038, 216.19235, 583.27747, 216.9489, 554.67114, 199.2577), PackedVector2Array(677.87115, 132.05771, 731.57635, 160.30807, 732.32153, 229.27225, 778.67114, 263.1773), PackedVector2Array(778.67114, 263.1773, 720.5758, 274.077, 666.3048, 295.6028, 613.95154, 322.4577), PackedVector2Array(613.95154, 322.4577, 592.9028, 282.0111, 569.4529, 242.71983, 554.67114, 199.2577), PackedVector2Array(289.78198, 511.63934, 289.78198, 511.63934, 289.78198, 511.63934), PackedVector2Array(289.78198, 511.63934, 352.1867, 468.91525, 411.7346, 422.2918), PackedVector2Array(289.78198, 511.63934, 374.4777, 551.5143, 445.3346, 612.6918), PackedVector2Array(289.78198, 511.63934, 269.62488, 543.9535, 254.9346, 579.0918), PackedVector2Array(289.78198, 511.63934, 235.84125, 491.3733, 187.73459, 523.0918), PackedVector2Array(411.7346, 422.2918, 403.79407, 489.1362, 411.32468, 553.25037, 445.3346, 612.6918), PackedVector2Array(445.3346, 612.6918, 386.02258, 577.94867, 314.33115, 613.3558, 254.9346, 579.0918), PackedVector2Array(254.9346, 579.0918, 229.98615, 563.4832, 226.4334, 522.1999, 187.73459, 523.0918), PackedVector2Array(740.03455, 548.6457, 740.03455, 548.6457, 740.03455, 548.6457), PackedVector2Array(740.03455, 548.6457, 789.12164, 470.18512, 849.2104, 399.7937), PackedVector2Array(740.03455, 548.6457, 758.7368, 528.89355, 785.2908, 522.9937), PackedVector2Array(740.03455, 548.6457, 738.1715, 570.6395, 748.41034, 590.1937), PackedVector2Array(740.03455, 548.6457, 675.5652, 490.10974, 591.61035, 466.9937), PackedVector2Array(849.2104, 399.7937, 837.1927, 445.67966, 791.0892, 473.881, 785.2908, 522.9937), PackedVector2Array(785.2908, 522.9937, 768.9145, 543.153, 747.98987, 560.8161, 748.41034, 590.1937), PackedVector2Array(748.41034, 590.1937, 682.72723, 566.2026, 628.70544, 527.3696, 591.61035, 466.9937), PackedVector2Array(129.83836, 404.28333, 129.83836, 404.28333, 129.83836, 404.28333), PackedVector2Array(129.83836, 404.28333, 148.23495, 346.5711, 128.55151, 289.285), PackedVector2Array(129.83836, 404.28333, 167.03986, 392.05728, 162.1515, 353.2046), PackedVector2Array(129.83836, 404.28333, 158.15564, 416.22607, 165.43192, 446.085), PackedVector2Array(129.83836, 404.28333, 110.740005, 395.05783, 106.15151, 415.76538), PackedVector2Array(128.55151, 289.285, 121.16638, 320.361, 134.7616, 340.40845, 162.1515, 353.2046), PackedVector2Array(162.1515, 353.2046, 155.42502, 384.44092, 187.34163, 414.3124, 165.43192, 446.085), PackedVector2Array(165.43192, 446.085, 155.66191, 416.44592, 134.5769, 408.92975, 106.15151, 415.76538), PackedVector2Array(503.80896, 123.28247, 503.80896, 123.28247, 503.80896, 123.28247), PackedVector2Array(503.80896, 123.28247, 526.27606, 99.023705, 543.1427, 70.58475), PackedVector2Array(503.80896, 123.28247, 541.3507, 101.19336, 576.7427, 126.58474), PackedVector2Array(503.80896, 123.28247, 521.7993, 138.44005, 512.82306, 160.18474), PackedVector2Array(503.80896, 123.28247, 500.3148, 164.11641, 475.9427, 197.06516), PackedVector2Array(543.1427, 70.58475, 551.1045, 91.19434, 577.9735, 100.459564, 576.7427, 126.58474), PackedVector2Array(576.7427, 126.58474, 564.5891, 155.19705, 542.0947, 164.13737, 512.82306, 160.18474), PackedVector2Array(512.82306, 160.18474, 518.8434, 190.79195, 490.73004, 187.26556, 475.9427, 197.06516)])
+road_nodes = [SubResource("Resource_40avo"), SubResource("Resource_isc58"), SubResource("Resource_5e4tv"), SubResource("Resource_m3qfr"), SubResource("Resource_3geb4"), SubResource("Resource_56sjs"), SubResource("Resource_eollt"), SubResource("Resource_66p83"), SubResource("Resource_fy4c1"), SubResource("Resource_djinh"), SubResource("Resource_nj0pk"), SubResource("Resource_vyymq"), SubResource("Resource_vwgmr"), SubResource("Resource_qf7hf"), SubResource("Resource_d836h"), SubResource("Resource_q0h5u"), SubResource("Resource_hp86g"), SubResource("Resource_7m4ib"), SubResource("Resource_0uiri"), SubResource("Resource_nx5vu"), SubResource("Resource_8uyxv"), SubResource("Resource_t3ju1"), SubResource("Resource_ckdif"), SubResource("Resource_ugnm2"), SubResource("Resource_qnf05"), SubResource("Resource_e11xi"), SubResource("Resource_02mrg"), SubResource("Resource_b81rh"), SubResource("Resource_10fvy"), SubResource("Resource_ud0ji"), SubResource("Resource_n8rt3"), SubResource("Resource_17iyc"), SubResource("Resource_hneg6"), SubResource("Resource_3hyka"), SubResource("Resource_bed1j"), SubResource("Resource_386yl"), SubResource("Resource_aotkp"), SubResource("Resource_o6s26"), SubResource("Resource_3s7h0"), SubResource("Resource_1bopv"), SubResource("Resource_mo3e4"), SubResource("Resource_ccxb1"), SubResource("Resource_sj0sq"), SubResource("Resource_f5rib"), SubResource("Resource_18obt"), SubResource("Resource_80vt5"), SubResource("Resource_ifxrj"), SubResource("Resource_uxcmc"), SubResource("Resource_e02fh"), SubResource("Resource_bg0ki"), SubResource("Resource_jxc6j"), SubResource("Resource_q8pyk"), SubResource("Resource_ak24u"), SubResource("Resource_hp7i0"), SubResource("Resource_v2b6n"), SubResource("Resource_1676q"), SubResource("Resource_vxmdx"), SubResource("Resource_4ragw"), SubResource("Resource_nt4f5"), SubResource("Resource_cudcp"), SubResource("Resource_nfd0l"), SubResource("Resource_6e2qe"), SubResource("Resource_wmg6r"), SubResource("Resource_jquoy"), SubResource("Resource_ugrpu"), SubResource("Resource_qefvo"), SubResource("Resource_qmdam"), SubResource("Resource_hns2g"), SubResource("Resource_mnmkq"), SubResource("Resource_jynpx"), SubResource("Resource_eo43m"), SubResource("Resource_itv1u"), SubResource("Resource_engld"), SubResource("Resource_knmbg"), SubResource("Resource_lmsyi"), SubResource("Resource_aceh8"), SubResource("Resource_ienvl"), SubResource("Resource_8kjhb"), SubResource("Resource_u28n4"), SubResource("Resource_nh7i7"), SubResource("Resource_oeoy1"), SubResource("Resource_57n7w"), SubResource("Resource_20utb"), SubResource("Resource_d1y30"), SubResource("Resource_ufvgf"), SubResource("Resource_4ibna"), SubResource("Resource_dutar"), SubResource("Resource_ie1pl"), SubResource("Resource_ixyp2"), SubResource("Resource_ih4i6"), SubResource("Resource_smbpu"), SubResource("Resource_b2nc3"), SubResource("Resource_yw21b"), SubResource("Resource_0p18e"), SubResource("Resource_kf0rq"), SubResource("Resource_jp0uu"), SubResource("Resource_v2saw"), SubResource("Resource_wek28"), SubResource("Resource_8kyb4"), SubResource("Resource_hf52m"), SubResource("Resource_me4x1"), SubResource("Resource_f4f02"), SubResource("Resource_21wf7"), SubResource("Resource_rasnl"), SubResource("Resource_e8pi0"), SubResource("Resource_6hkpp"), SubResource("Resource_y2p40")]
+road_edges = [SubResource("Resource_x744o"), SubResource("Resource_tffu7"), SubResource("Resource_0625l"), SubResource("Resource_eupw7"), SubResource("Resource_f5vge"), SubResource("Resource_mui8l"), SubResource("Resource_hgi7b"), SubResource("Resource_xuhq3"), SubResource("Resource_fuxl3"), SubResource("Resource_qrfqe"), SubResource("Resource_y1uwd"), SubResource("Resource_qdbmw"), SubResource("Resource_6nxm7"), SubResource("Resource_7wbw0"), SubResource("Resource_xbqop"), SubResource("Resource_i2yc0"), SubResource("Resource_1anug"), SubResource("Resource_l2suc"), SubResource("Resource_wjelu"), SubResource("Resource_k0awx"), SubResource("Resource_o7a6g"), SubResource("Resource_bqh06"), SubResource("Resource_pi43t"), SubResource("Resource_puilu"), SubResource("Resource_vj241"), SubResource("Resource_l3eso"), SubResource("Resource_rrw20"), SubResource("Resource_h2qqh"), SubResource("Resource_gk1lq"), SubResource("Resource_5472d"), SubResource("Resource_djd0n"), SubResource("Resource_y6a1h"), SubResource("Resource_hff6s"), SubResource("Resource_nfid8"), SubResource("Resource_utpaf"), SubResource("Resource_l1n46"), SubResource("Resource_ftkxx"), SubResource("Resource_4noxg"), SubResource("Resource_pnr82"), SubResource("Resource_u44uh"), SubResource("Resource_r2hdu"), SubResource("Resource_pa0h7"), SubResource("Resource_a5nbv"), SubResource("Resource_sqtdv"), SubResource("Resource_suf26"), SubResource("Resource_d6i6x"), SubResource("Resource_0mke7"), SubResource("Resource_h3oj1"), SubResource("Resource_50tbq"), SubResource("Resource_s0wl7"), SubResource("Resource_71wke"), SubResource("Resource_km5vm"), SubResource("Resource_y15jh"), SubResource("Resource_gwyi6"), SubResource("Resource_xdv5l"), SubResource("Resource_8d6ud"), SubResource("Resource_t5u31"), SubResource("Resource_3nayv"), SubResource("Resource_1ads7"), SubResource("Resource_jhq3h"), SubResource("Resource_rqwbi"), SubResource("Resource_6iwh1"), SubResource("Resource_2br6h"), SubResource("Resource_0qma5"), SubResource("Resource_xl6xq"), SubResource("Resource_lfdyy"), SubResource("Resource_gep1b"), SubResource("Resource_ql0en"), SubResource("Resource_6b7gc"), SubResource("Resource_268qs"), SubResource("Resource_0h5ms"), SubResource("Resource_q51yf"), SubResource("Resource_cepi7"), SubResource("Resource_aachd"), SubResource("Resource_7bbs4"), SubResource("Resource_ygfda"), SubResource("Resource_gth1q"), SubResource("Resource_mgk1f"), SubResource("Resource_xvayn"), SubResource("Resource_5rhtx"), SubResource("Resource_yvjle"), SubResource("Resource_iylqn"), SubResource("Resource_68cxv"), SubResource("Resource_udiks"), SubResource("Resource_2nw27"), SubResource("Resource_a0y1b"), SubResource("Resource_fjqkg"), SubResource("Resource_3o50k"), SubResource("Resource_soeej"), SubResource("Resource_sq01r"), SubResource("Resource_yoqpp"), SubResource("Resource_osfb3"), SubResource("Resource_jaj8j"), SubResource("Resource_28mnb"), SubResource("Resource_4d7qe"), SubResource("Resource_35u5r"), SubResource("Resource_shm33"), SubResource("Resource_sxage"), SubResource("Resource_cdc7d"), SubResource("Resource_wwlgi"), SubResource("Resource_ptcve"), SubResource("Resource_7m1y2"), SubResource("Resource_04kb0"), SubResource("Resource_apj83"), SubResource("Resource_ik26w"), SubResource("Resource_aff52"), SubResource("Resource_y1iai"), SubResource("Resource_3s7va"), SubResource("Resource_jlnhh"), SubResource("Resource_xy14v"), SubResource("Resource_ljgic"), SubResource("Resource_7wlv8"), SubResource("Resource_sgmsi"), SubResource("Resource_hvmld"), SubResource("Resource_3fmqo"), SubResource("Resource_raewk"), SubResource("Resource_sywpg"), SubResource("Resource_v5ffb"), SubResource("Resource_i1vc2"), SubResource("Resource_jksp5"), SubResource("Resource_cpgcb"), SubResource("Resource_gs4mx"), SubResource("Resource_utggo"), SubResource("Resource_ne5uf"), SubResource("Resource_b2g5k"), SubResource("Resource_j2tap"), SubResource("Resource_ncfqk"), SubResource("Resource_pmx6a"), SubResource("Resource_4ek7j"), SubResource("Resource_sqiqa")]
+district_layouts = [SubResource("Resource_gxnsv"), SubResource("Resource_ymii5"), SubResource("Resource_7tip7"), SubResource("Resource_27m5y"), SubResource("Resource_r5ne4"), SubResource("Resource_esp4g")]
+secondary_district_layouts = [SubResource("Resource_ga5no"), SubResource("Resource_4ko52"), SubResource("Resource_5jls4"), SubResource("Resource_wdf3t"), SubResource("Resource_uqmnj"), SubResource("Resource_ef78y")]
+building_layouts = [SubResource("Resource_n0ici"), SubResource("Resource_4onnv"), SubResource("Resource_y8bpa"), SubResource("Resource_xdy3n"), SubResource("Resource_qevpn"), SubResource("Resource_8p4d3"), SubResource("Resource_p6weu"), SubResource("Resource_rwtve"), SubResource("Resource_dwcx4"), SubResource("Resource_awat7"), SubResource("Resource_t3x1n"), SubResource("Resource_fm18b"), SubResource("Resource_nkdyg"), SubResource("Resource_rtddg"), SubResource("Resource_yfodp"), SubResource("Resource_ln8uc"), SubResource("Resource_c4lda"), SubResource("Resource_27hng"), SubResource("Resource_5wwcj"), SubResource("Resource_d63u2"), SubResource("Resource_ik56k"), SubResource("Resource_mm60n"), SubResource("Resource_y112x"), SubResource("Resource_l000d"), SubResource("Resource_sxwah"), SubResource("Resource_gpsrh"), SubResource("Resource_nwsnh"), SubResource("Resource_qdtjn"), SubResource("Resource_nw7qh"), SubResource("Resource_k2orw"), SubResource("Resource_qwerr"), SubResource("Resource_7kupq"), SubResource("Resource_7kv16"), SubResource("Resource_2ytpf"), SubResource("Resource_edpk3"), SubResource("Resource_7kyuu"), SubResource("Resource_0qpks"), SubResource("Resource_8vedr"), SubResource("Resource_skjaa"), SubResource("Resource_ky127"), SubResource("Resource_hg62s"), SubResource("Resource_5ptwn"), SubResource("Resource_0fl1a"), SubResource("Resource_klqfs"), SubResource("Resource_tt8f1"), SubResource("Resource_jecrx"), SubResource("Resource_cs3fw"), SubResource("Resource_1md17"), SubResource("Resource_tyexp"), SubResource("Resource_h0klw"), SubResource("Resource_lutoj"), SubResource("Resource_hwnf6"), SubResource("Resource_lqta8"), SubResource("Resource_2va13"), SubResource("Resource_shkke"), SubResource("Resource_atr6j"), SubResource("Resource_xdh6a"), SubResource("Resource_wkhr3"), SubResource("Resource_d5bkr"), SubResource("Resource_iseg2"), SubResource("Resource_cniwn"), SubResource("Resource_jckgf"), SubResource("Resource_itb1a"), SubResource("Resource_raf33"), SubResource("Resource_juahb"), SubResource("Resource_djqrd"), SubResource("Resource_urcvv"), SubResource("Resource_48d5b"), SubResource("Resource_i1c4v"), SubResource("Resource_1xohq"), SubResource("Resource_varnj"), SubResource("Resource_ewawq"), SubResource("Resource_0r67s")]

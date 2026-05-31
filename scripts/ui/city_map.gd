@@ -13,7 +13,6 @@ const DISTRICT_COLORS := {
 const GENERIC_BUILDING_COLOR := Color(0.18, 0.16, 0.14, 0.72)
 const LANDMARK_BUILDING_COLOR := Color(0.83, 0.77, 0.57, 0.92)
 const ROAD_SHADOW_COLOR := Color(0.07, 0.06, 0.05, 0.65)
-const ROAD_COLOR := Color(0.78, 0.73, 0.63, 0.92)
 const BASE_DISTRICT_ALPHA := 0.62
 const HOVER_DISTRICT_ALPHA := 0.82
 const BASE_LANDMARK_SCALE := 1.35
@@ -97,8 +96,12 @@ func _build_map() -> void:
 	for district: DistrictData in DistrictManager.get_all_districts():
 		_create_district_visual(district)
 
-	for road_path in layout.road_paths:
-		_create_road_visual(road_path)
+	if not layout.road_edges.is_empty():
+		for road_edge in layout.road_edges:
+			_create_road_visual(road_edge.path_points, road_edge.road_class)
+	else:
+		for road_path in layout.road_paths:
+			_create_road_visual(road_path, "street")
 
 	for building_layout in layout.building_layouts:
 		_create_building_visual(building_layout)
@@ -172,25 +175,52 @@ func _create_district_visual(district: DistrictData) -> void:
 	_district_overlay_node.add_child(danger_label)
 	_district_danger_labels[district.id] = danger_label
 
-func _create_road_visual(road_path: PackedVector2Array) -> void:
+func _create_road_visual(road_path, road_class: String) -> void:
 	if road_path.size() < 2:
 		return
 
+	var road_width := _get_road_width(road_class)
+	var road_color := _get_road_color(road_class)
+
 	var shadow := Line2D.new()
-	shadow.width = 8.0
+	shadow.width = road_width + 3.0
 	shadow.default_color = ROAD_SHADOW_COLOR
 	shadow.antialiased = true
 	shadow.round_precision = 8
-	shadow.points = road_path
+	shadow.points = PackedVector2Array(road_path)
 	_roads_node.add_child(shadow)
 
 	var road := Line2D.new()
-	road.width = 4.5
-	road.default_color = ROAD_COLOR
+	road.width = road_width
+	road.default_color = road_color
 	road.antialiased = true
 	road.round_precision = 8
-	road.points = road_path
+	road.points = PackedVector2Array(road_path)
 	_roads_node.add_child(road)
+
+func _get_road_width(road_class: String) -> float:
+	match road_class:
+		"arterial":
+			return 6.0
+		"street":
+			return 4.2
+		"alley":
+			return 2.8
+		"trail":
+			return 2.0
+	return 4.2
+
+func _get_road_color(road_class: String) -> Color:
+	match road_class:
+		"arterial":
+			return Color(0.84, 0.79, 0.67, 0.95)
+		"street":
+			return Color(0.78, 0.73, 0.63, 0.92)
+		"alley":
+			return Color(0.67, 0.63, 0.56, 0.82)
+		"trail":
+			return Color(0.58, 0.54, 0.46, 0.74)
+	return Color(0.78, 0.73, 0.63, 0.92)
 
 func _create_building_visual(building_layout) -> void:
 	if building_layout.footprint.size() < 3:
