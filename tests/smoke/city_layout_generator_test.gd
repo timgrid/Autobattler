@@ -22,6 +22,7 @@ func _run() -> void:
 	var layout_a = generator.generate(642531, {})
 	var layout_b = generator.generate(642531, {})
 	var layout_c = generator.generate(642532, {})
+	var walled_preset_layout = generator.generate(642531, {"preset_id": "walled_market_town"})
 	var temple_preset_layout = generator.generate(642531, {"preset_id": "temple_civic_city"})
 	var slum_preset_layout = generator.generate(642531, {"preset_id": "slum_heavy_river_city"})
 	var default_layout = RepositoryScript.load_or_create_default()
@@ -31,6 +32,7 @@ func _run() -> void:
 	_assert(layout_a.get_core_district_layouts().size() == 6, "Generated layout should contain six core districts.")
 	_assert(layout_a.periphery_layouts.size() >= 3, "Generated layout should contain lightweight periphery zones.")
 	_assert(layout_a.preset_id == "compact_port_city", "Default generation should use the compact_port_city preset.")
+	_assert(walled_preset_layout.preset_id == "walled_market_town", "Preset generation should persist preset_id.")
 	_assert(temple_preset_layout.preset_id == "temple_civic_city", "Preset generation should persist preset_id.")
 	_assert(slum_preset_layout.preset_id == "slum_heavy_river_city", "Preset generation should persist preset_id.")
 	_assert(_layouts_match(layout_a, layout_b), "Same seed should produce identical layout geometry.")
@@ -47,6 +49,7 @@ func _run() -> void:
 	_check_no_core_overlap(layout_a)
 	_check_arterial_backbone(layout_a)
 	_check_periphery_approaches(layout_a)
+	_check_gate_and_wall_semantics(walled_preset_layout)
 	_check_buildings_do_not_overlap(layout_a)
 	_check_buildings_clear_roads(layout_a)
 	_check_buildings_in_districts(layout_a)
@@ -204,6 +207,25 @@ func _check_periphery_approaches(layout) -> void:
 		if has_outer_arterial:
 			break
 	_assert(has_outer_arterial, "Generated layout should expose arterial approaches that reach the city edge.")
+
+func _check_gate_and_wall_semantics(layout) -> void:
+	var gatehouse_count := 0
+	var wall_segment_count := 0
+	for building_layout in layout.building_layouts:
+		if building_layout.building_id.begins_with("gatehouse_"):
+			gatehouse_count += 1
+			_assert(building_layout.access_node_id >= 0, "Gatehouse landmark should resolve to an access node.")
+			var near_edge := building_layout.position.x <= 180.0 \
+				or building_layout.position.y <= 180.0 \
+				or building_layout.position.x >= layout.city_size.x - 180.0 \
+				or building_layout.position.y >= layout.city_size.y - 180.0
+			_assert(near_edge, "Gatehouse landmark should stay near the city edge.")
+		elif building_layout.building_id.begins_with("wall_segment_"):
+			wall_segment_count += 1
+			_assert(building_layout.access_node_id >= 0, "Wall segment should resolve to a nearby road node.")
+
+	_assert(gatehouse_count >= 2, "Walled preset should generate at least two gatehouse landmarks.")
+	_assert(wall_segment_count >= 2, "Walled preset should generate wall segments near gate approaches.")
 
 func _check_smoothed_roads(layout) -> void:
 	var max_points := 0

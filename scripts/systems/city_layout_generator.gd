@@ -178,7 +178,7 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 9
+	layout.generator_version = 10
 	var preset_id: String = settings.get("preset_id", PRESET_ORDER[0])
 	var preset: Dictionary = PRESET_SPECS.get(preset_id, PRESET_SPECS[PRESET_ORDER[0]])
 	layout.preset_id = preset_id
@@ -461,6 +461,8 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 	var occupied_by_district: Dictionary = {}
 	for district_layout in layout.district_layouts:
 		occupied_by_district[district_layout.district_id] = []
+	for periphery_layout in layout.periphery_layouts:
+		occupied_by_district[periphery_layout.district_id] = []
 
 	for spec in LANDMARK_SPECS:
 		var district_layout = _find_core_district_by_type(layout.district_layouts, spec["district_type"])
@@ -492,9 +494,12 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 				occupied_rects.append(building.get_bounds())
 		occupied_by_district[district_layout.district_id] = occupied_rects
 
+	for building in _build_periphery_gate_landmarks(layout, road_clearance, occupied_by_district):
+		buildings.append(building)
+
 	for periphery_layout in layout.periphery_layouts:
 		var bounds := _get_bounds(periphery_layout.boundary_points)
-		var occupied_rects: Array = []
+		var occupied_rects: Array = occupied_by_district.get(periphery_layout.district_id, [])
 		var roadside_count := 3 if periphery_layout.district_type == DistrictData.DistrictType.PORT else 2
 		if periphery_layout.district_type == DistrictData.DistrictType.SLUMS:
 			roadside_count = 4
@@ -508,8 +513,77 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 				building.access_node_id = _find_nearest_road_node_id(layout.road_nodes, building.position)
 				buildings.append(building)
 				occupied_rects.append(building.get_bounds())
+		occupied_by_district[periphery_layout.district_id] = occupied_rects
 
 	return buildings
+
+func _build_periphery_gate_landmarks(layout, road_clearance: float, occupied_by_district: Dictionary) -> Array:
+	var result: Array = []
+	var is_walled_preset: bool = layout.preset_id == "walled_market_town"
+	for periphery_layout in layout.periphery_layouts:
+		var bounds := _get_bounds(periphery_layout.boundary_points)
+		var occupied_rects: Array = occupied_by_district.get(periphery_layout.district_id, [])
+		var nearest_node_id := _find_nearest_road_node_id(layout.road_nodes, periphery_layout.center_position)
+		var nearest_node_position: Vector2 = layout.get_road_node_position(nearest_node_id)
+		var layout_name: String = periphery_layout.district_name
+		var should_place_gate: bool = "ворот" in layout_name or "тракт" in layout_name
+		var should_place_watchtower: bool = periphery_layout.district_type == DistrictData.DistrictType.PORT
+
+		if should_place_gate:
+			var gatehouse = _build_named_landmark_with_preference(
+				"gatehouse_%d" % periphery_layout.district_id,
+				"Городские ворота",
+				periphery_layout,
+				bounds,
+				Vector2(30, 22),
+				layout,
+				maxf(road_clearance * 0.72, 8.0),
+				occupied_rects,
+				nearest_node_position
+			)
+			if gatehouse:
+				gatehouse.access_node_id = nearest_node_id
+				result.append(gatehouse)
+				occupied_rects.append(gatehouse.get_bounds())
+
+		if should_place_watchtower:
+			var tower = _build_named_landmark_with_preference(
+				"watchtower_periphery_%d" % periphery_layout.district_id,
+				"Сторожевая башня",
+				periphery_layout,
+				bounds,
+				Vector2(22, 20),
+				layout,
+				maxf(road_clearance * 0.74, 8.0),
+				occupied_rects,
+				nearest_node_position
+			)
+			if tower:
+				tower.access_node_id = nearest_node_id
+				result.append(tower)
+				occupied_rects.append(tower.get_bounds())
+
+		if is_walled_preset and should_place_gate:
+			var flank_points := _get_gate_flank_points(periphery_layout)
+			for flank_index in range(flank_points.size()):
+				var wall_segment = _build_named_landmark_with_preference(
+					"wall_segment_%d_%d" % [periphery_layout.district_id, flank_index],
+					"Городская стена",
+					periphery_layout,
+					bounds,
+					Vector2(22, 14),
+					layout,
+					maxf(road_clearance * 0.68, 7.0),
+					occupied_rects,
+					flank_points[flank_index]
+				)
+				if wall_segment:
+					wall_segment.access_node_id = _find_nearest_road_node_id(layout.road_nodes, wall_segment.position)
+					result.append(wall_segment)
+					occupied_rects.append(wall_segment.get_bounds())
+
+		occupied_by_district[periphery_layout.district_id] = occupied_rects
+	return result
 
 func _build_road_graph(road_records: Array[Dictionary]) -> Dictionary:
 	var road_nodes: Array = []
@@ -1081,7 +1155,24 @@ func _build_landmark_with_fallback(spec: Dictionary, district_layout, bounds: Re
 			return building
 	return null
 
-func _build_building_in_district(building_id: String, building_name: String, district_layout, bounds: Rect2, size: Vector2, layout, road_clearance: float, occupied_rects: Array, frontage_mode: String):
+func _build_named_landmark_with_preference(building_id: String, building_name: String, district_layout, bounds: Rect2, size: Vector2, layout, road_clearance: float, occupied_rects: Array, preferred_point: Vector2):
+	var building = _build_building_in_district(
+		building_id,
+		building_name,
+		district_layout,
+		bounds,
+		size,
+		layout,
+		road_clearance,
+		occupied_rects,
+		"landmark",
+		preferred_point
+	)
+	if building:
+		building.is_landmark = true
+	return building
+
+func _build_building_in_district(building_id: String, building_name: String, district_layout, bounds: Rect2, size: Vector2, layout, road_clearance: float, occupied_rects: Array, frontage_mode: String, preferred_point: Vector2 = Vector2.INF):
 	var position := _find_buildable_point(
 		district_layout.boundary_points,
 		bounds,
@@ -1091,7 +1182,8 @@ func _build_building_in_district(building_id: String, building_name: String, dis
 		district_layout,
 		road_clearance,
 		occupied_rects,
-		frontage_mode
+		frontage_mode,
+		preferred_point
 	)
 	if position == Vector2.INF:
 		return null
@@ -1234,7 +1326,7 @@ func _make_building_footprint(center_position: Vector2, size: Vector2 = Vector2(
 		center_position + Vector2(-half.x, half.y),
 	]
 
-func _find_buildable_point(polygon: Array[Vector2], bounds: Rect2, fallback_center: Vector2, size: Vector2, layout, district_layout, road_clearance: float, occupied_rects: Array, frontage_mode: String) -> Vector2:
+func _find_buildable_point(polygon: Array[Vector2], bounds: Rect2, fallback_center: Vector2, size: Vector2, layout, district_layout, road_clearance: float, occupied_rects: Array, frontage_mode: String, preferred_point: Vector2 = Vector2.INF) -> Vector2:
 	if polygon.is_empty():
 		return Vector2.INF
 
@@ -1247,16 +1339,21 @@ func _find_buildable_point(polygon: Array[Vector2], bounds: Rect2, fallback_cent
 		)
 		var footprint := _make_building_footprint(candidate, size)
 		if _is_footprint_valid(footprint, polygon, layout.road_paths, road_clearance, occupied_rects):
-			var score := _score_frontage_candidate(candidate, layout, district_layout, frontage_mode, road_clearance)
+			var score := _score_frontage_candidate(candidate, layout, district_layout, frontage_mode, road_clearance, preferred_point)
 			if score > best_score:
 				best_score = score
 				best_candidate = candidate
 
-	var fallback_footprint := _make_building_footprint(fallback_center, size)
-	if _is_footprint_valid(fallback_footprint, polygon, layout.road_paths, road_clearance, occupied_rects):
-		var fallback_score := _score_frontage_candidate(fallback_center, layout, district_layout, frontage_mode, road_clearance)
-		if fallback_score > best_score:
-			best_candidate = fallback_center
+	var fallback_points: Array[Vector2] = []
+	if preferred_point != Vector2.INF:
+		fallback_points.append(preferred_point)
+	fallback_points.append(fallback_center)
+	for fallback_point in fallback_points:
+		var fallback_footprint := _make_building_footprint(fallback_point, size)
+		if _is_footprint_valid(fallback_footprint, polygon, layout.road_paths, road_clearance, occupied_rects):
+			var fallback_score := _score_frontage_candidate(fallback_point, layout, district_layout, frontage_mode, road_clearance, preferred_point)
+			if fallback_score > best_score:
+				best_candidate = fallback_point
 
 	return best_candidate
 
@@ -1293,7 +1390,7 @@ func _distance_to_polyline(point: Vector2, polyline: PackedVector2Array) -> floa
 		best = minf(best, Geometry2D.get_closest_point_to_segment(point, polyline[index], polyline[index + 1]).distance_to(point))
 	return best
 
-func _score_frontage_candidate(position: Vector2, layout, district_layout, frontage_mode: String, road_clearance: float) -> float:
+func _score_frontage_candidate(position: Vector2, layout, district_layout, frontage_mode: String, road_clearance: float, preferred_point: Vector2 = Vector2.INF) -> float:
 	var best_arterial := INF
 	var best_street := INF
 	var best_alley := INF
@@ -1338,8 +1435,24 @@ func _score_frontage_candidate(position: Vector2, layout, district_layout, front
 		score = 0.0
 		score += _distance_band_score(best_arterial, arterial_target + 6.0, 22.0) * 0.90
 		score += _distance_band_score(best_street, street_target + 4.0, 18.0) * 0.55
+	elif preferred_point != Vector2.INF:
+		score += _distance_band_score(position.distance_to(preferred_point), 0.0, 54.0) * 1.75
 
 	return score
+
+func _get_gate_flank_points(periphery_layout) -> Array[Vector2]:
+	if periphery_layout.boundary_points.size() < 4:
+		return [periphery_layout.center_position]
+
+	var sorted_points: Array[Vector2] = periphery_layout.boundary_points.duplicate()
+	sorted_points.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return a.distance_squared_to(periphery_layout.center_position) > b.distance_squared_to(periphery_layout.center_position)
+	)
+
+	var result: Array[Vector2] = []
+	for point in sorted_points.slice(0, mini(2, sorted_points.size())):
+		result.append(periphery_layout.center_position.lerp(point, 0.45))
+	return result
 
 func _distance_band_score(distance: float, target: float, tolerance: float) -> float:
 	if distance == INF:

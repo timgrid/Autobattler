@@ -13,6 +13,10 @@
 ## City Navigation Model
 - District identity stays polygon-based, but movement is road-graph-based.
 - `CityLayoutData` owns both render geometry (`road_paths`, district boundaries, building footprints) and navigation geometry (`road_nodes`, `road_edges`).
+- The generator also exposes a lightweight periphery shell around the core city:
+  - approach roads extend to the map edge
+  - periphery polygons provide visual outskirts without becoming full gameplay districts
+  - gatehouses, watchtowers, and wall segments can be attached as layout landmarks for road-facing choke points
 - Core districts also expose access metadata on top of the graph:
   - `primary_entry_node_ids` for trunk ingress
   - `secondary_entry_node_ids` for alternate/local ingress
@@ -53,6 +57,7 @@ Keep managers authoritative. Systems should not become hidden state stores.
 ## Debug and Tuning
 - `CityMap` exposes a runtime navigation overlay toggle on `F3`.
 - `city_layout_preview.gd` renders the same access metadata in the editor tool.
+- Periphery and gate/wall landmarks should remain aligned with arterial approaches; they are visual morphology first, but they must still resolve to valid road access nodes.
 - The overlay uses:
   - `P` for primary entries
   - `S` for secondary entries

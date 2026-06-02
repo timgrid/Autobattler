@@ -26,6 +26,7 @@ Use this list after every non-trivial LLM patch.
 - Manual crime response starts with squad travel instead of immediate combat resolution.
 - Default patrol plans still use arterial trunk movement and include hotspot coverage.
 - Dangerous districts still produce patrol plans at least as deep as safe civic districts.
+- Walled/periphery presets still generate gate/wall landmarks near outer approaches with valid access nodes.
 
 ## Persistence
 - Save succeeds after a fresh boot.
@@ -41,6 +42,7 @@ Use this list after every non-trivial LLM patch.
 - Crime and investigation overlays do not offer duplicate dispatch while a squad is already assigned.
 - Runtime debug overlay still toggles without breaking map interaction.
 - Generator preview still renders district access markers after regeneration.
+- Periphery visuals and gate/wall landmarks still render without collapsing hover or route overlays.
 
 ## Verification Command
 Run:

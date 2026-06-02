@@ -74,6 +74,10 @@ The day loop already depends on explicit game states and should remain the refer
 - The city road graph is the movement source of truth.
 - District polygons remain authoritative for territory, UI, and balancing, not for free-form movement.
 - Landmark/building interactions may use world positions for display, but travel and ETA logic must resolve through nearest graph nodes.
+- Lightweight periphery geometry may add non-core gate, wall, and watchtower landmarks:
+  - they are layout-level structures, not standalone manager-owned gameplay districts
+  - each such landmark should still resolve to a valid `access_node_id`
+  - `walled_market_town` may add wall segments near gate approaches, but this must not break route graph validity
 - District access metadata sits between geometry and behavior:
   - `primary entries` represent preferred trunk ingress
   - `secondary entries` represent alternate/local ingress
