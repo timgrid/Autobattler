@@ -23,6 +23,11 @@ const PRESET_SPECS := {
 		"building_density_mult": 1.08,
 		"road_clearance_bias": -2.0,
 		"alley_bonus": 0,
+		"arterial_jitter_scale": 0.80,
+		"street_jitter_scale": 0.90,
+		"alley_jitter_scale": 0.80,
+		"street_spine_bonus": 1,
+		"extra_dock_connectors": true,
 		"anchor_overrides": {
 			DistrictData.DistrictType.PORT: Vector2(0.78, 0.76),
 			DistrictData.DistrictType.COMMERCIAL: Vector2(0.64, 0.31),
@@ -35,6 +40,11 @@ const PRESET_SPECS := {
 		"building_density_mult": 0.94,
 		"road_clearance_bias": 4.0,
 		"alley_bonus": -1,
+		"arterial_jitter_scale": 0.55,
+		"street_jitter_scale": 0.70,
+		"alley_jitter_scale": 0.70,
+		"street_spine_bonus": 0,
+		"extra_market_spokes": true,
 		"anchor_overrides": {
 			DistrictData.DistrictType.COMMERCIAL: Vector2(0.53, 0.36),
 			DistrictData.DistrictType.PALACE: Vector2(0.50, 0.19),
@@ -48,6 +58,11 @@ const PRESET_SPECS := {
 		"building_density_mult": 0.98,
 		"road_clearance_bias": 2.0,
 		"alley_bonus": 0,
+		"arterial_jitter_scale": 0.45,
+		"street_jitter_scale": 0.70,
+		"alley_jitter_scale": 0.75,
+		"street_spine_bonus": 0,
+		"ceremonial_spokes": true,
 		"anchor_overrides": {
 			DistrictData.DistrictType.TEMPLE: Vector2(0.41, 0.28),
 			DistrictData.DistrictType.PALACE: Vector2(0.57, 0.24),
@@ -61,6 +76,11 @@ const PRESET_SPECS := {
 		"building_density_mult": 1.18,
 		"road_clearance_bias": -4.0,
 		"alley_bonus": 2,
+		"arterial_jitter_scale": 1.10,
+		"street_jitter_scale": 1.20,
+		"alley_jitter_scale": 1.30,
+		"street_spine_bonus": 2,
+		"extra_slum_spill": true,
 		"anchor_overrides": {
 			DistrictData.DistrictType.SLUMS: Vector2(0.23, 0.80),
 			DistrictData.DistrictType.PORT: Vector2(0.82, 0.78),
@@ -158,7 +178,7 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 7
+	layout.generator_version = 8
 	var preset_id: String = settings.get("preset_id", PRESET_ORDER[0])
 	var preset: Dictionary = PRESET_SPECS.get(preset_id, PRESET_SPECS[PRESET_ORDER[0]])
 	layout.preset_id = preset_id
@@ -176,6 +196,7 @@ func generate(seed: int, settings: Dictionary):
 
 	layout.district_layouts = _build_core_district_layouts(district_cells, anchors, district_inset)
 	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts, preset, arterial_skeleton)
+	road_records = _smooth_road_records(road_records)
 	layout.road_paths = _extract_road_paths(road_records)
 	var graph_data := _build_road_graph(road_records)
 	layout.road_nodes = graph_data.get("nodes", [])
@@ -217,8 +238,7 @@ func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[D
 		var x := city_margin
 		while x <= city_size.x - city_margin:
 			var point := Vector2(x, y)
-			var ellipse_value := pow((point.x - center.x) / radius_x, 2.0) + pow((point.y - center.y) / radius_y, 2.0)
-			if ellipse_value <= 1.0:
+			if _point_in_city_envelope(point, center, radius_x, radius_y, arterial_skeleton):
 				var best_anchor_id := 0
 				var best_score := INF
 				for anchor in anchors:
@@ -240,6 +260,21 @@ func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[D
 			x += GRID_STEP
 		y += GRID_STEP
 	return district_cells
+
+func _point_in_city_envelope(point: Vector2, center: Vector2, radius_x: float, radius_y: float, arterial_skeleton: Array[Dictionary]) -> bool:
+	var ellipse_value := pow((point.x - center.x) / radius_x, 2.0) + pow((point.y - center.y) / radius_y, 2.0)
+	if ellipse_value <= 1.0:
+		return true
+
+	var nearest_approach := INF
+	for road_record in arterial_skeleton:
+		var role: String = road_record.get("role", "")
+		if role in ["north_approach", "port_approach", "west_approach", "south_approach", "outer_approach"]:
+			var points: PackedVector2Array = road_record.get("points", PackedVector2Array())
+			nearest_approach = minf(nearest_approach, _distance_to_polyline(point, points))
+	if nearest_approach < 54.0 and ellipse_value <= 1.22:
+		return true
+	return false
 
 func _build_core_district_layouts(district_cells: Dictionary, anchors: Array[Dictionary], district_inset: float) -> Array:
 	var result: Array = []
@@ -293,17 +328,27 @@ func _build_secondary_district_layouts(core_layouts: Array) -> Array:
 func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array, preset: Dictionary, arterial_skeleton: Array[Dictionary]) -> Array[Dictionary]:
 	var roads: Array[Dictionary] = arterial_skeleton.duplicate(true)
 	var alley_bonus: int = preset.get("alley_bonus", 0)
+	var street_jitter_scale: float = preset.get("street_jitter_scale", 1.0)
+	var alley_jitter_scale: float = preset.get("alley_jitter_scale", 1.0)
+	var street_spine_bonus: int = preset.get("street_spine_bonus", 0)
 
 	for district_layout in district_layouts:
-		for waypoint in district_layout.waypoints:
+		var local_waypoints: Array[Vector2] = district_layout.waypoints.duplicate()
+		if street_spine_bonus > 0:
+			for extra_index in range(mini(street_spine_bonus, district_layout.boundary_points.size())):
+				var boundary_index := int(float(extra_index) / maxf(float(street_spine_bonus), 1.0) * float(district_layout.boundary_points.size() - 1))
+				var extra_waypoint: Vector2 = district_layout.center_position.lerp(district_layout.boundary_points[boundary_index], 0.82)
+				local_waypoints.append(extra_waypoint)
+
+		for waypoint in local_waypoints:
 			roads.append(_make_road_record(
-				_make_curved_path(district_layout.center_position, waypoint, 1),
+				_make_curved_path(district_layout.center_position, waypoint, 1, street_jitter_scale),
 				"street",
 				[district_layout.district_id],
 				"local_spine"
 			))
 
-		var peripheral_waypoints: Array[Vector2] = district_layout.waypoints.slice(1)
+		var peripheral_waypoints: Array[Vector2] = local_waypoints.slice(1)
 		if peripheral_waypoints.size() < 2:
 			continue
 		var alley_count := clampi(peripheral_waypoints.size() + alley_bonus, 1, peripheral_waypoints.size())
@@ -313,7 +358,7 @@ func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layou
 			if from_waypoint.distance_to(to_waypoint) < GRID_STEP * 0.9:
 				continue
 			roads.append(_make_road_record(
-				_make_curved_path(from_waypoint, to_waypoint, 2),
+				_make_curved_path(from_waypoint, to_waypoint, 2, alley_jitter_scale),
 				"alley",
 				[district_layout.district_id],
 				"local_alley"
@@ -413,6 +458,7 @@ func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], pr
 	var roads: Array[Dictionary] = []
 	var anchors_by_type := _map_anchors_by_type(anchors)
 	var center := city_size / 2.0
+	var arterial_jitter_scale: float = preset.get("arterial_jitter_scale", 1.0)
 
 	var palace = anchors_by_type.get(DistrictData.DistrictType.PALACE)
 	var commercial = anchors_by_type.get(DistrictData.DistrictType.COMMERCIAL)
@@ -423,35 +469,35 @@ func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], pr
 
 	if palace and commercial:
 		roads.append(_make_road_record(
-			_make_curved_path(palace["position"], commercial["position"], 1),
+			_make_curved_path(palace["position"], commercial["position"], 1, arterial_jitter_scale),
 			"arterial",
 			[palace["id"], commercial["id"]],
 			"civic_spine"
 		))
 	if commercial and port:
 		roads.append(_make_road_record(
-			_make_curved_path(commercial["position"], port["position"], 1),
+			_make_curved_path(commercial["position"], port["position"], 1, arterial_jitter_scale),
 			"arterial",
 			[commercial["id"], port["id"]],
 			"trade_spine"
 		))
 	if commercial and residential:
 		roads.append(_make_road_record(
-			_make_curved_path(residential["position"], commercial["position"], 1),
+			_make_curved_path(residential["position"], commercial["position"], 1, arterial_jitter_scale),
 			"arterial",
 			[residential["id"], commercial["id"]],
 			"market_residential"
 		))
 	if commercial and slums:
 		roads.append(_make_road_record(
-			_make_curved_path(commercial["position"], slums["position"], 1),
+			_make_curved_path(commercial["position"], slums["position"], 1, arterial_jitter_scale),
 			"arterial",
 			[commercial["id"], slums["id"]],
 			"market_slums"
 		))
 	if temple and palace:
 		roads.append(_make_road_record(
-			_make_curved_path(temple["position"], palace["position"], 1),
+			_make_curved_path(temple["position"], palace["position"], 1, arterial_jitter_scale),
 			"arterial",
 			[temple["id"], palace["id"]],
 			"civic_temple"
@@ -478,17 +524,31 @@ func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], pr
 
 	if palace:
 		roads.append(_make_road_record(
-			_make_curved_path(palace["position"], Vector2(city_size.x * 0.50, 24.0), 1),
+			_make_curved_path(palace["position"], Vector2(city_size.x * 0.50, 24.0), 1, arterial_jitter_scale),
 			"arterial",
 			[palace["id"]],
 			"north_approach"
 		))
 	if port:
 		roads.append(_make_road_record(
-			_make_curved_path(port["position"], Vector2(city_size.x - 24.0, city_size.y * 0.78), 1),
+			_make_curved_path(port["position"], Vector2(city_size.x - 24.0, city_size.y * 0.78), 1, arterial_jitter_scale),
 			"arterial",
 			[port["id"]],
 			"port_approach"
+		))
+	if residential:
+		roads.append(_make_road_record(
+			_make_curved_path(residential["position"], Vector2(24.0, city_size.y * 0.36), 1, arterial_jitter_scale),
+			"arterial",
+			[residential["id"]],
+			"west_approach"
+		))
+	if slums:
+		roads.append(_make_road_record(
+			_make_curved_path(slums["position"], Vector2(city_size.x * 0.22, city_size.y - 24.0), 1, arterial_jitter_scale),
+			"arterial",
+			[slums["id"]],
+			"south_approach"
 		))
 
 	var preset_label := String(preset.get("label", ""))
@@ -496,27 +556,87 @@ func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], pr
 		"Walled Market Town":
 			if commercial:
 				roads.append(_make_road_record(
-					_make_curved_path(commercial["position"], center, 1),
+					_make_curved_path(commercial["position"], center, 1, arterial_jitter_scale * 0.75),
 					"arterial",
 					[commercial["id"]],
 					"market_square"
 				))
+			if preset.get("extra_market_spokes", false):
+				if residential and commercial:
+					roads.append(_make_road_record(
+						_make_curved_path(residential["position"], center, 1, arterial_jitter_scale * 0.70),
+						"arterial",
+						[residential["id"], commercial["id"]],
+						"market_spoke_west"
+					))
+				if port and commercial:
+					roads.append(_make_road_record(
+						_make_curved_path(port["position"], center, 1, arterial_jitter_scale * 0.70),
+						"arterial",
+						[port["id"], commercial["id"]],
+						"market_spoke_south"
+					))
 		"Temple Civic City":
 			if temple and commercial:
 				roads.append(_make_road_record(
-					_make_curved_path(temple["position"], commercial["position"], 1),
+					_make_curved_path(temple["position"], commercial["position"], 1, arterial_jitter_scale * 0.65),
 					"arterial",
 					[temple["id"], commercial["id"]],
 					"ceremonial_axis"
 				))
+			if preset.get("ceremonial_spokes", false):
+				if palace:
+					roads.append(_make_road_record(
+						_make_curved_path(palace["position"], center, 1, arterial_jitter_scale * 0.55),
+						"arterial",
+						[palace["id"]],
+						"civic_spoke"
+					))
+				if temple:
+					roads.append(_make_road_record(
+						_make_curved_path(temple["position"], center, 1, arterial_jitter_scale * 0.55),
+						"arterial",
+						[temple["id"]],
+						"temple_spoke"
+					))
 		"Slum Heavy River City":
 			if slums and port:
 				roads.append(_make_road_record(
-					_make_curved_path(slums["position"], port["position"], 2),
+					_make_curved_path(slums["position"], port["position"], 2, arterial_jitter_scale * 1.20),
 					"arterial",
 					[slums["id"], port["id"]],
 					"river_edge"
 				))
+			if slums:
+				roads.append(_make_road_record(
+					_make_curved_path(slums["position"], Vector2(24.0, city_size.y * 0.88), 2, arterial_jitter_scale * 1.20),
+					"arterial",
+					[slums["id"]],
+					"outer_approach"
+				))
+			if preset.get("extra_slum_spill", false) and residential and slums:
+				roads.append(_make_road_record(
+					_make_curved_path(residential["position"], slums["position"], 2, arterial_jitter_scale * 1.25),
+					"street",
+					[residential["id"], slums["id"]],
+					"slum_spill"
+				))
+		"Compact Port City":
+			if preset.get("extra_dock_connectors", false):
+				if port and commercial:
+					roads.append(_make_road_record(
+						_make_curved_path(port["position"], center, 1, arterial_jitter_scale * 0.85),
+						"street",
+						[port["id"], commercial["id"]],
+						"dock_cross"
+					))
+				if port and palace:
+					roads.append(_make_road_record(
+						_make_curved_path(port["position"], palace["position"], 1, arterial_jitter_scale * 0.95),
+						"street",
+						[port["id"], palace["id"]],
+						"harbor_civic"
+					))
 
 	return roads
 
@@ -527,6 +647,49 @@ func _extract_road_paths(road_records: Array[Dictionary]) -> Array[PackedVector2
 		if road_path.size() >= 2:
 			road_paths.append(road_path)
 	return road_paths
+
+func _smooth_road_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
+	var smoothed: Array[Dictionary] = []
+	for road_record in road_records:
+		var new_record := road_record.duplicate(true)
+		var road_class: String = new_record.get("road_class", "street")
+		var iterations := 0
+		match road_class:
+			"arterial":
+				iterations = 2
+			"street":
+				iterations = 1
+			"alley":
+				iterations = 0
+			"trail":
+				iterations = 1
+		var points: PackedVector2Array = new_record.get("points", PackedVector2Array())
+		for _i in range(iterations):
+			points = _chaikin_smooth(points)
+		new_record["points"] = points
+		smoothed.append(new_record)
+	return smoothed
+
+func _chaikin_smooth(points: PackedVector2Array) -> PackedVector2Array:
+	if points.size() < 3:
+		return points
+
+	var smoothed := PackedVector2Array()
+	smoothed.append(points[0])
+	for index in range(points.size() - 1):
+		var a: Vector2 = points[index]
+		var b: Vector2 = points[index + 1]
+		smoothed.append(a.lerp(b, 0.25))
+		smoothed.append(a.lerp(b, 0.75))
+	smoothed.append(points[-1])
+	return _dedupe_path_points(smoothed)
+
+func _dedupe_path_points(points: PackedVector2Array) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	for point in points:
+		if result.is_empty() or not result[-1].is_equal_approx(point):
+			result.append(point)
+	return result
 
 func _map_anchors_by_type(anchors: Array[Dictionary]) -> Dictionary:
 	var result := {}
@@ -943,14 +1106,14 @@ func _build_waypoints(boundary_points: Array[Vector2], center_position: Vector2)
 			break
 	return waypoints
 
-func _make_curved_path(from_point: Vector2, to_point: Vector2, jitter_steps: int) -> PackedVector2Array:
+func _make_curved_path(from_point: Vector2, to_point: Vector2, jitter_steps: int, jitter_scale: float = 1.0) -> PackedVector2Array:
 	var path := PackedVector2Array()
 	path.append(from_point)
 	for step in range(1, jitter_steps + 1):
 		var t := float(step) / float(jitter_steps + 1)
 		var mid := from_point.lerp(to_point, t)
 		var tangent := (to_point - from_point).normalized().orthogonal()
-		mid += tangent * _rng.randf_range(-28.0, 28.0)
+		mid += tangent * _rng.randf_range(-28.0 * jitter_scale, 28.0 * jitter_scale)
 		path.append(mid)
 	path.append(to_point)
 	return path

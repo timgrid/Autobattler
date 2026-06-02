@@ -54,6 +54,10 @@ func _check_boot_invariants() -> void:
 	for route in routes:
 		_assert_condition(route.waypoints.size() >= 2, "Route %s should have at least 2 waypoints." % route.route_name)
 		_assert_condition(route.node_ids.size() >= 2, "Route %s should have at least 2 road nodes." % route.route_name)
+		_assert_condition(
+			route.path_node_ids.size() >= route.node_ids.size(),
+			"Route %s should keep full path nodes separate from simplified logical nodes." % route.route_name
+		)
 		_check_route_preference(route)
 
 	_assert_condition(CrimeManager.get_active_crimes().size() > 0, "Fresh boot should generate active crimes.")
@@ -131,6 +135,10 @@ func _check_route_preference(route: PatrolRoute) -> void:
 	_assert_condition(has_primary_entry, "Default route should traverse at least one primary district entry.")
 	_assert_condition(has_hotspot, "Default route should include at least one patrol hotspot.")
 	_assert_condition(has_arterial, "Default route should use arterial roads for trunk movement.")
+	_assert_condition(
+		route.path_node_ids.size() > route.node_ids.size(),
+		"Default route should simplify logical node density while preserving a richer rendered path."
+	)
 
 	var palace := DistrictManager.get_district_by_type(DistrictData.DistrictType.PALACE)
 	var slums := DistrictManager.get_district_by_type(DistrictData.DistrictType.SLUMS)

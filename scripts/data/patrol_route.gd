@@ -5,6 +5,7 @@ extends Resource
 @export var id: int = -1
 @export var route_name: String = ""
 @export var node_ids: Array[int] = []
+@export var path_node_ids: Array[int] = []
 @export var waypoints: Array[Vector2] = []
 @export var path_positions: Array[Vector2] = []
 @export var is_loop: bool = true
@@ -85,12 +86,13 @@ func rebuild_cached_path(layout) -> void:
 		path_positions = waypoints.duplicate()
 		return
 
-	if node_ids.is_empty():
+	var source_node_ids: Array[int] = path_node_ids if not path_node_ids.is_empty() else node_ids
+	if source_node_ids.is_empty():
 		path_positions = waypoints.duplicate()
 		return
 
 	path_positions.clear()
-	for node_id in node_ids:
+	for node_id in source_node_ids:
 		var position: Vector2 = layout.get_road_node_position(node_id)
 		if path_positions.is_empty() or not path_positions[-1].is_equal_approx(position):
 			path_positions.append(position)
@@ -113,7 +115,7 @@ func to_dict() -> Dictionary:
 	for point in path_positions:
 		path_points_data.append({"x": point.x, "y": point.y})
 	return {
-		"id": id, "route_name": route_name, "node_ids": node_ids.duplicate(), "waypoints": wps,
+		"id": id, "route_name": route_name, "node_ids": node_ids.duplicate(), "path_node_ids": path_node_ids.duplicate(), "waypoints": wps,
 		"path_positions": path_points_data,
 		"is_loop": is_loop, "covered_district_ids": covered_district_ids.duplicate(),
 	}
@@ -124,6 +126,8 @@ static func from_dict(d: Dictionary) -> PatrolRoute:
 	r.route_name = d.get("route_name", "")
 	for node_id in d.get("node_ids", []):
 		r.node_ids.append(node_id)
+	for path_node_id in d.get("path_node_ids", []):
+		r.path_node_ids.append(path_node_id)
 	for w in d.get("waypoints", []):
 		r.waypoints.append(Vector2(w.get("x", 0), w.get("y", 0)))
 	for point in d.get("path_positions", []):

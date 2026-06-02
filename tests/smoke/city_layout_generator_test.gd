@@ -35,6 +35,8 @@ func _run() -> void:
 	_assert(_layouts_match(layout_a, layout_b), "Same seed should produce identical layout geometry.")
 	_assert(not _layouts_match(layout_a, layout_c), "Different seeds should produce a materially different layout.")
 	_assert(not _layouts_match(temple_preset_layout, slum_preset_layout), "Different presets should produce materially different layouts for the same seed.")
+	_assert(not _road_fabric_matches(layout_a, temple_preset_layout), "Temple preset should differ from the default preset in road fabric.")
+	_assert(not _road_fabric_matches(layout_a, slum_preset_layout), "Slum preset should differ from the default preset in road fabric.")
 	_assert(layout_a.road_paths.size() >= 6, "Generated layout should create a connected road network.")
 	_assert(default_layout.get_core_district_layouts().size() == 6, "Default layout should expose six core districts.")
 
@@ -43,20 +45,24 @@ func _run() -> void:
 	_check_landmarks(layout_a)
 	_check_no_core_overlap(layout_a)
 	_check_arterial_backbone(layout_a)
+	_check_periphery_approaches(layout_a)
 	_check_buildings_do_not_overlap(layout_a)
 	_check_buildings_clear_roads(layout_a)
 	_check_buildings_in_districts(layout_a)
 	_check_building_frontage(layout_a)
+	_check_smoothed_roads(layout_a)
 
 	_check_districts(default_layout)
 	_check_road_graph(default_layout)
 	_check_landmarks(default_layout)
 	_check_no_core_overlap(default_layout)
 	_check_arterial_backbone(default_layout)
+	_check_periphery_approaches(default_layout)
 	_check_buildings_do_not_overlap(default_layout)
 	_check_buildings_clear_roads(default_layout)
 	_check_buildings_in_districts(default_layout)
 	_check_building_frontage(default_layout)
+	_check_smoothed_roads(default_layout)
 	_finish_test("CityLayoutGeneratorTest")
 
 func _check_districts(layout) -> void:
@@ -182,6 +188,26 @@ func _check_building_frontage(layout) -> void:
 		"Most generic buildings should sit near a street-facing frontage band."
 	)
 
+func _check_periphery_approaches(layout) -> void:
+	var city_margin := 36.0
+	var has_outer_arterial := false
+	for road_edge in layout.road_edges:
+		if road_edge.road_class != "arterial":
+			continue
+		for point in road_edge.path_points:
+			if point.x <= city_margin or point.y <= city_margin or point.x >= layout.city_size.x - city_margin or point.y >= layout.city_size.y - city_margin:
+				has_outer_arterial = true
+				break
+		if has_outer_arterial:
+			break
+	_assert(has_outer_arterial, "Generated layout should expose arterial approaches that reach the city edge.")
+
+func _check_smoothed_roads(layout) -> void:
+	var max_points := 0
+	for road_path in layout.road_paths:
+		max_points = maxi(max_points, road_path.size())
+	_assert(max_points >= 6, "Road smoothing should produce richer multi-point arterial polylines.")
+
 func _distance_to_polyline(point: Vector2, polyline: PackedVector2Array) -> float:
 	if polyline.size() < 2:
 		return INF
@@ -237,6 +263,45 @@ func _layouts_match(a, b) -> bool:
 		if a_building.building_id != b_building.building_id:
 			return false
 		if not a_building.position.is_equal_approx(b_building.position):
+			return false
+
+	return true
+
+func _road_fabric_matches(a, b) -> bool:
+	if a == null or b == null:
+		return false
+	if a.road_edges.size() != b.road_edges.size():
+		return false
+
+	var arterial_a := 0
+	var arterial_b := 0
+	var long_paths_a := 0
+	var long_paths_b := 0
+	for edge in a.road_edges:
+		if edge.road_class == "arterial":
+			arterial_a += 1
+		if edge.path_points.size() >= 4:
+			long_paths_a += 1
+	for edge in b.road_edges:
+		if edge.road_class == "arterial":
+			arterial_b += 1
+		if edge.path_points.size() >= 4:
+			long_paths_b += 1
+
+	if arterial_a != arterial_b or long_paths_a != long_paths_b:
+		return false
+
+	var sample_count := mini(a.road_edges.size(), 12)
+	for index in range(sample_count):
+		var a_edge = a.road_edges[index]
+		var b_edge = b.road_edges[index]
+		if a_edge.road_class != b_edge.road_class:
+			return false
+		if a_edge.path_points.size() != b_edge.path_points.size():
+			return false
+		if not a_edge.path_points[0].is_equal_approx(b_edge.path_points[0]):
+			return false
+		if not a_edge.path_points[-1].is_equal_approx(b_edge.path_points[-1]):
 			return false
 
 	return true

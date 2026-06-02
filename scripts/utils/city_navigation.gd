@@ -82,6 +82,36 @@ static func build_route_node_ids(layout, control_node_ids: Array[int], is_loop: 
 
 	return result
 
+static func simplify_path_node_ids(layout, node_ids: Array[int], distance_threshold: float = 72.0, is_loop: bool = false) -> Array[int]:
+	if layout == null or node_ids.size() <= 2:
+		return node_ids.duplicate()
+
+	var simplified: Array[int] = [node_ids[0]]
+	var accumulated_distance := 0.0
+	for index in range(1, node_ids.size() - 1):
+		var previous_node_id: int = node_ids[index - 1]
+		var current_node_id: int = node_ids[index]
+		var next_node_id: int = node_ids[index + 1]
+		var previous_position: Vector2 = layout.get_road_node_position(previous_node_id)
+		var current_position: Vector2 = layout.get_road_node_position(current_node_id)
+		accumulated_distance += previous_position.distance_to(current_position)
+
+		var is_structural := _is_structural_node(layout, current_node_id)
+		var class_changed := (
+			get_node_primary_road_class(layout, previous_node_id) != get_node_primary_road_class(layout, current_node_id)
+			or get_node_primary_road_class(layout, current_node_id) != get_node_primary_road_class(layout, next_node_id)
+		)
+		if is_structural or class_changed or accumulated_distance >= distance_threshold:
+			simplified.append(current_node_id)
+			accumulated_distance = 0.0
+
+	simplified.append(node_ids[-1])
+
+	if is_loop and simplified.size() > 2 and simplified[0] == simplified[-1]:
+		simplified.pop_back()
+
+	return _dedupe_node_ids(simplified)
+
 static func build_positions_for_node_ids(layout, node_ids: Array[int], is_loop: bool = false) -> Array[Vector2]:
 	var positions: Array[Vector2] = []
 	if layout == null:
@@ -131,6 +161,19 @@ static func _build_adjacency(layout) -> Dictionary:
 			"cost": maxf(road_edge.length, 1.0) * _get_road_class_cost_multiplier(road_edge.road_class),
 		})
 	return adjacency
+
+static func _is_structural_node(layout, node_id: int) -> bool:
+	var road_node = layout.get_road_node(node_id)
+	if road_node == null:
+		return false
+	return road_node.connected_edge_ids.size() != 2
+
+static func _dedupe_node_ids(node_ids: Array[int]) -> Array[int]:
+	var result: Array[int] = []
+	for node_id in node_ids:
+		if result.is_empty() or result[-1] != node_id:
+			result.append(node_id)
+	return result
 
 static func _get_road_class_cost_multiplier(road_class: String) -> float:
 	match road_class:

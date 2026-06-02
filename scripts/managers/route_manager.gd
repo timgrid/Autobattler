@@ -32,14 +32,18 @@ func create_graph_route(route_name: String, control_node_ids: Array[int], is_loo
 	route.id = _next_id
 	_next_id += 1
 	route.route_name = route_name
-	route.node_ids = CityNavigationScript.build_route_node_ids(layout, control_node_ids, is_loop)
+	route.path_node_ids = CityNavigationScript.build_route_node_ids(layout, control_node_ids, is_loop)
+	route.node_ids = CityNavigationScript.simplify_path_node_ids(layout, route.path_node_ids, 96.0, is_loop)
 	route.is_loop = is_loop
 	route.rebuild_cached_path(layout)
 	if route.node_ids.is_empty():
 		route.node_ids = control_node_ids.duplicate()
+		route.path_node_ids = route.node_ids.duplicate()
 		route.rebuild_cached_path(layout)
 	_routes[route.id] = route
-	print("[RouteManager] Created graph route: %s (%d nodes)" % [route_name, route.node_ids.size()])
+	print("[RouteManager] Created graph route: %s (%d logical nodes / %d path nodes)" % [
+		route_name, route.node_ids.size(), route.path_node_ids.size()
+	])
 	return route
 
 func delete_route(id: int) -> bool:
