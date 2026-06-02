@@ -178,7 +178,7 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 8
+	layout.generator_version = 9
 	var preset_id: String = settings.get("preset_id", PRESET_ORDER[0])
 	var preset: Dictionary = PRESET_SPECS.get(preset_id, PRESET_SPECS[PRESET_ORDER[0]])
 	layout.preset_id = preset_id
@@ -203,6 +203,7 @@ func generate(seed: int, settings: Dictionary):
 	layout.road_edges = graph_data.get("edges", [])
 	_attach_navigation_references(layout)
 	layout.secondary_district_layouts = _build_secondary_district_layouts(layout.district_layouts)
+	layout.periphery_layouts = _build_periphery_layouts(layout, preset)
 	layout.building_layouts = _build_buildings(layout, building_density, road_clearance)
 	return layout
 
@@ -325,6 +326,95 @@ func _build_secondary_district_layouts(core_layouts: Array) -> Array:
 		result.append(secondary)
 	return result
 
+func _build_periphery_layouts(layout, preset: Dictionary) -> Array:
+	var result: Array = []
+	var city_size: Vector2 = layout.city_size
+	var center_x := city_size.x * 0.5
+	var center_y := city_size.y * 0.5
+	var has_outer_slums: bool = preset.get("label", "") == "Slum Heavy River City"
+	var has_outer_port: bool = preset.get("label", "") == "Compact Port City"
+
+	result.append(_make_periphery_layout(
+		201,
+		"Северные ворота",
+		DistrictData.DistrictType.PALACE,
+		[
+			Vector2(center_x - 96.0, 0.0),
+			Vector2(center_x + 96.0, 0.0),
+			Vector2(center_x + 152.0, 118.0),
+			Vector2(center_x - 152.0, 118.0),
+		]
+	))
+	result.append(_make_periphery_layout(
+		202,
+		"Пригородные поля",
+		DistrictData.DistrictType.RESIDENTIAL,
+		[
+			Vector2(24.0, 28.0),
+			Vector2(center_x - 120.0, 28.0),
+			Vector2(center_x - 46.0, 170.0),
+			Vector2(0.0, 210.0),
+		]
+	))
+	result.append(_make_periphery_layout(
+		203,
+		"Южный тракт",
+		DistrictData.DistrictType.RESIDENTIAL,
+		[
+			Vector2(city_size.x * 0.12, city_size.y - 138.0),
+			Vector2(city_size.x * 0.36, city_size.y - 112.0),
+			Vector2(city_size.x * 0.42, city_size.y),
+			Vector2(city_size.x * 0.02, city_size.y),
+		]
+	))
+
+	if has_outer_port or true:
+		result.append(_make_periphery_layout(
+			204,
+			"Гавань и пристани",
+			DistrictData.DistrictType.PORT,
+			[
+				Vector2(city_size.x * 0.82, city_size.y * 0.56),
+				Vector2(city_size.x, city_size.y * 0.60),
+				Vector2(city_size.x, city_size.y),
+				Vector2(city_size.x * 0.72, city_size.y),
+			]
+		))
+
+	if has_outer_slums:
+		result.append(_make_periphery_layout(
+			205,
+			"Внешние трущобы",
+			DistrictData.DistrictType.SLUMS,
+			[
+				Vector2(0.0, city_size.y * 0.66),
+				Vector2(city_size.x * 0.18, city_size.y * 0.60),
+				Vector2(city_size.x * 0.24, city_size.y),
+				Vector2(0.0, city_size.y),
+			]
+		))
+
+	return result
+
+func _make_periphery_layout(layout_id: int, layout_name: String, district_type: DistrictData.DistrictType, boundary_points: Array[Vector2]):
+	var periphery = CityDistrictLayoutDataScript.new()
+	periphery.district_id = layout_id
+	periphery.district_name = layout_name
+	periphery.district_type = district_type
+	periphery.is_core = false
+	periphery.parent_core_id = -1
+	periphery.population = 80
+	periphery.wealth_level = 1 if district_type == DistrictData.DistrictType.SLUMS else 2
+	periphery.base_crime_rate = 0.18 if district_type == DistrictData.DistrictType.RESIDENTIAL else 0.35
+	periphery.current_crime_rate = periphery.base_crime_rate
+	periphery.boundary_points = boundary_points.duplicate()
+	var total := Vector2.ZERO
+	for point in boundary_points:
+		total += point
+	periphery.center_position = total / float(boundary_points.size())
+	periphery.waypoints = _build_waypoints(periphery.boundary_points, periphery.center_position)
+	return periphery
+
 func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array, preset: Dictionary, arterial_skeleton: Array[Dictionary]) -> Array[Dictionary]:
 	var roads: Array[Dictionary] = arterial_skeleton.duplicate(true)
 	var alley_bonus: int = preset.get("alley_bonus", 0)
@@ -401,6 +491,23 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 				buildings.append(building)
 				occupied_rects.append(building.get_bounds())
 		occupied_by_district[district_layout.district_id] = occupied_rects
+
+	for periphery_layout in layout.periphery_layouts:
+		var bounds := _get_bounds(periphery_layout.boundary_points)
+		var occupied_rects: Array = []
+		var roadside_count := 3 if periphery_layout.district_type == DistrictData.DistrictType.PORT else 2
+		if periphery_layout.district_type == DistrictData.DistrictType.SLUMS:
+			roadside_count = 4
+		for _i in range(roadside_count):
+			var size := Vector2(
+				_rng.randf_range(12.0, 20.0),
+				_rng.randf_range(10.0, 16.0)
+			)
+			var building = _build_building_in_district("", "", periphery_layout, bounds, size, layout, maxf(road_clearance * 0.8, 10.0), occupied_rects, "periphery")
+			if building:
+				building.access_node_id = _find_nearest_road_node_id(layout.road_nodes, building.position)
+				buildings.append(building)
+				occupied_rects.append(building.get_bounds())
 
 	return buildings
 
@@ -1226,6 +1333,11 @@ func _score_frontage_candidate(position: Vector2, layout, district_layout, front
 				score += _distance_band_score(best_street, street_target, 18.0) * 1.00
 				score += _distance_band_score(best_alley, alley_target, 12.0) * 0.35
 				score += _distance_band_score(best_arterial, arterial_target, 22.0) * 0.35
+
+	if frontage_mode == "periphery":
+		score = 0.0
+		score += _distance_band_score(best_arterial, arterial_target + 6.0, 22.0) * 0.90
+		score += _distance_band_score(best_street, street_target + 4.0, 18.0) * 0.55
 
 	return score
 

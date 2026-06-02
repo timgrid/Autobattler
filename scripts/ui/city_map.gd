@@ -43,6 +43,7 @@ var _hovered_landmark_key: String = ""
 
 var _roads_node: Node2D = null
 var _secondary_districts_node: Node2D = null
+var _periphery_districts_node: Node2D = null
 var _district_overlay_node: Node2D = null
 var _generic_buildings_node: Node2D = null
 var _landmarks_node: Node2D = null
@@ -62,6 +63,7 @@ func _ready() -> void:
 func _ensure_generated_nodes() -> void:
 	_roads_node = _ensure_child_node(districts_node, "GeneratedRoads")
 	_secondary_districts_node = _ensure_child_node(districts_node, "SecondaryDistricts")
+	_periphery_districts_node = _ensure_child_node(districts_node, "PeripheryDistricts")
 	_district_overlay_node = _ensure_child_node(districts_node, "DistrictOverlays")
 	_generic_buildings_node = _ensure_child_node(buildings_node, "GenericBuildings")
 	_landmarks_node = _ensure_child_node(buildings_node, "Landmarks")
@@ -100,6 +102,8 @@ func _build_map() -> void:
 
 	for secondary_layout in layout.secondary_district_layouts:
 		_create_secondary_district_visual(secondary_layout)
+	for periphery_layout in layout.periphery_layouts:
+		_create_periphery_visual(periphery_layout)
 
 	for district: DistrictData in DistrictManager.get_all_districts():
 		_create_district_visual(district)
@@ -118,7 +122,7 @@ func _build_map() -> void:
 	_update_routes_and_markers()
 
 func _clear_map_visuals() -> void:
-	for node in [_roads_node, _secondary_districts_node, _district_overlay_node, _generic_buildings_node, _landmarks_node]:
+	for node in [_roads_node, _secondary_districts_node, _periphery_districts_node, _district_overlay_node, _generic_buildings_node, _landmarks_node]:
 		if node:
 			for child in node.get_children():
 				child.queue_free()
@@ -146,6 +150,22 @@ func _create_secondary_district_visual(layout) -> void:
 	outline.closed = true
 	outline.points = PackedVector2Array(layout.boundary_points)
 	_secondary_districts_node.add_child(outline)
+
+func _create_periphery_visual(layout) -> void:
+	if layout.boundary_points.size() < 3:
+		return
+
+	var polygon := Polygon2D.new()
+	polygon.polygon = PackedVector2Array(layout.boundary_points)
+	polygon.color = _get_district_color(layout.district_type, 0.08)
+	_periphery_districts_node.add_child(polygon)
+
+	var outline := Line2D.new()
+	outline.width = 1.4
+	outline.default_color = _get_district_color(layout.district_type, 0.22)
+	outline.closed = true
+	outline.points = PackedVector2Array(layout.boundary_points)
+	_periphery_districts_node.add_child(outline)
 
 func _create_district_visual(district: DistrictData) -> void:
 	if district.boundary_points.size() < 3:

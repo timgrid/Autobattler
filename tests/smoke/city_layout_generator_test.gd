@@ -29,6 +29,7 @@ func _run() -> void:
 	_assert(layout_a != null, "Generator should return a layout for a valid seed.")
 	_assert(default_layout != null, "Repository should return a canonical layout.")
 	_assert(layout_a.get_core_district_layouts().size() == 6, "Generated layout should contain six core districts.")
+	_assert(layout_a.periphery_layouts.size() >= 3, "Generated layout should contain lightweight periphery zones.")
 	_assert(layout_a.preset_id == "compact_port_city", "Default generation should use the compact_port_city preset.")
 	_assert(temple_preset_layout.preset_id == "temple_civic_city", "Preset generation should persist preset_id.")
 	_assert(slum_preset_layout.preset_id == "slum_heavy_river_city", "Preset generation should persist preset_id.")
@@ -146,6 +147,8 @@ func _check_buildings_in_districts(layout) -> void:
 	var districts_by_id := {}
 	for district_layout in layout.get_core_district_layouts():
 		districts_by_id[district_layout.district_id] = PackedVector2Array(district_layout.boundary_points)
+	for periphery_layout in layout.periphery_layouts:
+		districts_by_id[periphery_layout.district_id] = PackedVector2Array(periphery_layout.boundary_points)
 
 	for building_layout in layout.building_layouts:
 		var polygon: PackedVector2Array = districts_by_id.get(building_layout.district_id, PackedVector2Array())

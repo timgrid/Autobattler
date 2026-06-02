@@ -36,6 +36,8 @@ func _draw() -> void:
 
 	for district_layout in layout.secondary_district_layouts:
 		_draw_polygon_outline(district_layout.boundary_points, _get_color(district_layout.district_type, 0.12), _get_color(district_layout.district_type, 0.28), offset, scale, 1.0)
+	for periphery_layout in layout.periphery_layouts:
+		_draw_polygon_outline(periphery_layout.boundary_points, _get_color(periphery_layout.district_type, 0.08), _get_color(periphery_layout.district_type, 0.18), offset, scale, 1.0)
 
 	for district_layout in layout.district_layouts:
 		_draw_polygon_outline(district_layout.boundary_points, _get_color(district_layout.district_type, 0.68), _get_color(district_layout.district_type, 1.0), offset, scale, 2.0)

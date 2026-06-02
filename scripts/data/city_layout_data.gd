@@ -11,6 +11,7 @@ extends Resource
 @export var road_edges: Array = []
 @export var district_layouts: Array = []
 @export var secondary_district_layouts: Array = []
+@export var periphery_layouts: Array = []
 @export var building_layouts: Array = []
 
 func get_core_district_layouts() -> Array:
