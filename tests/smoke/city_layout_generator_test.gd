@@ -25,9 +25,12 @@ func _run() -> void:
 	var walled_preset_layout = generator.generate(642531, {"preset_id": "walled_market_town"})
 	var temple_preset_layout = generator.generate(642531, {"preset_id": "temple_civic_city"})
 	var slum_preset_layout = generator.generate(642531, {"preset_id": "slum_heavy_river_city"})
+	var canonical_layout = load(RepositoryScript.DEFAULT_LAYOUT_PATH)
 	var default_layout = RepositoryScript.load_or_create_default()
 
 	_assert(layout_a != null, "Generator should return a layout for a valid seed.")
+	_assert(ResourceLoader.exists(RepositoryScript.DEFAULT_LAYOUT_PATH), "Canonical layout resource should exist on disk.")
+	_assert(canonical_layout != null, "Canonical layout resource should load directly.")
 	_assert(default_layout != null, "Repository should return a canonical layout.")
 	_assert(layout_a.get_core_district_layouts().size() == 6, "Generated layout should contain six core districts.")
 	_assert(layout_a.periphery_layouts.size() >= 3, "Generated layout should contain lightweight periphery zones.")
@@ -49,19 +52,23 @@ func _run() -> void:
 	_check_no_core_overlap(layout_a)
 	_check_arterial_backbone(layout_a)
 	_check_periphery_approaches(layout_a)
+	_check_periphery_character(layout_a)
 	_check_gate_and_wall_semantics(walled_preset_layout)
+	_check_periphery_character(slum_preset_layout)
 	_check_buildings_do_not_overlap(layout_a)
 	_check_buildings_clear_roads(layout_a)
 	_check_buildings_in_districts(layout_a)
 	_check_building_frontage(layout_a)
 	_check_smoothed_roads(layout_a)
 
+	_check_canonical_layout_resource(canonical_layout)
 	_check_districts(default_layout)
 	_check_road_graph(default_layout)
 	_check_landmarks(default_layout)
 	_check_no_core_overlap(default_layout)
 	_check_arterial_backbone(default_layout)
 	_check_periphery_approaches(default_layout)
+	_check_periphery_character(default_layout)
 	_check_buildings_do_not_overlap(default_layout)
 	_check_buildings_clear_roads(default_layout)
 	_check_buildings_in_districts(default_layout)
@@ -207,6 +214,33 @@ func _check_periphery_approaches(layout) -> void:
 		if has_outer_arterial:
 			break
 	_assert(has_outer_arterial, "Generated layout should expose arterial approaches that reach the city edge.")
+
+func _check_periphery_character(layout) -> void:
+	var residential_periphery_count := 0
+	var slum_periphery_count := 0
+	var expressive_polygon_count := 0
+	for periphery_layout in layout.periphery_layouts:
+		if periphery_layout.district_type == DistrictData.DistrictType.RESIDENTIAL:
+			residential_periphery_count += 1
+		elif periphery_layout.district_type == DistrictData.DistrictType.SLUMS:
+			slum_periphery_count += 1
+		if periphery_layout.boundary_points.size() >= 5:
+			expressive_polygon_count += 1
+
+	_assert(residential_periphery_count >= 2, "Generated layout should preserve multiple residential fringe pockets.")
+	_assert(expressive_polygon_count >= 2, "Generated layout should include richer irregular periphery silhouettes.")
+	if layout.preset_id == "slum_heavy_river_city":
+		_assert(slum_periphery_count >= 2, "Slum-heavy preset should expose multiple outer slum pockets.")
+
+func _check_canonical_layout_resource(layout) -> void:
+	_assert(layout.preset_id == "compact_port_city", "Canonical layout should remain aligned with the default compact_port_city preset.")
+	_assert(layout.periphery_layouts.size() >= 5, "Canonical layout should persist the expanded periphery shell.")
+	var has_far_gardens := false
+	for periphery_layout in layout.periphery_layouts:
+		if periphery_layout.district_id == 206 and periphery_layout.district_name == "far_gardens":
+			has_far_gardens = true
+			break
+	_assert(has_far_gardens, "Canonical layout should persist the farmland fringe pocket.")
 
 func _check_gate_and_wall_semantics(layout) -> void:
 	var gatehouse_count := 0

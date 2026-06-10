@@ -167,8 +167,11 @@ const LANDMARK_SPECS := [
 
 var _rng := RandomNumberGenerator.new()
 
-static func get_preset_ids() -> Array[String]:
-	return PRESET_ORDER.duplicate()
+static func get_preset_ids() -> Array:
+	var result: Array = []
+	for preset_id in PRESET_ORDER:
+		result.append(String(preset_id))
+	return result
 
 static func get_preset_label(preset_id: String) -> String:
 	var preset: Dictionary = PRESET_SPECS.get(preset_id, {})
@@ -203,7 +206,7 @@ func generate(seed: int, settings: Dictionary):
 	layout.road_edges = graph_data.get("edges", [])
 	_attach_navigation_references(layout)
 	layout.secondary_district_layouts = _build_secondary_district_layouts(layout.district_layouts)
-	layout.periphery_layouts = _build_periphery_layouts(layout, preset)
+	layout.periphery_layouts = _build_periphery_layouts(layout)
 	layout.building_layouts = _build_buildings(layout, building_density, road_clearance)
 	return layout
 
@@ -326,13 +329,11 @@ func _build_secondary_district_layouts(core_layouts: Array) -> Array:
 		result.append(secondary)
 	return result
 
-func _build_periphery_layouts(layout, preset: Dictionary) -> Array:
+func _build_periphery_layouts(layout) -> Array:
 	var result: Array = []
 	var city_size: Vector2 = layout.city_size
 	var center_x := city_size.x * 0.5
-	var center_y := city_size.y * 0.5
-	var has_outer_slums: bool = preset.get("label", "") == "Slum Heavy River City"
-	var has_outer_port: bool = preset.get("label", "") == "Compact Port City"
+	var preset_id: String = layout.preset_id
 
 	result.append(_make_periphery_layout(
 		201,
@@ -350,62 +351,131 @@ func _build_periphery_layouts(layout, preset: Dictionary) -> Array:
 		"Пригородные поля",
 		DistrictData.DistrictType.RESIDENTIAL,
 		[
-			Vector2(24.0, 28.0),
-			Vector2(center_x - 120.0, 28.0),
-			Vector2(center_x - 46.0, 170.0),
-			Vector2(0.0, 210.0),
-		]
+			Vector2(18.0, 24.0),
+			Vector2(center_x - 152.0, 24.0),
+			Vector2(center_x - 98.0, 76.0),
+			Vector2(center_x - 42.0, 164.0),
+			Vector2(28.0, 196.0),
+			Vector2(0.0, 152.0),
+		],
+		{
+			"population": 92,
+			"wealth_level": 2,
+			"crime_rate": 0.14,
+		}
 	))
 	result.append(_make_periphery_layout(
 		203,
 		"Южный тракт",
 		DistrictData.DistrictType.RESIDENTIAL,
 		[
-			Vector2(city_size.x * 0.12, city_size.y - 138.0),
-			Vector2(city_size.x * 0.36, city_size.y - 112.0),
-			Vector2(city_size.x * 0.42, city_size.y),
-			Vector2(city_size.x * 0.02, city_size.y),
-		]
+			Vector2(city_size.x * 0.06, city_size.y - 92.0),
+			Vector2(city_size.x * 0.18, city_size.y - 144.0),
+			Vector2(city_size.x * 0.34, city_size.y - 118.0),
+			Vector2(city_size.x * 0.42, city_size.y - 56.0),
+			Vector2(city_size.x * 0.40, city_size.y),
+			Vector2(0.0, city_size.y),
+		],
+		{
+			"population": 88,
+			"wealth_level": 2,
+			"crime_rate": 0.16,
+		}
 	))
 
-	if has_outer_port or true:
+	if true:
 		result.append(_make_periphery_layout(
 			204,
 			"Гавань и пристани",
 			DistrictData.DistrictType.PORT,
 			[
-				Vector2(city_size.x * 0.82, city_size.y * 0.56),
+				Vector2(city_size.x * 0.80, city_size.y * 0.54),
+				Vector2(city_size.x * 0.92, city_size.y * 0.58),
 				Vector2(city_size.x, city_size.y * 0.60),
 				Vector2(city_size.x, city_size.y),
-				Vector2(city_size.x * 0.72, city_size.y),
-			]
+				Vector2(city_size.x * 0.80, city_size.y * 0.94),
+				Vector2(city_size.x * 0.72, city_size.y * 0.82),
+				Vector2(city_size.x * 0.72, city_size.y * 0.62),
+			],
+			{
+				"population": 108,
+				"wealth_level": 2,
+				"crime_rate": 0.32,
+			}
 		))
 
-	if has_outer_slums:
+	if preset_id != "walled_market_town":
+		result.append(_make_periphery_layout(
+			206,
+			"Р”Р°Р»СЊРЅРёРµ РѕРіРѕСЂРѕРґС‹",
+			DistrictData.DistrictType.RESIDENTIAL,
+			[
+				Vector2(city_size.x * 0.58, 0.0),
+				Vector2(city_size.x * 0.84, 0.0),
+				Vector2(city_size.x * 0.90, 38.0),
+				Vector2(city_size.x * 0.82, 112.0),
+				Vector2(city_size.x * 0.66, 132.0),
+				Vector2(city_size.x * 0.54, 76.0),
+			],
+			{
+				"population": 74,
+				"wealth_level": 2,
+				"crime_rate": 0.12,
+			}
+		))
+		result[-1].district_name = "far_gardens"
+
+	if preset_id == "slum_heavy_river_city":
 		result.append(_make_periphery_layout(
 			205,
 			"Внешние трущобы",
 			DistrictData.DistrictType.SLUMS,
 			[
-				Vector2(0.0, city_size.y * 0.66),
-				Vector2(city_size.x * 0.18, city_size.y * 0.60),
-				Vector2(city_size.x * 0.24, city_size.y),
+				Vector2(0.0, city_size.y * 0.62),
+				Vector2(city_size.x * 0.12, city_size.y * 0.58),
+				Vector2(city_size.x * 0.22, city_size.y * 0.68),
+				Vector2(city_size.x * 0.28, city_size.y * 0.84),
+				Vector2(city_size.x * 0.20, city_size.y),
 				Vector2(0.0, city_size.y),
-			]
+			],
+			{
+				"population": 132,
+				"wealth_level": 1,
+				"crime_rate": 0.48,
+			}
 		))
+		result.append(_make_periphery_layout(
+			207,
+			"Р РµС‡РЅС‹Рµ Р»Р°С‡СѓРіРё",
+			DistrictData.DistrictType.SLUMS,
+			[
+				Vector2(city_size.x * 0.72, city_size.y * 0.84),
+				Vector2(city_size.x * 0.82, city_size.y * 0.78),
+				Vector2(city_size.x * 0.92, city_size.y * 0.82),
+				Vector2(city_size.x * 0.96, city_size.y),
+				Vector2(city_size.x * 0.76, city_size.y),
+				Vector2(city_size.x * 0.68, city_size.y * 0.92),
+			],
+			{
+				"population": 118,
+				"wealth_level": 1,
+				"crime_rate": 0.52,
+			}
+		))
+		result[-1].district_name = "river_shacks"
 
 	return result
 
-func _make_periphery_layout(layout_id: int, layout_name: String, district_type: DistrictData.DistrictType, boundary_points: Array[Vector2]):
+func _make_periphery_layout(layout_id: int, layout_name: String, district_type: DistrictData.DistrictType, boundary_points: Array[Vector2], profile: Dictionary = {}):
 	var periphery = CityDistrictLayoutDataScript.new()
 	periphery.district_id = layout_id
 	periphery.district_name = layout_name
 	periphery.district_type = district_type
 	periphery.is_core = false
 	periphery.parent_core_id = -1
-	periphery.population = 80
-	periphery.wealth_level = 1 if district_type == DistrictData.DistrictType.SLUMS else 2
-	periphery.base_crime_rate = 0.18 if district_type == DistrictData.DistrictType.RESIDENTIAL else 0.35
+	periphery.population = int(profile.get("population", 80))
+	periphery.wealth_level = int(profile.get("wealth_level", 1 if district_type == DistrictData.DistrictType.SLUMS else 2))
+	periphery.base_crime_rate = float(profile.get("crime_rate", 0.18 if district_type == DistrictData.DistrictType.RESIDENTIAL else 0.35))
 	periphery.current_crime_rate = periphery.base_crime_rate
 	periphery.boundary_points = boundary_points.duplicate()
 	var total := Vector2.ZERO

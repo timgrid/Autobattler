@@ -16,6 +16,7 @@
 - The generator also exposes a lightweight periphery shell around the core city:
   - approach roads extend to the map edge
   - periphery polygons provide visual outskirts without becoming full gameplay districts
+  - outer morphology may include more expressive fringe pockets such as farmland edges, tract approaches, port sprawl, and preset-driven slum spill
   - gatehouses, watchtowers, and wall segments can be attached as layout landmarks for road-facing choke points
 - Core districts also expose access metadata on top of the graph:
   - `primary_entry_node_ids` for trunk ingress

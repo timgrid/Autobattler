@@ -157,15 +157,17 @@ func _create_periphery_visual(layout) -> void:
 
 	var polygon := Polygon2D.new()
 	polygon.polygon = PackedVector2Array(layout.boundary_points)
-	polygon.color = _get_district_color(layout.district_type, 0.08)
+	polygon.color = _get_periphery_fill_color(layout)
 	_periphery_districts_node.add_child(polygon)
 
 	var outline := Line2D.new()
-	outline.width = 1.4
-	outline.default_color = _get_district_color(layout.district_type, 0.22)
+	outline.width = _get_periphery_outline_width(layout)
+	outline.default_color = _get_periphery_outline_color(layout)
 	outline.closed = true
 	outline.points = PackedVector2Array(layout.boundary_points)
 	_periphery_districts_node.add_child(outline)
+
+	_create_periphery_accent(layout)
 
 func _create_district_visual(district: DistrictData) -> void:
 	if district.boundary_points.size() < 3:
@@ -315,6 +317,134 @@ func _get_district_color(district_type: DistrictData.DistrictType, alpha: float)
 	var color: Color = DISTRICT_COLORS.get(district_type, Color(0.52, 0.52, 0.52))
 	color.a = alpha
 	return color
+
+func _get_periphery_fill_color(layout) -> Color:
+	var alpha := 0.15
+	if layout.district_type == DistrictData.DistrictType.PORT:
+		alpha = 0.19
+	elif layout.district_type == DistrictData.DistrictType.SLUMS:
+		alpha = 0.18
+	elif layout.district_name == "far_gardens":
+		alpha = 0.22
+
+	var color := _get_district_color(layout.district_type, alpha)
+	if layout.district_name == "far_gardens":
+		color = Color(0.42, 0.50, 0.24, alpha)
+	elif layout.district_type == DistrictData.DistrictType.SLUMS:
+		color = Color(0.44, 0.34, 0.30, alpha)
+	elif layout.district_type == DistrictData.DistrictType.RESIDENTIAL:
+		color = Color(0.42, 0.50, 0.41, alpha)
+	return color
+
+func _get_periphery_outline_color(layout) -> Color:
+	var alpha := 0.36
+	if layout.district_type == DistrictData.DistrictType.PORT:
+		alpha = 0.48
+	elif layout.district_type == DistrictData.DistrictType.SLUMS:
+		alpha = 0.50
+	elif layout.district_name == "far_gardens":
+		alpha = 0.58
+
+	var color := _get_district_color(layout.district_type, alpha)
+	if layout.district_name == "far_gardens":
+		color = Color(0.78, 0.82, 0.42, alpha)
+	elif layout.district_type == DistrictData.DistrictType.SLUMS:
+		color = Color(0.72, 0.48, 0.40, alpha)
+	elif layout.district_type == DistrictData.DistrictType.RESIDENTIAL:
+		color = Color(0.68, 0.77, 0.63, alpha)
+	return color
+
+func _get_periphery_outline_width(layout) -> float:
+	if layout.district_name == "far_gardens":
+		return 3.0
+	if layout.district_type == DistrictData.DistrictType.SLUMS:
+		return 2.7
+	if layout.district_type == DistrictData.DistrictType.PORT:
+		return 2.3
+	return 2.1
+
+func _create_periphery_accent(layout) -> void:
+	var accent_parent := Node2D.new()
+	accent_parent.name = "PeripheryAccent_%d" % layout.district_id
+	accent_parent.position = layout.center_position
+	_periphery_districts_node.add_child(accent_parent)
+
+	if layout.district_name == "far_gardens":
+		for row_offset in [-24.0, -8.0, 8.0, 24.0]:
+			var furrow := Line2D.new()
+			furrow.width = 2.0
+			furrow.default_color = Color(0.86, 0.88, 0.50, 0.72)
+			furrow.points = PackedVector2Array([
+				Vector2(-42.0, row_offset + 10.0),
+				Vector2(0.0, row_offset - 8.0),
+				Vector2(42.0, row_offset + 10.0),
+			])
+			accent_parent.add_child(furrow)
+	elif layout.district_type == DistrictData.DistrictType.SLUMS:
+		var shard := Line2D.new()
+		shard.width = 2.2
+		shard.default_color = Color(0.78, 0.48, 0.40, 0.74)
+		shard.points = PackedVector2Array([
+			Vector2(-28.0, 20.0),
+			Vector2(-10.0, -16.0),
+			Vector2(14.0, 12.0),
+			Vector2(32.0, -22.0),
+		])
+		accent_parent.add_child(shard)
+	elif layout.district_type == DistrictData.DistrictType.PORT:
+		var pier := Line2D.new()
+		pier.width = 2.0
+		pier.default_color = Color(0.76, 0.88, 0.96, 0.70)
+		pier.points = PackedVector2Array([
+			Vector2(-28.0, 0.0),
+			Vector2(28.0, 0.0),
+		])
+		accent_parent.add_child(pier)
+		for x in [-14.0, 0.0, 14.0]:
+			var post := Line2D.new()
+			post.width = 1.5
+			post.default_color = Color(0.76, 0.88, 0.96, 0.62)
+			post.points = PackedVector2Array([
+				Vector2(x, -12.0),
+				Vector2(x, 12.0),
+			])
+			accent_parent.add_child(post)
+	elif layout.district_type == DistrictData.DistrictType.RESIDENTIAL:
+		for row_offset in [-12.0, 12.0]:
+			var path := Line2D.new()
+			path.width = 1.4
+			path.default_color = Color(0.76, 0.84, 0.72, 0.42)
+			path.points = PackedVector2Array([
+				Vector2(-26.0, row_offset),
+				Vector2(0.0, row_offset - 8.0),
+				Vector2(26.0, row_offset),
+			])
+			accent_parent.add_child(path)
+
+	var label_text := _get_periphery_label_text(layout)
+	if label_text == "":
+		return
+
+	var label := Label.new()
+	label.text = label_text
+	label.position = Vector2(-44.0, 26.0)
+	label.add_theme_color_override("font_color", Color(0.96, 0.95, 0.82))
+	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.82))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.add_theme_font_size_override("font_size", 11)
+	accent_parent.add_child(label)
+
+func _get_periphery_label_text(layout) -> String:
+	if layout.district_name == "far_gardens":
+		return "Дальние огороды"
+	if layout.district_type == DistrictData.DistrictType.PORT:
+		return "Пристани"
+	if layout.district_type == DistrictData.DistrictType.SLUMS:
+		return "Внешние трущобы"
+	if layout.district_id == 202:
+		return "Поля"
+	return ""
 
 func _update_danger_label(label: Label, district: DistrictData) -> void:
 	var danger: String = district.get_danger_level()
