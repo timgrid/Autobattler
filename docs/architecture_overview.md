@@ -40,6 +40,12 @@ The typical flow is:
 
 Keep managers authoritative. Systems should not become hidden state stores.
 
+## Runtime UI Surfaces
+- `HUD` owns the top status bar, time controls, and event log.
+- `ManagementPanel` owns detailed guard, squad, hiring, shop, investigation, gang, and city tabs.
+- `GuardRosterBar` owns the bottom quick-select guard strip. It reads from `GuardManager`, opens guard details through `ManagementPanel`, and is documented in `docs/ui_guard_roster_bar.md`.
+- `CityMap` owns district, building, road, marker, route, and navigation overlays.
+
 ## Routing and Dispatch
 - `RouteManager` builds patrol routes from control nodes by stitching shortest paths on the road graph.
 - `DistrictManager` derives patrol-preference profiles from district type, danger, and wealth:

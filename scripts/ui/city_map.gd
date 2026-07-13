@@ -16,6 +16,8 @@ const LANDMARK_BUILDING_COLOR := Color(0.83, 0.77, 0.57, 0.92)
 const ROAD_SHADOW_COLOR := Color(0.07, 0.06, 0.05, 0.65)
 const WAYPOINT_MARKER_PATH := "res://assets/sprites/map/waypoint_marker.svg"
 const CRIME_MARKER_PATH := "res://assets/sprites/map/crime_marker.svg"
+const LANDMARK_ICON_FIT_RATIO := 1.15
+const LANDMARK_ICON_HOVER_MULT := 1.10
 const BASE_DISTRICT_ALPHA := 0.62
 const HOVER_DISTRICT_ALPHA := 0.82
 const BASE_LANDMARK_SCALE := 1.35
@@ -499,7 +501,10 @@ func _create_landmark_visual(building_layout) -> void:
 	if building_layout.icon_path != "" and ResourceLoader.exists(building_layout.icon_path):
 		var sprite := Sprite2D.new()
 		sprite.texture = load(building_layout.icon_path)
-		sprite.scale = Vector2(BASE_LANDMARK_SCALE, BASE_LANDMARK_SCALE)
+		var base_scale := _get_landmark_icon_scale(sprite.texture, building_layout)
+		sprite.scale = base_scale
+		sprite.set_meta("base_scale", base_scale)
+		sprite.set_meta("hover_scale", base_scale * LANDMARK_ICON_HOVER_MULT)
 		marker_parent.add_child(sprite)
 		icon_loaded = true
 
@@ -860,7 +865,9 @@ func _apply_landmark_hover_state() -> void:
 		for child in node.get_children():
 			if child is Sprite2D:
 				var sprite := child as Sprite2D
-				sprite.scale = Vector2.ONE * (HOVER_LANDMARK_SCALE if is_hovered else BASE_LANDMARK_SCALE)
+				var base_scale: Vector2 = sprite.get_meta("base_scale", Vector2.ONE * BASE_LANDMARK_SCALE)
+				var hover_scale: Vector2 = sprite.get_meta("hover_scale", Vector2.ONE * HOVER_LANDMARK_SCALE)
+				sprite.scale = hover_scale if is_hovered else base_scale
 				sprite.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_hovered else Color(0.96, 0.96, 0.96, 1.0)
 			elif child is Polygon2D:
 				var polygon := child as Polygon2D
@@ -977,6 +984,19 @@ func _get_landmark_key(building_layout) -> String:
 	if building_layout == null:
 		return ""
 	return building_layout.building_id if building_layout.building_id != "" else building_layout.building_name
+
+func _get_landmark_icon_scale(texture: Texture2D, building_layout) -> Vector2:
+	if texture == null:
+		return Vector2.ONE * BASE_LANDMARK_SCALE
+	var texture_size := texture.get_size()
+	if texture_size.x <= 0.0 or texture_size.y <= 0.0:
+		return Vector2.ONE * BASE_LANDMARK_SCALE
+	var bounds: Rect2 = building_layout.get_bounds()
+	var target_size := bounds.size * LANDMARK_ICON_FIT_RATIO
+	if target_size.x <= 0.0 or target_size.y <= 0.0:
+		return Vector2.ONE * BASE_LANDMARK_SCALE
+	var uniform_scale := minf(target_size.x / texture_size.x, target_size.y / texture_size.y)
+	return Vector2.ONE * clampf(uniform_scale, 0.18, 0.72)
 
 func _refresh_debug_overlay() -> void:
 	if _debug_overlay_node == null:

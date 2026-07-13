@@ -301,6 +301,19 @@ func _refresh_active_tab() -> void:
 func _refresh_all() -> void:
 	_refresh_active_tab()
 
+func _refresh_guard_roster_bar() -> void:
+	var roster := get_tree().root.find_child("GuardRosterBar", true, false)
+	if roster and roster.has_method("refresh_roster"):
+		roster.refresh_roster()
+
+func show_guard_detail_from_roster(guard_id: int) -> void:
+	if GuardManager.get_guard(guard_id) == null:
+		return
+	if current_category != 0:
+		_switch_category(0)
+	elif current_subtab != 0:
+		_switch_subtab(0)
+	_show_guard_detail(guard_id)
 
 # ====================== GUARDS TAB ======================
 
@@ -904,8 +917,10 @@ func _disband_squad(squad_id: int) -> void:
 	_refresh_active_tab()
 
 func _assign_guard_to_squad(guard_id: int, squad_id: int) -> void:
-	SquadManager.add_member(squad_id, guard_id)
+	var assigned := SquadManager.add_member(squad_id, guard_id)
 	_refresh_active_tab()
+	if assigned:
+		_refresh_guard_roster_bar()
 	# Refresh detail if open
 	if detail_panel.visible:
 		if selected_squad_id == squad_id:
@@ -914,8 +929,10 @@ func _assign_guard_to_squad(guard_id: int, squad_id: int) -> void:
 			_show_guard_detail(guard_id)
 
 func _remove_from_squad(squad_id: int, guard_id: int) -> void:
-	SquadManager.remove_member(squad_id, guard_id)
+	var removed := SquadManager.remove_member(squad_id, guard_id)
 	_refresh_active_tab()
+	if removed:
+		_refresh_guard_roster_bar()
 	_show_squad_detail(squad_id)
 
 func _fire_guard(guard_id: int) -> void:
