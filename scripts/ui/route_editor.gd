@@ -2,6 +2,7 @@ extends Node2D
 ## Interactive route editor. Clicks snap to the generated road graph.
 
 const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
+const WAYPOINT_MARKER_PATH := "res://assets/sprites/map/waypoint_marker.svg"
 
 enum EditorState { INACTIVE, PLACING_WAYPOINTS }
 
@@ -18,7 +19,7 @@ signal route_created(route: PatrolRoute)
 signal editor_closed
 
 func _ready() -> void:
-	waypoint_tex = load("res://assets/sprites/map/waypoint_marker.png")
+	waypoint_tex = load(WAYPOINT_MARKER_PATH)
 	_create_preview_line()
 
 func _create_preview_line() -> void:
@@ -39,6 +40,7 @@ func start_editing(route_name: String = "") -> void:
 	state = EditorState.PLACING_WAYPOINTS
 	preview_line.visible = true
 	preview_line.clear_points()
+	_refresh_route_annotations()
 	EventBus.notification_requested.emit("Режим редактора маршрутов: ЛКМ добавляет дорожные точки, ПКМ завершает маршрут.", "info")
 
 func cancel_editing() -> void:
@@ -49,6 +51,7 @@ func cancel_editing() -> void:
 	_clear_markers()
 	preview_line.visible = false
 	preview_line.clear_points()
+	_refresh_route_annotations()
 	editor_closed.emit()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -104,6 +107,7 @@ func _place_waypoint(world_pos: Vector2) -> void:
 	_rebuild_route_points_from_nodes()
 	_rebuild_markers()
 	preview_line.points = PackedVector2Array(current_waypoints)
+	_refresh_route_annotations(current_node_ids)
 	EventBus.notification_requested.emit("Дорожная точка %d добавлена." % current_control_node_ids.size(), "info")
 
 func _update_preview(world_pos: Vector2) -> void:
@@ -113,13 +117,17 @@ func _update_preview(world_pos: Vector2) -> void:
 
 	var snapped_node_id := CityNavigationScript.get_nearest_node_id(layout, world_pos, 48.0)
 	var preview_points := current_waypoints.duplicate()
+	var preview_node_ids := current_node_ids.duplicate()
 	if snapped_node_id >= 0 and not current_node_ids.is_empty():
 		var stitched_path: Array[int] = CityNavigationScript.find_path_node_ids(layout, current_node_ids[-1], snapped_node_id)
 		if not stitched_path.is_empty():
 			var stitched_points := CityNavigationScript.build_positions_for_node_ids(layout, stitched_path)
 			for point in stitched_points.slice(1):
 				preview_points.append(point)
+			for node_id in stitched_path.slice(1):
+				preview_node_ids.append(node_id)
 	preview_line.points = PackedVector2Array(preview_points)
+	_refresh_route_annotations(preview_node_ids)
 
 func _finish_route() -> void:
 	var route := RouteManager.create_graph_route(current_route_name, current_control_node_ids.duplicate(), true)
@@ -141,6 +149,7 @@ func _finish_route() -> void:
 	_clear_markers()
 	preview_line.visible = false
 	preview_line.clear_points()
+	_refresh_route_annotations()
 	route_created.emit(route)
 	editor_closed.emit()
 
@@ -175,3 +184,37 @@ func _clear_markers() -> void:
 
 func is_active() -> bool:
 	return state == EditorState.PLACING_WAYPOINTS
+
+func _refresh_route_annotations(node_ids: Array[int] = []) -> void:
+	DistrictManager.clear_layout_annotations()
+	if state != EditorState.PLACING_WAYPOINTS:
+		_refresh_city_map_annotations()
+		return
+
+	var layout = DistrictManager.get_current_layout()
+	if layout == null:
+		_refresh_city_map_annotations()
+		return
+
+	var effective_node_ids: Array[int] = node_ids if not node_ids.is_empty() else current_node_ids
+	if not effective_node_ids.is_empty():
+		DistrictManager.set_layout_probe_nodes(effective_node_ids)
+
+	var route_points: Array[Vector2] = []
+	if not effective_node_ids.is_empty():
+		route_points = CityNavigationScript.build_positions_for_node_ids(layout, effective_node_ids)
+	else:
+		route_points = current_waypoints.duplicate()
+
+	for district: DistrictData in DistrictManager.get_all_districts():
+		for point in route_points:
+			if district.contains_point(point):
+				DistrictManager.mark_layout_district(district.id)
+				break
+
+	_refresh_city_map_annotations()
+
+func _refresh_city_map_annotations() -> void:
+	var city_map := get_tree().root.find_child("CityMap", true, false)
+	if city_map and city_map.has_method("refresh_layout_annotations"):
+		city_map.refresh_layout_annotations()

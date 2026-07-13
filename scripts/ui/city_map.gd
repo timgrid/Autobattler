@@ -11,8 +11,11 @@ const DISTRICT_COLORS := {
 }
 
 const GENERIC_BUILDING_COLOR := Color(0.18, 0.16, 0.14, 0.72)
+const RUIN_BUILDING_COLOR := Color(0.42, 0.34, 0.28, 0.62)
 const LANDMARK_BUILDING_COLOR := Color(0.83, 0.77, 0.57, 0.92)
 const ROAD_SHADOW_COLOR := Color(0.07, 0.06, 0.05, 0.65)
+const WAYPOINT_MARKER_PATH := "res://assets/sprites/map/waypoint_marker.svg"
+const CRIME_MARKER_PATH := "res://assets/sprites/map/crime_marker.svg"
 const BASE_DISTRICT_ALPHA := 0.62
 const HOVER_DISTRICT_ALPHA := 0.82
 const BASE_LANDMARK_SCALE := 1.35
@@ -42,6 +45,10 @@ var _hovered_district_id: int = -1
 var _hovered_landmark_key: String = ""
 
 var _roads_node: Node2D = null
+var _water_node: Node2D = null
+var _focal_space_node: Node2D = null
+var _enclosure_node: Node2D = null
+var _annotation_node: Node2D = null
 var _secondary_districts_node: Node2D = null
 var _periphery_districts_node: Node2D = null
 var _district_overlay_node: Node2D = null
@@ -61,7 +68,11 @@ func _ready() -> void:
 	call_deferred("_find_tooltip")
 
 func _ensure_generated_nodes() -> void:
+	_water_node = _ensure_child_node(districts_node, "Water")
 	_roads_node = _ensure_child_node(districts_node, "GeneratedRoads")
+	_focal_space_node = _ensure_child_node(districts_node, "FocalSpace")
+	_enclosure_node = _ensure_child_node(districts_node, "Enclosure")
+	_annotation_node = _ensure_child_node(districts_node, "Annotations")
 	_secondary_districts_node = _ensure_child_node(districts_node, "SecondaryDistricts")
 	_periphery_districts_node = _ensure_child_node(districts_node, "PeripheryDistricts")
 	_district_overlay_node = _ensure_child_node(districts_node, "DistrictOverlays")
@@ -104,13 +115,16 @@ func _build_map() -> void:
 		_create_secondary_district_visual(secondary_layout)
 	for periphery_layout in layout.periphery_layouts:
 		_create_periphery_visual(periphery_layout)
+	_create_water_visuals(layout)
+	_create_focal_space_visual(layout)
+	_create_enclosure_visual(layout)
 
 	for district: DistrictData in DistrictManager.get_all_districts():
 		_create_district_visual(district)
 
 	if not layout.road_edges.is_empty():
 		for road_edge in layout.road_edges:
-			_create_road_visual(road_edge.path_points, road_edge.road_class)
+			_create_road_visual(road_edge.path_points, road_edge.road_class, road_edge.is_bridge, road_edge.bridge_tier)
 	else:
 		for road_path in layout.road_paths:
 			_create_road_visual(road_path, "street")
@@ -118,11 +132,12 @@ func _build_map() -> void:
 	for building_layout in layout.building_layouts:
 		_create_building_visual(building_layout)
 
+	refresh_layout_annotations()
 	_refresh_debug_overlay()
 	_update_routes_and_markers()
 
 func _clear_map_visuals() -> void:
-	for node in [_roads_node, _secondary_districts_node, _periphery_districts_node, _district_overlay_node, _generic_buildings_node, _landmarks_node]:
+	for node in [_water_node, _roads_node, _focal_space_node, _enclosure_node, _annotation_node, _secondary_districts_node, _periphery_districts_node, _district_overlay_node, _generic_buildings_node, _landmarks_node]:
 		if node:
 			for child in node.get_children():
 				child.queue_free()
@@ -169,6 +184,174 @@ func _create_periphery_visual(layout) -> void:
 
 	_create_periphery_accent(layout)
 
+func _create_focal_space_visual(layout) -> void:
+	if layout == null or layout.focal_space_type == "none" or layout.focal_space_radius <= 0.0:
+		return
+
+	var polygon := Polygon2D.new()
+	polygon.polygon = _make_circle_points(layout.focal_space_position, layout.focal_space_radius, 28)
+	polygon.color = _get_focal_space_fill_color(layout.focal_space_type)
+	_focal_space_node.add_child(polygon)
+
+	var outline := Line2D.new()
+	outline.width = 2.2
+	outline.default_color = _get_focal_space_outline_color(layout.focal_space_type)
+	outline.closed = true
+	outline.points = polygon.polygon
+	_focal_space_node.add_child(outline)
+
+	var center_marker := Polygon2D.new()
+	center_marker.polygon = _make_circle_points(layout.focal_space_position, 5.0 if layout.focal_space_type == "bridge_focus" else 4.0, 16)
+	center_marker.color = _get_focal_space_outline_color(layout.focal_space_type)
+	_focal_space_node.add_child(center_marker)
+
+func _create_enclosure_visual(layout) -> void:
+	if layout == null or layout.enclosure_mode == "none" or layout.enclosure_points.size() < 3:
+		return
+
+	_add_enclosure_ring_lines(layout.enclosure_points, layout.enclosure_watergate_positions, layout.enclosure_watergate_types, 4.2, Color(0.27, 0.21, 0.13, 0.90))
+	_add_enclosure_ring_lines(layout.enclosure_points, layout.enclosure_watergate_positions, layout.enclosure_watergate_types, 2.1, Color(0.77, 0.67, 0.44, 0.78))
+
+	for gate_point in layout.enclosure_gate_positions:
+		var gate_marker := Polygon2D.new()
+		gate_marker.polygon = _make_circle_points(gate_point, 4.0, 12)
+		gate_marker.color = Color(0.94, 0.88, 0.68, 0.96)
+		_enclosure_node.add_child(gate_marker)
+
+	for watergate_index in range(layout.enclosure_watergate_positions.size()):
+		var watergate_point: Vector2 = layout.enclosure_watergate_positions[watergate_index]
+		var watergate_type := "waterfront_gate"
+		if watergate_index < layout.enclosure_watergate_types.size():
+			watergate_type = layout.enclosure_watergate_types[watergate_index]
+		var watergate_marker := Polygon2D.new()
+		if watergate_type == "dock_gate":
+			watergate_marker.polygon = PackedVector2Array([
+				watergate_point + Vector2(-6, -4),
+				watergate_point + Vector2(6, -4),
+				watergate_point + Vector2(6, 4),
+				watergate_point + Vector2(-6, 4),
+			])
+			watergate_marker.color = Color(0.44, 0.78, 0.92, 0.98)
+		else:
+			watergate_marker.polygon = PackedVector2Array([
+				watergate_point + Vector2(0, -5),
+				watergate_point + Vector2(6, 0),
+				watergate_point + Vector2(0, 5),
+				watergate_point + Vector2(-6, 0),
+			])
+			watergate_marker.color = Color(0.56, 0.86, 0.94, 0.96)
+		_enclosure_node.add_child(watergate_marker)
+
+func _add_enclosure_ring_lines(ring_points: Array, watergate_positions: Array, watergate_types: Array, width: float, color: Color) -> void:
+	if ring_points.size() < 3:
+		return
+	for index in range(ring_points.size()):
+		var next_index := (index + 1) % ring_points.size()
+		var from_point: Vector2 = ring_points[index]
+		var to_point: Vector2 = ring_points[next_index]
+		if _segment_is_open_waterfront(from_point, to_point, watergate_positions, watergate_types):
+			continue
+		var segment := Line2D.new()
+		segment.width = width
+		segment.default_color = color
+		segment.points = PackedVector2Array([from_point, to_point])
+		_enclosure_node.add_child(segment)
+
+func _segment_is_open_waterfront(from_point: Vector2, to_point: Vector2, watergate_positions: Array, watergate_types: Array) -> bool:
+	var midpoint := from_point.lerp(to_point, 0.5)
+	for watergate_index in range(watergate_positions.size()):
+		var watergate_point: Vector2 = watergate_positions[watergate_index]
+		var open_radius := 28.0
+		if watergate_index < watergate_types.size() and watergate_types[watergate_index] == "dock_gate":
+			open_radius = 42.0
+		if midpoint.distance_to(watergate_point) < open_radius:
+			return true
+	return false
+
+func _create_annotation_visuals(layout, annotation_state) -> void:
+	if _annotation_node == null or annotation_state == null:
+		return
+
+	for district_id in annotation_state.highlighted_district_ids:
+		var district: DistrictData = DistrictManager.get_district(district_id)
+		if district == null:
+			continue
+		var marker := Polygon2D.new()
+		marker.polygon = _make_circle_points(district.get_center(), 11.0, 20)
+		marker.color = Color(0.98, 0.78, 0.26, 0.90)
+		_annotation_node.add_child(marker)
+		var note: String = String(annotation_state.district_notes.get(district_id, ""))
+		if note != "":
+			_add_annotation_label(note, district.get_center() + Vector2(12, -14))
+
+	for landmark_key in annotation_state.highlighted_landmark_keys:
+		var landmark_node: Node2D = _landmark_nodes.get(landmark_key)
+		if landmark_node == null:
+			continue
+		var ring := Line2D.new()
+		ring.width = 2.2
+		ring.default_color = Color(1.0, 0.86, 0.34, 0.96)
+		ring.closed = true
+		ring.points = _make_circle_points(landmark_node.position, 15.0, 18)
+		_annotation_node.add_child(ring)
+		var landmark_note: String = String(annotation_state.landmark_notes.get(landmark_key, ""))
+		if landmark_note != "":
+			_add_annotation_label(landmark_note, landmark_node.position + Vector2(12, -18))
+
+	if layout != null:
+		for node_id in annotation_state.highlighted_node_ids:
+			var node_position: Vector2 = layout.get_road_node_position(node_id)
+			if node_position == Vector2.ZERO and layout.get_road_node(node_id) == null:
+				continue
+			var probe := Polygon2D.new()
+			probe.polygon = PackedVector2Array([
+				node_position + Vector2(-5, 0),
+				node_position + Vector2(0, -5),
+				node_position + Vector2(5, 0),
+				node_position + Vector2(0, 5),
+			])
+			probe.color = Color(0.35, 0.86, 1.0, 0.94)
+			_annotation_node.add_child(probe)
+
+func _add_annotation_label(text: String, position: Vector2) -> void:
+	var label := Label.new()
+	label.text = text
+	label.position = position
+	label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
+	label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.76))
+	label.add_theme_constant_override("shadow_offset_x", 1)
+	label.add_theme_constant_override("shadow_offset_y", 1)
+	label.add_theme_font_size_override("font_size", 11)
+	_annotation_node.add_child(label)
+
+func refresh_layout_annotations() -> void:
+	if _annotation_node == null:
+		return
+	for child in _annotation_node.get_children():
+		child.queue_free()
+	var layout = DistrictManager.get_current_layout()
+	_create_annotation_visuals(layout, DistrictManager.get_layout_annotation_state())
+
+func _create_water_visuals(layout) -> void:
+	if layout == null or layout.water_polygons.is_empty():
+		return
+
+	for polygon_points in layout.water_polygons:
+		if polygon_points.size() < 3:
+			continue
+
+		var polygon := Polygon2D.new()
+		polygon.polygon = polygon_points
+		polygon.color = _get_water_fill_color(layout.water_archetype)
+		_water_node.add_child(polygon)
+
+		var outline := Line2D.new()
+		outline.width = 2.4
+		outline.default_color = _get_water_outline_color(layout.water_archetype)
+		outline.closed = true
+		outline.points = polygon_points
+		_water_node.add_child(outline)
+
 func _create_district_visual(district: DistrictData) -> void:
 	if district.boundary_points.size() < 3:
 		return
@@ -207,7 +390,7 @@ func _create_district_visual(district: DistrictData) -> void:
 	_district_overlay_node.add_child(danger_label)
 	_district_danger_labels[district.id] = danger_label
 
-func _create_road_visual(road_path, road_class: String) -> void:
+func _create_road_visual(road_path, road_class: String, is_bridge: bool = false, bridge_tier: String = "") -> void:
 	if road_path.size() < 2:
 		return
 
@@ -229,6 +412,44 @@ func _create_road_visual(road_path, road_class: String) -> void:
 	road.round_precision = 8
 	road.points = PackedVector2Array(road_path)
 	_roads_node.add_child(road)
+
+	if is_bridge:
+		_create_bridge_visual(road_path, road_width, bridge_tier)
+
+func _create_bridge_visual(road_path, road_width: float, bridge_tier: String) -> void:
+	if road_path.size() < 2:
+		return
+
+	var bridge := Line2D.new()
+	bridge.width = road_width + (1.8 if bridge_tier == "major" else 1.0)
+	bridge.default_color = Color(0.94, 0.90, 0.78, 0.95)
+	bridge.antialiased = true
+	bridge.round_precision = 8
+	bridge.points = PackedVector2Array(road_path)
+	_roads_node.add_child(bridge)
+
+	for index in range(road_path.size() - 1):
+		var from_point: Vector2 = road_path[index]
+		var to_point: Vector2 = road_path[index + 1]
+		var span_length := from_point.distance_to(to_point)
+		if span_length < 16.0:
+			continue
+		var tangent := (to_point - from_point).normalized()
+		var normal := tangent.orthogonal()
+		var step := 14.0 if bridge_tier == "major" else 16.0
+		var half_plank := 6.0 if bridge_tier == "major" else 4.5
+		var plank_count := maxi(1, int(span_length / step))
+		for plank_index in range(plank_count):
+			var t := (float(plank_index) + 0.5) / float(plank_count)
+			var center := from_point.lerp(to_point, t)
+			var plank := Line2D.new()
+			plank.width = 1.4 if bridge_tier == "major" else 1.1
+			plank.default_color = Color(0.52, 0.39, 0.23, 0.82)
+			plank.points = PackedVector2Array([
+				center - normal * half_plank,
+				center + normal * half_plank,
+			])
+			_roads_node.add_child(plank)
 
 func _get_road_width(road_class: String) -> float:
 	match road_class:
@@ -265,7 +486,7 @@ func _create_building_visual(building_layout) -> void:
 
 	var polygon := Polygon2D.new()
 	polygon.polygon = PackedVector2Array(building_layout.footprint)
-	polygon.color = GENERIC_BUILDING_COLOR
+	polygon.color = RUIN_BUILDING_COLOR if building_layout.building_id.begins_with("ruin_") else GENERIC_BUILDING_COLOR
 	_generic_buildings_node.add_child(polygon)
 
 func _create_landmark_visual(building_layout) -> void:
@@ -335,6 +556,61 @@ func _get_periphery_fill_color(layout) -> Color:
 	elif layout.district_type == DistrictData.DistrictType.RESIDENTIAL:
 		color = Color(0.42, 0.50, 0.41, alpha)
 	return color
+
+func _get_focal_space_fill_color(focal_space_type: String) -> Color:
+	match focal_space_type:
+		"civic_square":
+			return Color(0.91, 0.86, 0.70, 0.86)
+		"harbor_square":
+			return Color(0.84, 0.80, 0.66, 0.82)
+		"gate_square":
+			return Color(0.90, 0.84, 0.69, 0.84)
+		"confluence_focus":
+			return Color(0.82, 0.80, 0.70, 0.78)
+		"bridge_focus":
+			return Color(0.86, 0.82, 0.68, 0.80)
+		_:
+			return Color(0.88, 0.82, 0.66, 0.84)
+
+func _get_focal_space_outline_color(focal_space_type: String) -> Color:
+	match focal_space_type:
+		"civic_square":
+			return Color(0.58, 0.49, 0.27, 0.92)
+		"harbor_square":
+			return Color(0.48, 0.42, 0.25, 0.88)
+		"gate_square":
+			return Color(0.56, 0.43, 0.22, 0.90)
+		"confluence_focus":
+			return Color(0.46, 0.40, 0.28, 0.86)
+		"bridge_focus":
+			return Color(0.52, 0.42, 0.23, 0.88)
+		_:
+			return Color(0.55, 0.45, 0.24, 0.90)
+
+func _get_water_fill_color(water_archetype: String) -> Color:
+	match water_archetype:
+		"river_bank":
+			return Color(0.37, 0.57, 0.74, 0.88)
+		"coast":
+			return Color(0.33, 0.53, 0.69, 0.92)
+		_:
+			return Color(0.35, 0.55, 0.72, 0.86)
+
+func _get_water_outline_color(water_archetype: String) -> Color:
+	match water_archetype:
+		"river_bank":
+			return Color(0.76, 0.88, 0.95, 0.70)
+		"coast":
+			return Color(0.82, 0.92, 0.98, 0.76)
+		_:
+			return Color(0.76, 0.88, 0.95, 0.72)
+
+func _make_circle_points(center: Vector2, radius: float, segments: int) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for index in range(segments):
+		var angle := TAU * float(index) / float(segments)
+		points.append(center + Vector2(cos(angle), sin(angle)) * radius)
+	return points
 
 func _get_periphery_outline_color(layout) -> Color:
 	var alpha := 0.36
@@ -498,6 +774,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key_event := event as InputEventKey
 		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_F3:
 			debug_overlay_enabled = not debug_overlay_enabled
+			if not debug_overlay_enabled:
+				DistrictManager.clear_layout_annotations()
+				refresh_layout_annotations()
+			elif _hovered_district_id >= 0:
+				DistrictManager.preview_default_patrol_annotations(_hovered_district_id)
+				refresh_layout_annotations()
 			_refresh_debug_overlay()
 
 func _find_investigation_at_point(world_pos: Vector2):
@@ -539,6 +821,12 @@ func _update_hover_state(world_pos: Vector2) -> void:
 	var district_id: int = hovered_district.id if hovered_district else -1
 	if district_id != _hovered_district_id:
 		_hovered_district_id = district_id
+		if debug_overlay_enabled and not (route_editor and route_editor.has_method("is_active") and route_editor.call("is_active")):
+			if _hovered_district_id >= 0:
+				DistrictManager.preview_default_patrol_annotations(_hovered_district_id)
+			else:
+				DistrictManager.clear_layout_annotations()
+			refresh_layout_annotations()
 		_apply_district_hover_state()
 
 	var landmark_key: String = _get_landmark_key(hovered_landmark) if hovered_landmark else ""
@@ -618,7 +906,7 @@ func _draw_route(route: PatrolRoute) -> void:
 
 func _create_squad_marker(squad: SquadData) -> void:
 	var marker := Sprite2D.new()
-	marker.texture = load("res://assets/sprites/map/waypoint_marker.png")
+	marker.texture = load(WAYPOINT_MARKER_PATH)
 	marker.scale = Vector2(1.5, 1.5)
 	marker.modulate = Color(0.98, 0.84, 0.34) if squad.current_status == SquadData.SquadStatus.EN_ROUTE else Color(0.2, 1.0, 0.4)
 	marker.position = SquadManager.get_squad_world_position(squad.id)
@@ -642,7 +930,7 @@ func _update_squad_positions() -> void:
 
 func _on_crime_occurred(crime: CrimeEvent) -> void:
 	var marker := Sprite2D.new()
-	marker.texture = load("res://assets/sprites/map/crime_marker.png")
+	marker.texture = load(CRIME_MARKER_PATH)
 	marker.position = crime.location
 	marker.scale = Vector2(1.2, 1.2)
 	var crimes_node := get_node_or_null("CrimeMarkers") as Node2D
@@ -658,7 +946,7 @@ func _on_crime_resolved(crime: CrimeEvent, _result: CombatResult) -> void:
 
 func _on_investigation_opened(investigation: InvestigationData) -> void:
 	var marker := Sprite2D.new()
-	marker.texture = load("res://assets/sprites/map/crime_marker.png")
+	marker.texture = load(CRIME_MARKER_PATH)
 	marker.position = investigation.location
 	marker.scale = Vector2(1.5, 1.5)
 	var crimes_node := get_node_or_null("CrimeMarkers") as Node2D
