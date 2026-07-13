@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="80" viewBox="0 0 96 80">
+  <defs>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#101010" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M14 34 L26 18 H70 L82 34 V67 H14 Z" fill="#c7b183" stroke="#46361e" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M26 18 H70 L82 34 H14 Z" fill="#72482f" stroke="#46361e" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="22" y="44" width="16" height="23" fill="#574132"/>
+    <path d="M60 26 H68 V48 H56 Z" fill="#584033" stroke="#46361e" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M47 44 C51 40 57 40 61 44 C58 47 58 52 61 56 C55 58 49 56 45 52 C42 49 42 46 47 44 Z" fill="#f29c38" stroke="#8b3f14" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>
