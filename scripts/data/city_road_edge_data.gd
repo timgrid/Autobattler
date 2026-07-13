@@ -8,4 +8,6 @@ extends Resource
 @export var path_points: Array[Vector2] = []
 @export var length: float = 0.0
 @export var road_class: String = "street"
-
+@export var road_role: String = "local"
+@export var is_bridge: bool = false
+@export var bridge_tier: String = ""

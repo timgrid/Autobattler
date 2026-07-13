@@ -3,10 +3,12 @@ extends Node
 
 const CityLayoutRepositoryScript := preload("res://scripts/utils/city_layout_repository.gd")
 const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
+const CityLayoutAnnotationStateScript := preload("res://scripts/data/city_layout_annotation_state.gd")
 
 var _districts: Dictionary = {}
 var _next_id: int = 0
 var _current_layout = null
+var _layout_annotation_state = CityLayoutAnnotationStateScript.new()
 
 func _ready() -> void:
 	EventBus.day_started.connect(_on_day_started)
@@ -35,6 +37,40 @@ func get_all_districts() -> Array[DistrictData]:
 func get_current_layout():
 	return _current_layout
 
+func get_layout_annotation_state():
+	return _layout_annotation_state
+
+func clear_layout_annotations() -> void:
+	_layout_annotation_state.clear()
+
+func mark_layout_district(district_id: int, note: String = "") -> void:
+	_layout_annotation_state.mark_district(district_id, note)
+
+func mark_layout_landmark(landmark_key: String, note: String = "") -> void:
+	_layout_annotation_state.mark_landmark(landmark_key, note)
+
+func set_layout_probe_nodes(node_ids: Array[int]) -> void:
+	_layout_annotation_state.set_probe_nodes(node_ids)
+
+func preview_default_patrol_annotations(district_id: int) -> void:
+	clear_layout_annotations()
+	var district: DistrictData = get_district(district_id)
+	if district == null:
+		return
+
+	mark_layout_district(district.id, "patrol")
+	var node_ids: Array[int] = []
+	for node_id in district.primary_entry_node_ids:
+		if node_id not in node_ids:
+			node_ids.append(node_id)
+	for node_id in district.patrol_hotspot_node_ids:
+		if node_id not in node_ids:
+			node_ids.append(node_id)
+	for node_id in build_default_patrol_nodes(district):
+		if node_id not in node_ids:
+			node_ids.append(node_id)
+	set_layout_probe_nodes(node_ids)
+
 func add_district(district: DistrictData) -> void:
 	district.id = _districts.size()
 	_districts[district.id] = district
@@ -44,6 +80,7 @@ func setup_default_districts() -> void:
 	_districts.clear()
 	_next_id = 0
 	_current_layout = CityLayoutRepositoryScript.load_or_create_default()
+	_layout_annotation_state = CityLayoutAnnotationStateScript.new()
 
 	for district_layout in _current_layout.get_core_district_layouts():
 		var district := DistrictData.new()
@@ -204,6 +241,7 @@ func deserialize_all(data: Array) -> void:
 	_districts.clear()
 	_next_id = 0
 	_current_layout = CityLayoutRepositoryScript.load_or_create_default()
+	_layout_annotation_state = CityLayoutAnnotationStateScript.new()
 	for district_dict in data:
 		var district := DistrictData.from_dict(district_dict)
 		_districts[district.id] = district

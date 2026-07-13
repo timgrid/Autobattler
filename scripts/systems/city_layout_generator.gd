@@ -19,6 +19,8 @@ const PRESET_ORDER := [
 const PRESET_SPECS := {
 	"compact_port_city": {
 		"label": "Compact Port City",
+		"water_archetype": "coast",
+		"density_profile": "waterfront_pressure",
 		"city_margin": 56.0,
 		"building_density_mult": 1.08,
 		"road_clearance_bias": -2.0,
@@ -36,6 +38,9 @@ const PRESET_SPECS := {
 	},
 	"walled_market_town": {
 		"label": "Walled Market Town",
+		"water_archetype": "inland",
+		"density_profile": "structured",
+		"enclosure_mode": "palisade",
 		"city_margin": 72.0,
 		"building_density_mult": 0.94,
 		"road_clearance_bias": 4.0,
@@ -54,6 +59,8 @@ const PRESET_SPECS := {
 	},
 	"temple_civic_city": {
 		"label": "Temple Civic City",
+		"water_archetype": "inland",
+		"density_profile": "ceremonial",
 		"city_margin": 60.0,
 		"building_density_mult": 0.98,
 		"road_clearance_bias": 2.0,
@@ -72,6 +79,8 @@ const PRESET_SPECS := {
 	},
 	"slum_heavy_river_city": {
 		"label": "Slum Heavy River City",
+		"water_archetype": "river_bank",
+		"density_profile": "river_sprawl",
 		"city_margin": 52.0,
 		"building_density_mult": 1.18,
 		"road_clearance_bias": -4.0,
@@ -143,26 +152,26 @@ const DISTRICT_SPECS := [
 ]
 
 const LANDMARK_SPECS := [
-	{"id": "city_hall", "district_type": DistrictData.DistrictType.PALACE, "icon": "", "size": Vector2(24, 19)},
-	{"id": "barracks", "district_type": DistrictData.DistrictType.PALACE, "icon": "res://assets/sprites/map/building_barracks.png", "size": Vector2(25, 20)},
-	{"id": "prison", "district_type": DistrictData.DistrictType.PALACE, "icon": "res://assets/sprites/map/building_prison.png", "size": Vector2(21, 17)},
+	{"id": "city_hall", "district_type": DistrictData.DistrictType.PALACE, "icon": "res://assets/sprites/map/building_city_hall.svg", "size": Vector2(24, 19)},
+	{"id": "barracks", "district_type": DistrictData.DistrictType.PALACE, "icon": "res://assets/sprites/map/building_barracks.svg", "size": Vector2(25, 20)},
+	{"id": "prison", "district_type": DistrictData.DistrictType.PALACE, "icon": "res://assets/sprites/map/building_prison.svg", "size": Vector2(21, 17)},
 	{"id": "armory", "district_type": DistrictData.DistrictType.PALACE, "icon": ""},
 	{"id": "court", "district_type": DistrictData.DistrictType.PALACE, "icon": ""},
-	{"id": "library", "district_type": DistrictData.DistrictType.TEMPLE, "icon": ""},
-	{"id": "temple_b", "district_type": DistrictData.DistrictType.TEMPLE, "icon": "", "size": Vector2(24, 19)},
+	{"id": "library", "district_type": DistrictData.DistrictType.TEMPLE, "icon": "res://assets/sprites/map/building_library.svg"},
+	{"id": "temple_b", "district_type": DistrictData.DistrictType.TEMPLE, "icon": "res://assets/sprites/map/building_temple.svg", "size": Vector2(24, 19)},
 	{"id": "archive", "district_type": DistrictData.DistrictType.TEMPLE, "icon": ""},
-	{"id": "market", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": "res://assets/sprites/map/building_tavern.png", "size": Vector2(24, 19)},
-	{"id": "warehouse", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": ""},
-	{"id": "forge", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": ""},
+	{"id": "market", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": "res://assets/sprites/map/building_market.svg", "size": Vector2(24, 19)},
+	{"id": "warehouse", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": "res://assets/sprites/map/building_warehouse.svg"},
+	{"id": "forge", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": "res://assets/sprites/map/building_forge.svg"},
 	{"id": "alchemy", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": ""},
 	{"id": "rookery", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": ""},
-	{"id": "tavern", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": "res://assets/sprites/map/building_tavern.png"},
+	{"id": "tavern", "district_type": DistrictData.DistrictType.COMMERCIAL, "icon": "res://assets/sprites/map/building_tavern.svg"},
 	{"id": "stables", "district_type": DistrictData.DistrictType.RESIDENTIAL, "icon": ""},
 	{"id": "infirmary", "district_type": DistrictData.DistrictType.RESIDENTIAL, "icon": ""},
 	{"id": "training", "district_type": DistrictData.DistrictType.RESIDENTIAL, "icon": ""},
-	{"id": "watchtower", "district_type": DistrictData.DistrictType.PORT, "icon": ""},
-	{"id": "wall", "district_type": DistrictData.DistrictType.PORT, "icon": ""},
-	{"id": "arena", "district_type": DistrictData.DistrictType.SLUMS, "icon": ""},
+	{"id": "watchtower", "district_type": DistrictData.DistrictType.PORT, "icon": "res://assets/sprites/map/building_watchtower.svg"},
+	{"id": "wall", "district_type": DistrictData.DistrictType.PORT, "icon": "res://assets/sprites/map/building_wall.svg"},
+	{"id": "arena", "district_type": DistrictData.DistrictType.SLUMS, "icon": "res://assets/sprites/map/building_arena.svg"},
 ]
 
 var _rng := RandomNumberGenerator.new()
@@ -181,10 +190,14 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 10
+	layout.generator_version = 21
 	var preset_id: String = settings.get("preset_id", PRESET_ORDER[0])
 	var preset: Dictionary = PRESET_SPECS.get(preset_id, PRESET_SPECS[PRESET_ORDER[0]])
 	layout.preset_id = preset_id
+	layout.water_archetype = String(settings.get("water_archetype", preset.get("water_archetype", "inland")))
+	layout.density_profile = String(settings.get("density_profile", preset.get("density_profile", "balanced")))
+	layout.fragment_mode = String(settings.get("fragment_mode", "none"))
+	layout.enclosure_mode = String(settings.get("enclosure_mode", preset.get("enclosure_mode", "none")))
 	layout.city_size = settings.get("city_size", Vector2(960, 720))
 
 	var city_margin: float = settings.get("city_margin", preset.get("city_margin", 64.0))
@@ -193,13 +206,21 @@ func generate(seed: int, settings: Dictionary):
 	var road_clearance: float = settings.get("road_clearance", 24.0) + preset.get("road_clearance_bias", 0.0)
 
 	var city_center: Vector2 = layout.city_size / 2.0
-	var anchors := _generate_anchors(layout.city_size, city_center, preset)
-	var arterial_skeleton := _build_arterial_skeleton(layout.city_size, anchors, preset)
-	var district_cells := _assign_grid_cells(layout.city_size, city_margin, anchors, arterial_skeleton)
+	var anchors := _generate_anchors(layout.city_size, city_center, preset, layout.water_archetype)
+	var density_field := _build_density_field(layout, preset, anchors)
+	var focal_space := _build_focal_space(layout, anchors, density_field)
+	layout.focal_space_type = String(focal_space.get("type", "none"))
+	layout.focal_space_position = focal_space.get("position", city_center)
+	layout.focal_space_radius = float(focal_space.get("radius", 0.0))
+	layout.water_polygons = _build_water_geometry(layout, preset, anchors, focal_space)
+	var arterial_skeleton := _build_arterial_skeleton(layout.city_size, anchors, preset, layout.water_archetype, focal_space)
+	var district_cells := _assign_grid_cells(layout.city_size, city_margin, anchors, arterial_skeleton, density_field, layout.water_polygons)
 
 	layout.district_layouts = _build_core_district_layouts(district_cells, anchors, district_inset)
-	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts, preset, arterial_skeleton)
+	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts, preset, arterial_skeleton, density_field)
+	road_records = _repair_road_records(road_records)
 	road_records = _smooth_road_records(road_records)
+	road_records = _apply_bridge_hierarchy(road_records, layout.water_polygons)
 	layout.road_paths = _extract_road_paths(road_records)
 	var graph_data := _build_road_graph(road_records)
 	layout.road_nodes = graph_data.get("nodes", [])
@@ -207,10 +228,379 @@ func generate(seed: int, settings: Dictionary):
 	_attach_navigation_references(layout)
 	layout.secondary_district_layouts = _build_secondary_district_layouts(layout.district_layouts)
 	layout.periphery_layouts = _build_periphery_layouts(layout)
-	layout.building_layouts = _build_buildings(layout, building_density, road_clearance)
+	_repair_layout_tissue(layout, density_field)
+	_apply_fragment_mode(layout)
+	_apply_enclosure_mode(layout, density_field, focal_space)
+	layout.building_layouts = _build_buildings(layout, building_density, road_clearance, density_field)
 	return layout
 
-func _generate_anchors(city_size: Vector2, city_center: Vector2, preset: Dictionary) -> Array[Dictionary]:
+func _build_density_field(layout, preset: Dictionary, anchors: Array[Dictionary]) -> Dictionary:
+	var district_density_mult_by_type := {}
+	var district_spine_bonus_by_type := {}
+	var district_alley_bonus_by_type := {}
+	var periphery_roadside_count_by_type := {}
+	var center_pull_mult := 1.0
+	var edge_pull_mult := 1.0
+	var waterfront_pull_mult := 1.0
+
+	match String(layout.density_profile):
+		"waterfront_pressure":
+			district_density_mult_by_type = {
+				DistrictData.DistrictType.PORT: 1.18,
+				DistrictData.DistrictType.COMMERCIAL: 1.10,
+				DistrictData.DistrictType.SLUMS: 1.06,
+				DistrictData.DistrictType.RESIDENTIAL: 0.94,
+			}
+			district_spine_bonus_by_type = {
+				DistrictData.DistrictType.PORT: 1,
+				DistrictData.DistrictType.COMMERCIAL: 1,
+			}
+			district_alley_bonus_by_type = {
+				DistrictData.DistrictType.PORT: 1,
+				DistrictData.DistrictType.COMMERCIAL: 1,
+			}
+			periphery_roadside_count_by_type = {
+				DistrictData.DistrictType.PORT: 4,
+				DistrictData.DistrictType.RESIDENTIAL: 3,
+			}
+			center_pull_mult = 1.05
+			edge_pull_mult = 0.92
+			waterfront_pull_mult = 1.25
+		"structured":
+			district_density_mult_by_type = {
+				DistrictData.DistrictType.PALACE: 1.08,
+				DistrictData.DistrictType.COMMERCIAL: 1.05,
+				DistrictData.DistrictType.SLUMS: 0.90,
+				DistrictData.DistrictType.PORT: 0.92,
+			}
+			district_spine_bonus_by_type = {
+				DistrictData.DistrictType.COMMERCIAL: 1,
+				DistrictData.DistrictType.PALACE: 1,
+			}
+			district_alley_bonus_by_type = {
+				DistrictData.DistrictType.SLUMS: -1,
+				DistrictData.DistrictType.PORT: -1,
+			}
+			center_pull_mult = 1.18
+			edge_pull_mult = 0.88
+		"ceremonial":
+			district_density_mult_by_type = {
+				DistrictData.DistrictType.TEMPLE: 1.10,
+				DistrictData.DistrictType.PALACE: 1.08,
+				DistrictData.DistrictType.COMMERCIAL: 1.02,
+				DistrictData.DistrictType.SLUMS: 0.88,
+			}
+			district_spine_bonus_by_type = {
+				DistrictData.DistrictType.TEMPLE: 1,
+				DistrictData.DistrictType.PALACE: 1,
+			}
+			district_alley_bonus_by_type = {
+				DistrictData.DistrictType.TEMPLE: -1,
+				DistrictData.DistrictType.PALACE: -1,
+			}
+			center_pull_mult = 1.20
+			edge_pull_mult = 0.84
+		"river_sprawl":
+			district_density_mult_by_type = {
+				DistrictData.DistrictType.SLUMS: 1.24,
+				DistrictData.DistrictType.PORT: 1.10,
+				DistrictData.DistrictType.RESIDENTIAL: 0.96,
+				DistrictData.DistrictType.PALACE: 0.90,
+			}
+			district_spine_bonus_by_type = {
+				DistrictData.DistrictType.SLUMS: 1,
+				DistrictData.DistrictType.PORT: 1,
+			}
+			district_alley_bonus_by_type = {
+				DistrictData.DistrictType.SLUMS: 2,
+				DistrictData.DistrictType.PORT: 1,
+			}
+			periphery_roadside_count_by_type = {
+				DistrictData.DistrictType.SLUMS: 5,
+				DistrictData.DistrictType.PORT: 4,
+			}
+			center_pull_mult = 0.94
+			edge_pull_mult = 1.16
+			waterfront_pull_mult = 1.18
+
+	return {
+		"profile": layout.density_profile,
+		"district_density_mult_by_type": district_density_mult_by_type,
+		"district_spine_bonus_by_type": district_spine_bonus_by_type,
+		"district_alley_bonus_by_type": district_alley_bonus_by_type,
+		"periphery_roadside_count_by_type": periphery_roadside_count_by_type,
+		"center_pull_mult": center_pull_mult,
+		"edge_pull_mult": edge_pull_mult,
+		"waterfront_pull_mult": waterfront_pull_mult,
+	}
+
+func _build_focal_space(layout, anchors: Array[Dictionary], density_field: Dictionary) -> Dictionary:
+	var anchors_by_type := _map_anchors_by_type(anchors)
+	var city_center: Vector2 = layout.city_size / 2.0
+	var commercial = anchors_by_type.get(DistrictData.DistrictType.COMMERCIAL)
+	var palace = anchors_by_type.get(DistrictData.DistrictType.PALACE)
+	var temple = anchors_by_type.get(DistrictData.DistrictType.TEMPLE)
+	var port = anchors_by_type.get(DistrictData.DistrictType.PORT)
+	var slums = anchors_by_type.get(DistrictData.DistrictType.SLUMS)
+	var residential = anchors_by_type.get(DistrictData.DistrictType.RESIDENTIAL)
+	var position := city_center
+	var focal_type := "market_square"
+	var radius := 34.0
+
+	if layout.enclosure_mode == "palisade" and layout.density_profile == "structured":
+		focal_type = "gate_square"
+		if commercial and palace and residential:
+			position = (commercial["position"] + palace["position"] + residential["position"]) / 3.0
+		elif commercial and palace:
+			position = commercial["position"].lerp(palace["position"], 0.42)
+		elif commercial and residential:
+			position = residential["position"].lerp(commercial["position"], 0.58)
+		radius = 38.0
+	else:
+		match layout.density_profile:
+			"ceremonial":
+				focal_type = "civic_square"
+				if temple and palace and commercial:
+					position = (temple["position"] + palace["position"] + commercial["position"]) / 3.0
+				elif palace and commercial:
+					position = palace["position"].lerp(commercial["position"], 0.45)
+				radius = 40.0
+			"structured":
+				focal_type = "market_square"
+				if commercial and palace:
+					position = commercial["position"].lerp(palace["position"], 0.32)
+				elif commercial:
+					position = commercial["position"].lerp(city_center, 0.35)
+				radius = 36.0
+			"river_sprawl":
+				focal_type = "bridge_focus"
+				if commercial and slums and port:
+					position = (commercial["position"] + slums["position"] + port["position"]) / 3.0
+				elif commercial and port:
+					position = commercial["position"].lerp(port["position"], 0.48)
+				radius = 32.0
+			_:
+				match layout.water_archetype:
+					"coast", "estuary":
+						focal_type = "harbor_square"
+						if commercial and port:
+							position = commercial["position"].lerp(port["position"], 0.48)
+						elif port and residential:
+							position = residential["position"].lerp(port["position"], 0.58)
+						radius = 36.0
+					"confluence":
+						focal_type = "confluence_focus"
+						if commercial and slums and port:
+							position = (commercial["position"] + slums["position"] + port["position"]) / 3.0
+						elif commercial and residential:
+							position = residential["position"].lerp(commercial["position"], 0.54)
+						radius = 34.0
+					"river_crossing", "river_bank":
+						focal_type = "bridge_focus"
+						if commercial and port:
+							position = commercial["position"].lerp(port["position"], 0.42)
+						elif port and residential:
+							position = residential["position"].lerp(port["position"], 0.55)
+						if layout.water_archetype == "river_crossing" and commercial and residential:
+							position = residential["position"].lerp(commercial["position"], 0.58)
+						radius = 34.0
+					_:
+						focal_type = "market_square"
+						if commercial and residential:
+							position = residential["position"].lerp(commercial["position"], 0.56)
+						elif commercial:
+							position = commercial["position"].lerp(city_center, 0.30)
+						radius = 34.0
+
+	position = position.clamp(Vector2(96.0, 96.0), layout.city_size - Vector2(96.0, 96.0))
+	return {
+		"type": focal_type,
+		"position": position,
+		"radius": radius,
+	}
+
+func _build_water_geometry(layout, preset: Dictionary, anchors: Array[Dictionary], focal_space: Dictionary) -> Array[PackedVector2Array]:
+	var polygons: Array[PackedVector2Array] = []
+	match layout.water_archetype:
+		"coast":
+			polygons.append(_build_coast_polygon(layout.city_size, preset))
+		"river_bank":
+			polygons.append(_build_river_polygon(layout.city_size, focal_space))
+		"river_crossing":
+			polygons.append(_build_river_crossing_polygon(layout.city_size, focal_space))
+		"estuary":
+			polygons.append(_build_estuary_coast_polygon(layout.city_size, preset))
+			polygons.append(_build_estuary_river_polygon(layout.city_size, focal_space))
+		"confluence":
+			polygons.append(_build_confluence_main_river_polygon(layout.city_size, focal_space))
+			polygons.append(_build_confluence_branch_river_polygon(layout.city_size, focal_space))
+	return polygons
+
+func _build_coast_polygon(city_size: Vector2, preset: Dictionary) -> PackedVector2Array:
+	var shoreline_x := city_size.x * 0.79
+	var jitter_scale: float = preset.get("arterial_jitter_scale", 1.0)
+	var points := PackedVector2Array()
+	points.append(Vector2(city_size.x, 0.0))
+	points.append(Vector2(shoreline_x + 22.0, 0.0))
+	for step in range(7):
+		var t := float(step) / 6.0
+		var y := lerpf(0.0, city_size.y, t)
+		var local_shore_x := shoreline_x \
+			+ sin(t * TAU * 1.25 + 0.35) * 26.0 * jitter_scale \
+			+ cos(t * TAU * 2.1) * 12.0
+		points.append(Vector2(local_shore_x, y))
+	points.append(Vector2(city_size.x, city_size.y))
+	return points
+
+func _build_river_polygon(city_size: Vector2, focal_space: Dictionary) -> PackedVector2Array:
+	var center_x := city_size.x * 0.67
+	var top_x := center_x - 54.0
+	var bottom_x := center_x + 34.0
+	var focal_position: Vector2 = focal_space.get("position", city_size / 2.0)
+	var width_top := 72.0
+	var width_mid := 88.0
+	var width_bottom := 78.0
+	var left_bank := PackedVector2Array()
+	var right_bank := PackedVector2Array()
+	for step in range(7):
+		var t := float(step) / 6.0
+		var y := lerpf(0.0, city_size.y, t)
+		var axis_x := lerpf(top_x, bottom_x, t)
+		axis_x += sin(t * TAU * 1.35 + 0.2) * 18.0
+		axis_x += cos(t * TAU * 2.4 + 0.8) * 10.0
+		var focus_pull := clampf(1.0 - absf(y - focal_position.y) / 170.0, 0.0, 1.0)
+		axis_x = lerpf(axis_x, focal_position.x + 16.0, focus_pull * 0.25)
+		var width := lerpf(width_top, width_bottom, t)
+		width = lerpf(width, width_mid, 1.0 - absf(t - 0.5) * 2.0)
+		left_bank.append(Vector2(axis_x - width * 0.5, y))
+		right_bank.append(Vector2(axis_x + width * 0.5, y))
+	for index in range(right_bank.size() - 1, -1, -1):
+		left_bank.append(right_bank[index])
+	return left_bank
+
+func _build_river_crossing_polygon(city_size: Vector2, focal_space: Dictionary) -> PackedVector2Array:
+	var center_x := city_size.x * 0.50
+	var top_x := center_x - 42.0
+	var bottom_x := center_x + 26.0
+	var focal_position: Vector2 = focal_space.get("position", city_size / 2.0)
+	var width_top := 64.0
+	var width_mid := 82.0
+	var width_bottom := 70.0
+	var left_bank := PackedVector2Array()
+	var right_bank := PackedVector2Array()
+	for step in range(7):
+		var t := float(step) / 6.0
+		var y := lerpf(0.0, city_size.y, t)
+		var axis_x := lerpf(top_x, bottom_x, t)
+		axis_x += sin(t * TAU * 1.15 + 0.55) * 22.0
+		axis_x += cos(t * TAU * 2.2 + 0.35) * 8.0
+		var focus_pull := clampf(1.0 - absf(y - focal_position.y) / 150.0, 0.0, 1.0)
+		axis_x = lerpf(axis_x, focal_position.x, focus_pull * 0.35)
+		var width := lerpf(width_top, width_bottom, t)
+		width = lerpf(width, width_mid, 1.0 - absf(t - 0.5) * 2.0)
+		left_bank.append(Vector2(axis_x - width * 0.5, y))
+		right_bank.append(Vector2(axis_x + width * 0.5, y))
+	for index in range(right_bank.size() - 1, -1, -1):
+		left_bank.append(right_bank[index])
+	return left_bank
+
+func _build_estuary_coast_polygon(city_size: Vector2, preset: Dictionary) -> PackedVector2Array:
+	var shoreline_x := city_size.x * 0.78
+	var jitter_scale: float = preset.get("arterial_jitter_scale", 1.0)
+	var points := PackedVector2Array()
+	points.append(Vector2(city_size.x, 0.0))
+	points.append(Vector2(shoreline_x + 30.0, 0.0))
+	for step in range(7):
+		var t := float(step) / 6.0
+		var y := lerpf(0.0, city_size.y, t)
+		var bay_pull := exp(-pow((t - 0.70) / 0.22, 2.0)) * 56.0
+		var local_shore_x := shoreline_x \
+			+ sin(t * TAU * 1.1 + 0.2) * 22.0 * jitter_scale \
+			+ cos(t * TAU * 2.0) * 10.0 \
+			- bay_pull
+		points.append(Vector2(local_shore_x, y))
+	points.append(Vector2(city_size.x, city_size.y))
+	return points
+
+func _build_estuary_river_polygon(city_size: Vector2, focal_space: Dictionary) -> PackedVector2Array:
+	var center_x := city_size.x * 0.58
+	var top_x := center_x - 34.0
+	var mouth_x := city_size.x * 0.73
+	var focal_position: Vector2 = focal_space.get("position", city_size / 2.0)
+	var width_top := 52.0
+	var width_mid := 70.0
+	var width_bottom := 132.0
+	var left_bank := PackedVector2Array()
+	var right_bank := PackedVector2Array()
+	for step in range(7):
+		var t := float(step) / 6.0
+		var y := lerpf(0.0, city_size.y, t)
+		var axis_x := lerpf(top_x, mouth_x, t)
+		axis_x += sin(t * TAU * 1.18 + 0.15) * 16.0
+		axis_x += cos(t * TAU * 2.35 + 0.55) * 7.0
+		var focus_pull := clampf(1.0 - absf(y - focal_position.y) / 180.0, 0.0, 1.0)
+		axis_x = lerpf(axis_x, focal_position.x + 20.0, focus_pull * 0.20)
+		var width := lerpf(width_top, width_bottom, t)
+		width = lerpf(width, width_mid, clampf(1.0 - absf(t - 0.42) * 2.2, 0.0, 1.0))
+		left_bank.append(Vector2(axis_x - width * 0.5, y))
+		right_bank.append(Vector2(axis_x + width * 0.5, y))
+	for index in range(right_bank.size() - 1, -1, -1):
+		left_bank.append(right_bank[index])
+	return left_bank
+
+func _build_confluence_main_river_polygon(city_size: Vector2, focal_space: Dictionary) -> PackedVector2Array:
+	var center_x := city_size.x * 0.60
+	var top_x := center_x - 26.0
+	var bottom_x := center_x + 36.0
+	var focal_position: Vector2 = focal_space.get("position", city_size / 2.0)
+	var width_top := 54.0
+	var width_mid := 74.0
+	var width_bottom := 68.0
+	var left_bank := PackedVector2Array()
+	var right_bank := PackedVector2Array()
+	for step in range(7):
+		var t := float(step) / 6.0
+		var y := lerpf(0.0, city_size.y, t)
+		var axis_x := lerpf(top_x, bottom_x, t)
+		axis_x += sin(t * TAU * 1.22 + 0.2) * 17.0
+		axis_x += cos(t * TAU * 2.0 + 0.6) * 8.0
+		var focus_pull := clampf(1.0 - absf(y - focal_position.y) / 160.0, 0.0, 1.0)
+		axis_x = lerpf(axis_x, focal_position.x + 10.0, focus_pull * 0.28)
+		var width := lerpf(width_top, width_bottom, t)
+		width = lerpf(width, width_mid, 1.0 - absf(t - 0.5) * 2.0)
+		left_bank.append(Vector2(axis_x - width * 0.5, y))
+		right_bank.append(Vector2(axis_x + width * 0.5, y))
+	for index in range(right_bank.size() - 1, -1, -1):
+		left_bank.append(right_bank[index])
+	return left_bank
+
+func _build_confluence_branch_river_polygon(city_size: Vector2, focal_space: Dictionary) -> PackedVector2Array:
+	var focal_position: Vector2 = focal_space.get("position", city_size / 2.0)
+	var start := Vector2(0.0, city_size.y * 0.28)
+	var end := focal_position + Vector2(18.0, 6.0)
+	var width_start := 42.0
+	var width_end := 58.0
+	var left_bank := PackedVector2Array()
+	var right_bank := PackedVector2Array()
+	for step in range(6):
+		var t := float(step) / 5.0
+		var axis := start.lerp(end, t)
+		axis += Vector2(
+			sin(t * TAU * 1.35 + 0.45) * 10.0,
+			cos(t * TAU * 1.15 + 0.2) * 8.0
+		)
+		var width := lerpf(width_start, width_end, t)
+		var tangent := (end - start).normalized()
+		if tangent == Vector2.ZERO:
+			tangent = Vector2.RIGHT
+		var normal := tangent.orthogonal()
+		left_bank.append(axis - normal * width * 0.5)
+		right_bank.append(axis + normal * width * 0.5)
+	for index in range(right_bank.size() - 1, -1, -1):
+		left_bank.append(right_bank[index])
+	return left_bank
+
+func _generate_anchors(city_size: Vector2, city_center: Vector2, preset: Dictionary, water_archetype: String) -> Array[Dictionary]:
 	var anchors: Array[Dictionary] = []
 	var anchor_overrides: Dictionary = preset.get("anchor_overrides", {})
 	for index in range(DISTRICT_SPECS.size()):
@@ -220,16 +610,71 @@ func _generate_anchors(city_size: Vector2, city_center: Vector2, preset: Diction
 			city_size.x * anchor_ratio.x + _rng.randf_range(-42.0, 42.0),
 			city_size.y * anchor_ratio.y + _rng.randf_range(-36.0, 36.0)
 		)
+		anchor += _get_water_anchor_bias(spec["type"], water_archetype, city_size)
 		anchor = anchor.clamp(Vector2(72, 72), city_size - Vector2(72, 72))
 		anchors.append({
 			"id": index,
 			"spec": spec,
 			"position": anchor,
 			"distance_to_center": anchor.distance_to(city_center),
-		})
+	})
 	return anchors
 
-func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[Dictionary], arterial_skeleton: Array[Dictionary]) -> Dictionary:
+func _get_water_anchor_bias(district_type: DistrictData.DistrictType, water_archetype: String, city_size: Vector2) -> Vector2:
+	match water_archetype:
+		"coast":
+			match district_type:
+				DistrictData.DistrictType.PORT:
+					return Vector2(city_size.x * 0.06, city_size.y * 0.03)
+				DistrictData.DistrictType.COMMERCIAL:
+					return Vector2(city_size.x * 0.04, city_size.y * 0.02)
+				DistrictData.DistrictType.SLUMS:
+					return Vector2(city_size.x * 0.02, city_size.y * 0.04)
+				DistrictData.DistrictType.RESIDENTIAL:
+					return Vector2(-city_size.x * 0.02, -city_size.y * 0.01)
+		"river_bank":
+			match district_type:
+				DistrictData.DistrictType.PORT:
+					return Vector2(city_size.x * 0.05, city_size.y * 0.02)
+				DistrictData.DistrictType.SLUMS:
+					return Vector2(city_size.x * 0.03, city_size.y * 0.03)
+				DistrictData.DistrictType.COMMERCIAL:
+					return Vector2(city_size.x * 0.02, city_size.y * 0.00)
+				DistrictData.DistrictType.RESIDENTIAL:
+					return Vector2(-city_size.x * 0.01, -city_size.y * 0.02)
+		"river_crossing":
+			match district_type:
+				DistrictData.DistrictType.PORT:
+					return Vector2(city_size.x * 0.01, city_size.y * 0.04)
+				DistrictData.DistrictType.COMMERCIAL:
+					return Vector2(city_size.x * 0.03, city_size.y * 0.01)
+				DistrictData.DistrictType.SLUMS:
+					return Vector2(-city_size.x * 0.02, city_size.y * 0.02)
+				DistrictData.DistrictType.RESIDENTIAL:
+					return Vector2(-city_size.x * 0.05, -city_size.y * 0.01)
+		"estuary":
+			match district_type:
+				DistrictData.DistrictType.PORT:
+					return Vector2(city_size.x * 0.07, city_size.y * 0.05)
+				DistrictData.DistrictType.COMMERCIAL:
+					return Vector2(city_size.x * 0.05, city_size.y * 0.01)
+				DistrictData.DistrictType.SLUMS:
+					return Vector2(city_size.x * 0.01, city_size.y * 0.05)
+				DistrictData.DistrictType.RESIDENTIAL:
+					return Vector2(-city_size.x * 0.03, -city_size.y * 0.01)
+		"confluence":
+			match district_type:
+				DistrictData.DistrictType.PORT:
+					return Vector2(city_size.x * 0.03, city_size.y * 0.04)
+				DistrictData.DistrictType.COMMERCIAL:
+					return Vector2(city_size.x * 0.02, city_size.y * 0.02)
+				DistrictData.DistrictType.SLUMS:
+					return Vector2(-city_size.x * 0.02, city_size.y * 0.04)
+				DistrictData.DistrictType.RESIDENTIAL:
+					return Vector2(-city_size.x * 0.05, -city_size.y * 0.02)
+	return Vector2.ZERO
+
+func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[Dictionary], arterial_skeleton: Array[Dictionary], density_field: Dictionary, water_polygons: Array[PackedVector2Array]) -> Dictionary:
 	var district_cells: Dictionary = {}
 	for anchor in anchors:
 		district_cells[anchor["id"]] = []
@@ -242,7 +687,7 @@ func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[D
 		var x := city_margin
 		while x <= city_size.x - city_margin:
 			var point := Vector2(x, y)
-			if _point_in_city_envelope(point, center, radius_x, radius_y, arterial_skeleton):
+			if _point_in_city_envelope(point, center, radius_x, radius_y, arterial_skeleton) and not _point_in_any_polygon(point, water_polygons):
 				var best_anchor_id := 0
 				var best_score := INF
 				for anchor in anchors:
@@ -250,6 +695,7 @@ func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[D
 					var score := point.distance_squared_to(anchor["position"])
 					score += absf(anchor["distance_to_center"] - point.distance_to(center)) * 8.0
 					score += _get_arterial_influence_score(point, anchor["id"], arterial_skeleton)
+					score += _get_density_assignment_bias(point, center, city_size, spec["type"], density_field)
 					match spec["type"]:
 						DistrictData.DistrictType.PORT:
 							score += point.y * -0.35
@@ -264,6 +710,29 @@ func _assign_grid_cells(city_size: Vector2, city_margin: float, anchors: Array[D
 			x += GRID_STEP
 		y += GRID_STEP
 	return district_cells
+
+func _get_density_assignment_bias(point: Vector2, center: Vector2, city_size: Vector2, district_type: DistrictData.DistrictType, density_field: Dictionary) -> float:
+	var center_distance_ratio := point.distance_to(center) / maxf(city_size.length() * 0.42, 1.0)
+	var center_pull_mult: float = density_field.get("center_pull_mult", 1.0)
+	var edge_pull_mult: float = density_field.get("edge_pull_mult", 1.0)
+	var waterfront_pull_mult: float = density_field.get("waterfront_pull_mult", 1.0)
+	var district_density_mult_by_type: Dictionary = density_field.get("district_density_mult_by_type", {})
+	var density_mult: float = district_density_mult_by_type.get(district_type, 1.0)
+	var score := 0.0
+
+	match district_type:
+		DistrictData.DistrictType.PALACE, DistrictData.DistrictType.TEMPLE, DistrictData.DistrictType.COMMERCIAL:
+			score += center_distance_ratio * 420.0 * center_pull_mult / maxf(density_mult, 0.75)
+		DistrictData.DistrictType.SLUMS, DistrictData.DistrictType.PORT:
+			score += (1.0 - center_distance_ratio) * 320.0 * edge_pull_mult / maxf(density_mult, 0.75)
+		DistrictData.DistrictType.RESIDENTIAL:
+			score += center_distance_ratio * 120.0 * (2.0 - density_mult)
+
+	if district_type in [DistrictData.DistrictType.PORT, DistrictData.DistrictType.SLUMS, DistrictData.DistrictType.COMMERCIAL]:
+		var shoreline_bias := (1.0 - clampf(point.x / maxf(city_size.x, 1.0), 0.0, 1.0))
+		score -= shoreline_bias * 110.0 * maxf(waterfront_pull_mult - 1.0, 0.0)
+
+	return score
 
 func _point_in_city_envelope(point: Vector2, center: Vector2, radius_x: float, radius_y: float, arterial_skeleton: Array[Dictionary]) -> bool:
 	var ellipse_value := pow((point.x - center.x) / radius_x, 2.0) + pow((point.y - center.y) / radius_y, 2.0)
@@ -466,6 +935,359 @@ func _build_periphery_layouts(layout) -> Array:
 
 	return result
 
+func _repair_layout_tissue(layout, density_field: Dictionary) -> void:
+	layout.periphery_layouts = _repair_periphery_layouts(layout.periphery_layouts, layout.city_size, density_field)
+
+func _apply_fragment_mode(layout) -> void:
+	match layout.fragment_mode:
+		"district_fragment":
+			layout.secondary_district_layouts.clear()
+			layout.periphery_layouts.clear()
+		"riverfront_fragment":
+			var allowed_types := [
+				DistrictData.DistrictType.PORT,
+				DistrictData.DistrictType.COMMERCIAL,
+				DistrictData.DistrictType.SLUMS,
+				DistrictData.DistrictType.RESIDENTIAL,
+			]
+			layout.secondary_district_layouts = _filter_layouts_by_types(layout.secondary_district_layouts, allowed_types)
+			layout.periphery_layouts = _filter_layouts_by_types(layout.periphery_layouts, [
+				DistrictData.DistrictType.PORT,
+				DistrictData.DistrictType.RESIDENTIAL,
+				DistrictData.DistrictType.SLUMS,
+			])
+		"ruined_fringe":
+			layout.secondary_district_layouts.clear()
+
+func _apply_enclosure_mode(layout, density_field: Dictionary, focal_space: Dictionary) -> void:
+	layout.enclosure_points.clear()
+	layout.enclosure_gate_positions.clear()
+	layout.enclosure_watergate_positions.clear()
+	layout.enclosure_watergate_types.clear()
+	if layout.enclosure_mode == "none":
+		return
+
+	match layout.enclosure_mode:
+		"palisade":
+			layout.enclosure_points = _build_palisade_ring(layout, density_field, focal_space)
+			layout.enclosure_gate_positions = _extract_enclosure_gates(layout)
+			layout.enclosure_watergate_positions = _extract_enclosure_watergates(layout)
+			layout.enclosure_watergate_types = _classify_enclosure_watergates(layout, layout.enclosure_watergate_positions)
+
+func _build_palisade_ring(layout, density_field: Dictionary, focal_space: Dictionary) -> Array[Vector2]:
+	var center: Vector2 = focal_space.get("position", layout.city_size / 2.0)
+	var center_pull_mult: float = float(density_field.get("center_pull_mult", 1.0))
+	var radius_x := clampf(layout.city_size.x * (0.26 + center_pull_mult * 0.03), 180.0, layout.city_size.x * 0.42)
+	var radius_y := clampf(layout.city_size.y * (0.24 + center_pull_mult * 0.03), 152.0, layout.city_size.y * 0.40)
+	var water_escape := _get_enclosure_water_escape_vector(layout, center)
+	center += water_escape
+	match layout.water_archetype:
+		"coast", "estuary":
+			radius_x *= 0.90
+			radius_y *= 0.96
+		"river_bank":
+			radius_x *= 0.94
+			radius_y *= 0.90
+		"river_crossing", "confluence":
+			radius_x *= 0.88
+			radius_y *= 0.88
+	if layout.fragment_mode == "district_fragment":
+		radius_x *= 0.84
+		radius_y *= 0.82
+
+	var ring_points: Array[Vector2] = []
+	var point_count := 16
+	for index in range(point_count):
+		var angle := TAU * float(index) / float(point_count)
+		var x_radius := radius_x * (1.0 + sin(angle * 2.0) * 0.06 + cos(angle * 3.0) * 0.04)
+		var y_radius := radius_y * (1.0 + cos(angle * 2.0) * 0.05 + sin(angle * 3.0) * 0.03)
+		var point := center + Vector2(cos(angle) * x_radius, sin(angle) * y_radius)
+		point.x = clampf(point.x, 36.0, layout.city_size.x - 36.0)
+		point.y = clampf(point.y, 36.0, layout.city_size.y - 36.0)
+		ring_points.append(point)
+
+	var hull := _convex_hull(ring_points)
+	if hull.size() >= 6:
+		ring_points = hull
+	ring_points = _repair_boundary_points(ring_points)
+	if ring_points.size() >= 3:
+		ring_points = _resolve_ring_water_conflicts(ring_points, layout.water_polygons, center)
+	return ring_points
+
+func _extract_enclosure_gates(layout) -> Array[Vector2]:
+	if layout.enclosure_points.size() < 3:
+		return []
+
+	var ring := PackedVector2Array(layout.enclosure_points)
+	var center := _average_points(layout.enclosure_points)
+	var gates: Array[Vector2] = []
+	for road_edge in layout.road_edges:
+		if road_edge == null or road_edge.road_class != "arterial":
+			continue
+		if road_edge.path_points.size() < 2:
+			continue
+		var inner_point := _find_inner_ring_point(road_edge.path_points, ring, center)
+		if inner_point == Vector2.INF:
+			continue
+		var gate_point := _find_nearest_point_on_ring(inner_point, ring)
+		if gate_point == Vector2.INF:
+			continue
+		if gate_point.distance_to(center) < 96.0:
+			continue
+		if _point_in_any_polygon(gate_point, layout.water_polygons):
+			continue
+		if _is_gate_point_redundant(gates, gate_point):
+			continue
+		gates.append(gate_point)
+
+	gates.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+		return center.angle_to_point(a) < center.angle_to_point(b)
+	)
+	if gates.size() < 2:
+		gates = _build_fallback_enclosure_gates(layout.enclosure_points, center)
+	return gates
+
+func _extract_enclosure_watergates(layout) -> Array[Vector2]:
+	if layout.enclosure_points.size() < 3 or layout.water_polygons.is_empty():
+		return []
+	if layout.water_archetype not in ["coast", "river_bank", "estuary", "river_crossing", "confluence"]:
+		return []
+
+	var candidate_limit := 2 if layout.water_archetype in ["estuary", "confluence"] else 1
+	var center := _average_points(layout.enclosure_points)
+	var candidates: Array = []
+	for ring_point in layout.enclosure_points:
+		if _point_in_any_polygon(ring_point, layout.water_polygons):
+			continue
+		if _is_gate_point_redundant(layout.enclosure_gate_positions, ring_point):
+			continue
+		var water_distance := INF
+		for water_polygon in layout.water_polygons:
+			var polygon_points: Array[Vector2] = []
+			for point in water_polygon:
+				polygon_points.append(point)
+			water_distance = minf(water_distance, _distance_to_polygon_edges(ring_point, polygon_points))
+		if water_distance > 88.0:
+			continue
+		var score := 100.0 - water_distance
+		score += center.distance_to(ring_point) * 0.02
+		candidates.append({
+			"point": ring_point,
+			"score": score,
+		})
+
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("score", 0.0)) > float(b.get("score", 0.0))
+	)
+
+	var result: Array[Vector2] = []
+	for candidate in candidates:
+		var candidate_point: Vector2 = candidate.get("point", Vector2.ZERO)
+		if _is_gate_point_redundant(result, candidate_point):
+			continue
+		result.append(candidate_point)
+		if result.size() >= candidate_limit:
+			break
+	return result
+
+func _classify_enclosure_watergates(layout, watergate_positions: Array[Vector2]) -> Array[String]:
+	var result: Array[String] = []
+	var port_anchor: Dictionary = {}
+	var commercial_anchor: Dictionary = {}
+	for district_layout in layout.district_layouts:
+		if district_layout.district_type == DistrictData.DistrictType.PORT and port_anchor.is_empty():
+			port_anchor = {"position": district_layout.center_position}
+		elif district_layout.district_type == DistrictData.DistrictType.COMMERCIAL and commercial_anchor.is_empty():
+			commercial_anchor = {"position": district_layout.center_position}
+
+	for watergate_point in watergate_positions:
+		var watergate_type := "waterfront_gate"
+		var nearest_port_distance: float = port_anchor.get("position", Vector2.INF).distance_to(watergate_point) if not port_anchor.is_empty() else INF
+		var nearest_commercial_distance: float = commercial_anchor.get("position", Vector2.INF).distance_to(watergate_point) if not commercial_anchor.is_empty() else INF
+		if layout.water_archetype in ["coast", "estuary"] or minf(nearest_port_distance, nearest_commercial_distance) < 170.0:
+			watergate_type = "dock_gate"
+		result.append(watergate_type)
+	return result
+
+func _push_ring_away_from_water(ring_points: Array[Vector2], water_polygon: PackedVector2Array, center: Vector2) -> Array[Vector2]:
+	var adjusted: Array[Vector2] = []
+	for point in ring_points:
+		var shifted_point := point
+		if Geometry2D.is_point_in_polygon(point, water_polygon):
+			var direction := (point - center).normalized()
+			if direction == Vector2.ZERO:
+				direction = Vector2.RIGHT
+			shifted_point += direction * 32.0
+		else:
+			for index in range(water_polygon.size()):
+				var next_index := (index + 1) % water_polygon.size()
+				var closest := Geometry2D.get_closest_point_to_segment(point, water_polygon[index], water_polygon[next_index])
+				if point.distance_to(closest) < 18.0:
+					var repel := (point - closest).normalized()
+					if repel == Vector2.ZERO:
+						repel = (point - center).normalized()
+					if repel == Vector2.ZERO:
+						repel = Vector2.RIGHT
+					shifted_point += repel * 18.0
+					break
+		adjusted.append(shifted_point)
+	return _repair_boundary_points(adjusted)
+
+func _resolve_ring_water_conflicts(ring_points: Array[Vector2], water_polygons: Array[PackedVector2Array], center: Vector2) -> Array[Vector2]:
+	var resolved := ring_points.duplicate()
+	for _iteration in range(3):
+		var changed := false
+		var packed_ring := PackedVector2Array(resolved)
+		for water_polygon in water_polygons:
+			if water_polygon.size() < 3:
+				continue
+			var intersections := Geometry2D.intersect_polygons(packed_ring, water_polygon)
+			if intersections.is_empty():
+				continue
+			resolved = _push_ring_away_from_water(resolved, water_polygon, center)
+			packed_ring = PackedVector2Array(resolved)
+			changed = true
+		if not changed:
+			break
+	return _repair_boundary_points(resolved)
+
+func _get_enclosure_water_escape_vector(layout, center: Vector2) -> Vector2:
+	match layout.water_archetype:
+		"coast":
+			return Vector2(-layout.city_size.x * 0.08, 0.0)
+		"river_bank":
+			var river_center := _average_packed_polygon_points(layout.water_polygons[0]) if not layout.water_polygons.is_empty() else center
+			return (center - river_center).normalized() * 28.0
+		"river_crossing":
+			return Vector2(-layout.city_size.x * 0.04, layout.city_size.y * 0.02)
+		"estuary":
+			return Vector2(-layout.city_size.x * 0.06, -layout.city_size.y * 0.02)
+		"confluence":
+			return Vector2(-layout.city_size.x * 0.04, layout.city_size.y * 0.04)
+	return Vector2.ZERO
+
+func _average_packed_polygon_points(points: PackedVector2Array) -> Vector2:
+	if points.is_empty():
+		return Vector2.ZERO
+	var total := Vector2.ZERO
+	for point in points:
+		total += point
+	return total / float(points.size())
+
+func _find_inner_ring_point(points: PackedVector2Array, ring: PackedVector2Array, center: Vector2) -> Vector2:
+	var best_point := Vector2.INF
+	var best_distance := -INF
+	for point in points:
+		if not Geometry2D.is_point_in_polygon(point, ring):
+			continue
+		var distance := point.distance_to(center)
+		if distance > best_distance:
+			best_distance = distance
+			best_point = point
+	return best_point
+
+func _find_nearest_point_on_ring(point: Vector2, ring: PackedVector2Array) -> Vector2:
+	if ring.size() < 2:
+		return Vector2.INF
+
+	var best_point := Vector2.INF
+	var best_distance := INF
+	for index in range(ring.size()):
+		var next_index := (index + 1) % ring.size()
+		var candidate := Geometry2D.get_closest_point_to_segment(point, ring[index], ring[next_index])
+		var distance := point.distance_to(candidate)
+		if distance < best_distance:
+			best_distance = distance
+			best_point = candidate
+	return best_point
+
+func _is_gate_point_redundant(existing_gates: Array[Vector2], candidate: Vector2) -> bool:
+	for gate_point in existing_gates:
+		if gate_point.distance_to(candidate) < 64.0:
+			return true
+	return false
+
+func _build_fallback_enclosure_gates(ring_points: Array[Vector2], center: Vector2) -> Array[Vector2]:
+	if ring_points.size() < 3:
+		return []
+
+	var gates: Array[Vector2] = []
+	for direction in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN]:
+		var probe_point: Vector2 = center + direction * 320.0
+		var gate_point: Vector2 = _find_nearest_point_on_ring(probe_point, PackedVector2Array(ring_points))
+		if gate_point != Vector2.INF and not _is_gate_point_redundant(gates, gate_point):
+			gates.append(gate_point)
+	return gates
+
+func _filter_layouts_by_types(layouts: Array, allowed_types: Array) -> Array:
+	var result: Array = []
+	for item in layouts:
+		if item != null and item.district_type in allowed_types:
+			result.append(item)
+	return result
+
+func _repair_periphery_layouts(periphery_layouts: Array, city_size: Vector2, density_field: Dictionary) -> Array:
+	var result: Array = []
+	for periphery_layout in periphery_layouts:
+		if periphery_layout == null:
+			continue
+		periphery_layout.boundary_points = _repair_boundary_points(periphery_layout.boundary_points)
+		if periphery_layout.boundary_points.size() < 3:
+			continue
+		periphery_layout.center_position = _average_points(periphery_layout.boundary_points)
+		periphery_layout.waypoints = _build_waypoints(periphery_layout.boundary_points, periphery_layout.center_position)
+		_maybe_convert_periphery_layout(periphery_layout, city_size, density_field)
+		result.append(periphery_layout)
+	return result
+
+func _repair_boundary_points(boundary_points: Array[Vector2]) -> Array[Vector2]:
+	var packed := PackedVector2Array(boundary_points)
+	for _i in range(2):
+		packed = _remove_collinear_points(packed)
+		packed = _remove_short_boundary_segments(packed, 18.0)
+	return _packed_to_array(packed)
+
+func _remove_short_boundary_segments(points: PackedVector2Array, min_length: float) -> PackedVector2Array:
+	if points.size() < 4:
+		return points
+	var simplified := PackedVector2Array()
+	for index in range(points.size()):
+		var previous := points[(index - 1 + points.size()) % points.size()]
+		var current := points[index]
+		var next := points[(index + 1) % points.size()]
+		if current.distance_to(previous) < min_length or current.distance_to(next) < min_length:
+			continue
+		simplified.append(current)
+	return simplified if simplified.size() >= 3 else points
+
+func _average_points(points: Array[Vector2]) -> Vector2:
+	if points.is_empty():
+		return Vector2.ZERO
+	var total := Vector2.ZERO
+	for point in points:
+		total += point
+	return total / float(points.size())
+
+func _maybe_convert_periphery_layout(periphery_layout, city_size: Vector2, density_field: Dictionary) -> void:
+	if periphery_layout.district_type != DistrictData.DistrictType.RESIDENTIAL:
+		return
+	if periphery_layout.district_name == "far_gardens":
+		return
+	var layout_name: String = String(periphery_layout.district_name).to_lower()
+	if "ворот" in layout_name or "тракт" in layout_name:
+		return
+
+	var area := absf(_polygon_area(PackedVector2Array(periphery_layout.boundary_points)))
+	var small_pocket_threshold := city_size.x * city_size.y * 0.012
+	if area > small_pocket_threshold:
+		return
+
+	periphery_layout.district_name = "garden_fringe"
+	periphery_layout.population = mini(periphery_layout.population, 64)
+	periphery_layout.wealth_level = mini(periphery_layout.wealth_level, 2)
+	periphery_layout.base_crime_rate = minf(periphery_layout.base_crime_rate, 0.12)
+	periphery_layout.current_crime_rate = periphery_layout.base_crime_rate
+
 func _make_periphery_layout(layout_id: int, layout_name: String, district_type: DistrictData.DistrictType, boundary_points: Array[Vector2], profile: Dictionary = {}):
 	var periphery = CityDistrictLayoutDataScript.new()
 	periphery.district_id = layout_id
@@ -485,22 +1307,26 @@ func _make_periphery_layout(layout_id: int, layout_name: String, district_type: 
 	periphery.waypoints = _build_waypoints(periphery.boundary_points, periphery.center_position)
 	return periphery
 
-func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array, preset: Dictionary, arterial_skeleton: Array[Dictionary]) -> Array[Dictionary]:
+func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layouts: Array, preset: Dictionary, arterial_skeleton: Array[Dictionary], density_field: Dictionary) -> Array[Dictionary]:
 	var roads: Array[Dictionary] = arterial_skeleton.duplicate(true)
 	var alley_bonus: int = preset.get("alley_bonus", 0)
 	var street_jitter_scale: float = preset.get("street_jitter_scale", 1.0)
 	var alley_jitter_scale: float = preset.get("alley_jitter_scale", 1.0)
 	var street_spine_bonus: int = preset.get("street_spine_bonus", 0)
+	var district_spine_bonus_by_type: Dictionary = density_field.get("district_spine_bonus_by_type", {})
+	var district_alley_bonus_by_type: Dictionary = density_field.get("district_alley_bonus_by_type", {})
 
 	for district_layout in district_layouts:
 		var local_waypoints: Array[Vector2] = district_layout.waypoints.duplicate()
-		if street_spine_bonus > 0:
-			for extra_index in range(mini(street_spine_bonus, district_layout.boundary_points.size())):
-				var boundary_index := int(float(extra_index) / maxf(float(street_spine_bonus), 1.0) * float(district_layout.boundary_points.size() - 1))
+		var local_spine_bonus := street_spine_bonus + int(district_spine_bonus_by_type.get(district_layout.district_type, 0))
+		if local_spine_bonus > 0:
+			for extra_index in range(mini(local_spine_bonus, district_layout.boundary_points.size())):
+				var boundary_index := int(float(extra_index) / maxf(float(local_spine_bonus), 1.0) * float(district_layout.boundary_points.size() - 1))
 				var extra_waypoint: Vector2 = district_layout.center_position.lerp(district_layout.boundary_points[boundary_index], 0.82)
 				local_waypoints.append(extra_waypoint)
 
-		for waypoint in local_waypoints:
+		var spine_targets := _build_district_spine_targets(local_waypoints, district_layout.district_type)
+		for waypoint in spine_targets:
 			roads.append(_make_road_record(
 				_make_curved_path(district_layout.center_position, waypoint, 1, street_jitter_scale),
 				"street",
@@ -508,13 +1334,27 @@ func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layou
 				"local_spine"
 			))
 
+		var side_street_pairs := _build_district_side_street_pairs(local_waypoints, district_layout.district_type)
+		for side_street_pair in side_street_pairs:
+			var from_waypoint: Vector2 = side_street_pair[0]
+			var to_waypoint: Vector2 = side_street_pair[1]
+			if from_waypoint.distance_to(to_waypoint) < GRID_STEP * 0.95:
+				continue
+			roads.append(_make_road_record(
+				_make_curved_path(from_waypoint, to_waypoint, 1, street_jitter_scale * 0.82),
+				"street",
+				[district_layout.district_id],
+				"local_side_street"
+			))
+
 		var peripheral_waypoints: Array[Vector2] = local_waypoints.slice(1)
 		if peripheral_waypoints.size() < 2:
 			continue
-		var alley_count := clampi(peripheral_waypoints.size() + alley_bonus, 1, peripheral_waypoints.size())
-		for alley_index in range(alley_count):
-			var from_waypoint: Vector2 = peripheral_waypoints[alley_index]
-			var to_waypoint: Vector2 = peripheral_waypoints[(alley_index + 1) % peripheral_waypoints.size()]
+		var local_alley_bonus := alley_bonus + int(district_alley_bonus_by_type.get(district_layout.district_type, 0))
+		var alley_pairs := _build_local_alley_pairs(peripheral_waypoints, district_layout.district_type, local_alley_bonus)
+		for alley_pair in alley_pairs:
+			var from_waypoint: Vector2 = alley_pair[0]
+			var to_waypoint: Vector2 = alley_pair[1]
 			if from_waypoint.distance_to(to_waypoint) < GRID_STEP * 0.9:
 				continue
 			roads.append(_make_road_record(
@@ -526,9 +1366,286 @@ func _build_roads(city_size: Vector2, anchors: Array[Dictionary], district_layou
 
 	return roads
 
-func _build_buildings(layout, building_density: float, road_clearance: float) -> Array:
+func _build_district_spine_targets(local_waypoints: Array[Vector2], district_type: DistrictData.DistrictType) -> Array:
+	if local_waypoints.size() <= 1:
+		return []
+
+	var peripheral_waypoints: Array = local_waypoints.slice(1)
+	match district_type:
+		DistrictData.DistrictType.PORT:
+			peripheral_waypoints.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+				return a.x > b.x
+			)
+			return peripheral_waypoints.slice(0, mini(3, peripheral_waypoints.size()))
+		DistrictData.DistrictType.COMMERCIAL:
+			return peripheral_waypoints
+		DistrictData.DistrictType.RESIDENTIAL:
+			var result: Array = []
+			for index in range(peripheral_waypoints.size()):
+				if index % 2 == 0:
+					result.append(peripheral_waypoints[index])
+			if result.is_empty() and not peripheral_waypoints.is_empty():
+				result.append(peripheral_waypoints[0])
+			return result
+		DistrictData.DistrictType.PALACE, DistrictData.DistrictType.TEMPLE:
+			return peripheral_waypoints.slice(0, mini(2, peripheral_waypoints.size()))
+	return peripheral_waypoints
+
+func _build_district_side_street_pairs(local_waypoints: Array[Vector2], district_type: DistrictData.DistrictType) -> Array:
+	var result: Array = []
+	var peripheral_waypoints: Array = local_waypoints.slice(1)
+	if peripheral_waypoints.size() < 2:
+		return result
+
+	match district_type:
+		DistrictData.DistrictType.PORT:
+			if peripheral_waypoints.size() >= 3:
+				var sorted_waypoints := peripheral_waypoints.duplicate()
+				sorted_waypoints.sort_custom(func(a: Vector2, b: Vector2) -> bool:
+					return a.x > b.x
+				)
+				result.append([sorted_waypoints[0], sorted_waypoints[1]])
+				result.append([sorted_waypoints[1], sorted_waypoints[2]])
+		DistrictData.DistrictType.COMMERCIAL:
+			for index in range(peripheral_waypoints.size() - 1):
+				result.append([peripheral_waypoints[index], peripheral_waypoints[index + 1]])
+		DistrictData.DistrictType.RESIDENTIAL:
+			if peripheral_waypoints.size() >= 3:
+				result.append([peripheral_waypoints[0], peripheral_waypoints[1]])
+				result.append([peripheral_waypoints[1], peripheral_waypoints[2]])
+		DistrictData.DistrictType.SLUMS:
+			for index in range(peripheral_waypoints.size() - 1):
+				if index % 2 == 0:
+					result.append([peripheral_waypoints[index], peripheral_waypoints[index + 1]])
+	return result
+
+func _build_local_alley_pairs(peripheral_waypoints: Array[Vector2], district_type: DistrictData.DistrictType, alley_bonus: int) -> Array:
+	var result: Array = []
+	if peripheral_waypoints.size() < 2:
+		return result
+
+	var alley_ratio := _get_local_alley_ratio(district_type)
+	var target_count := int(round(float(peripheral_waypoints.size()) * alley_ratio)) + alley_bonus
+	var max_count := maxi(1, peripheral_waypoints.size() / 2)
+	target_count = clampi(target_count, 1, max_count)
+
+	var used_start_indices: Array[int] = []
+	for alley_index in range(target_count):
+		var start_index := mini(int(floor(float(alley_index) * float(peripheral_waypoints.size() - 1) / maxf(float(target_count), 1.0))), peripheral_waypoints.size() - 2)
+		while start_index in used_start_indices and start_index < peripheral_waypoints.size() - 2:
+			start_index += 1
+		if start_index in used_start_indices:
+			continue
+		used_start_indices.append(start_index)
+		result.append([peripheral_waypoints[start_index], peripheral_waypoints[start_index + 1]])
+	return result
+
+func _get_local_alley_ratio(district_type: DistrictData.DistrictType) -> float:
+	match district_type:
+		DistrictData.DistrictType.PORT:
+			return 0.34
+		DistrictData.DistrictType.COMMERCIAL:
+			return 0.42
+		DistrictData.DistrictType.RESIDENTIAL:
+			return 0.38
+		DistrictData.DistrictType.SLUMS:
+			return 0.62
+		DistrictData.DistrictType.PALACE, DistrictData.DistrictType.TEMPLE:
+			return 0.24
+	return 0.40
+
+func _repair_road_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
+	var repaired: Array[Dictionary] = []
+	for road_record in road_records:
+		var new_record := road_record.duplicate(true)
+		var road_class: String = new_record.get("road_class", "street")
+		var points: PackedVector2Array = _dedupe_path_points(new_record.get("points", PackedVector2Array()))
+		if points.size() < 2:
+			continue
+		if road_class != "arterial" and points[0].distance_to(points[-1]) < GRID_STEP * 0.45:
+			continue
+
+		var min_length := 0.0
+		match road_class:
+			"street":
+				min_length = GRID_STEP * 0.95
+			"alley":
+				min_length = GRID_STEP * 0.72
+			"trail":
+				min_length = GRID_STEP * 0.68
+		if min_length > 0.0 and _polyline_length(points) < min_length:
+			continue
+
+		new_record["points"] = points
+		repaired.append(new_record)
+	return _repair_crossing_role_records(repaired)
+
+func _repair_crossing_role_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
+	var repaired: Array[Dictionary] = []
+	for road_record in road_records:
+		var new_record := road_record.duplicate(true)
+		var role: String = String(new_record.get("role", "local"))
+		var road_class: String = String(new_record.get("road_class", "street"))
+		var points: PackedVector2Array = new_record.get("points", PackedVector2Array())
+		if _is_crossing_cleanup_role(role):
+			points = _simplify_crossing_role_points(points)
+			var direct_distance := points[0].distance_to(points[-1]) if points.size() >= 2 else 0.0
+			if road_class == "arterial" and direct_distance < GRID_STEP * 1.55:
+				continue
+			if _has_similar_crossing_record(repaired, points, road_class):
+				continue
+			new_record["points"] = points
+		repaired.append(new_record)
+	repaired = _repair_minor_parallel_records(repaired)
+	repaired = _repair_minor_triangle_chords(repaired)
+	return repaired
+
+func _is_crossing_cleanup_role(role: String) -> bool:
+	return role in [
+		"crossing_main",
+		"crossing_minor",
+		"confluence_main",
+		"confluence_branch",
+		"confluence_bank",
+		"estuary_port",
+		"estuary_bank",
+	]
+
+func _simplify_crossing_role_points(points: PackedVector2Array) -> PackedVector2Array:
+	if points.size() < 4:
+		return points
+	var direct_distance := points[0].distance_to(points[-1])
+	if direct_distance <= 0.0:
+		return points
+	var length_ratio := _polyline_length(points) / maxf(direct_distance, 1.0)
+	if length_ratio <= 1.28:
+		return points
+
+	var midpoint := points[points.size() / 2]
+	var simplified := PackedVector2Array([points[0], midpoint, points[-1]])
+	return _dedupe_path_points(simplified)
+
+func _has_similar_crossing_record(existing_records: Array[Dictionary], points: PackedVector2Array, road_class: String) -> bool:
+	for existing_record in existing_records:
+		var existing_role: String = String(existing_record.get("role", "local"))
+		if not _is_crossing_cleanup_role(existing_role):
+			continue
+		if String(existing_record.get("road_class", "street")) != road_class:
+			continue
+		var existing_points: PackedVector2Array = existing_record.get("points", PackedVector2Array())
+		if _road_endpoints_match(points, existing_points, 42.0):
+			return true
+	return false
+
+func _road_endpoints_match(a: PackedVector2Array, b: PackedVector2Array, tolerance: float) -> bool:
+	if a.size() < 2 or b.size() < 2:
+		return false
+	var forward_match := a[0].distance_to(b[0]) <= tolerance and a[-1].distance_to(b[-1]) <= tolerance
+	var reverse_match := a[0].distance_to(b[-1]) <= tolerance and a[-1].distance_to(b[0]) <= tolerance
+	return forward_match or reverse_match
+
+func _repair_minor_parallel_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
+	var repaired: Array[Dictionary] = []
+	for road_record in road_records:
+		var road_class: String = String(road_record.get("road_class", "street"))
+		if road_class == "arterial":
+			repaired.append(road_record)
+			continue
+
+		var replaced_existing := false
+		var skipped_candidate := false
+		var candidate_points: PackedVector2Array = road_record.get("points", PackedVector2Array())
+		var candidate_role: String = String(road_record.get("role", "local"))
+		var candidate_owners: Array = road_record.get("owners", [])
+		for index in range(repaired.size()):
+			var existing_record: Dictionary = repaired[index]
+			if String(existing_record.get("road_class", "street")) == "arterial":
+				continue
+			if existing_record.get("owners", []) != candidate_owners:
+				continue
+			var existing_points: PackedVector2Array = existing_record.get("points", PackedVector2Array())
+			if not _road_endpoints_match(candidate_points, existing_points, 10.0):
+				continue
+			var existing_role: String = String(existing_record.get("role", "local"))
+			if _minor_role_priority(candidate_role) > _minor_role_priority(existing_role):
+				repaired[index] = road_record
+				replaced_existing = true
+			else:
+				skipped_candidate = true
+			break
+
+		if replaced_existing or skipped_candidate:
+			continue
+		repaired.append(road_record)
+	return repaired
+
+func _minor_role_priority(role: String) -> int:
+	match role:
+		"local_spine":
+			return 4
+		"local_side_street":
+			return 3
+		"local_alley":
+			return 2
+		"trail":
+			return 1
+	return 0
+
+func _repair_minor_triangle_chords(road_records: Array[Dictionary]) -> Array[Dictionary]:
+	var spine_endpoint_keys_by_owner: Dictionary = {}
+	for road_record in road_records:
+		if String(road_record.get("role", "local")) != "local_spine":
+			continue
+		var owners: Array = road_record.get("owners", [])
+		if owners.is_empty():
+			continue
+		var owner_id: int = owners[0]
+		if not spine_endpoint_keys_by_owner.has(owner_id):
+			spine_endpoint_keys_by_owner[owner_id] = []
+		var points: PackedVector2Array = road_record.get("points", PackedVector2Array())
+		if points.size() < 2:
+			continue
+		spine_endpoint_keys_by_owner[owner_id].append(_road_point_key(points[-1]))
+
+	var repaired: Array[Dictionary] = []
+	for road_record in road_records:
+		var role: String = String(road_record.get("role", "local"))
+		if role != "local_alley":
+			repaired.append(road_record)
+			continue
+		var owners: Array = road_record.get("owners", [])
+		if owners.is_empty():
+			repaired.append(road_record)
+			continue
+		var owner_id: int = owners[0]
+		var points: PackedVector2Array = road_record.get("points", PackedVector2Array())
+		if points.size() < 2:
+			continue
+		var direct_distance := points[0].distance_to(points[-1])
+		var spine_endpoint_keys: Array = spine_endpoint_keys_by_owner.get(owner_id, [])
+		var from_key := _road_point_key(points[0])
+		var to_key := _road_point_key(points[-1])
+		if from_key in spine_endpoint_keys and to_key in spine_endpoint_keys and direct_distance < GRID_STEP * 1.35:
+			continue
+		repaired.append(road_record)
+	return repaired
+
+func _road_point_key(point: Vector2) -> String:
+	return "%d:%d" % [roundi(point.x), roundi(point.y)]
+
+func _polyline_length(points: PackedVector2Array) -> float:
+	if points.size() < 2:
+		return 0.0
+	var total := 0.0
+	for index in range(points.size() - 1):
+		total += points[index].distance_to(points[index + 1])
+	return total
+
+func _build_buildings(layout, building_density: float, road_clearance: float, density_field: Dictionary) -> Array:
 	var buildings: Array = []
 	var occupied_by_district: Dictionary = {}
+	var district_density_mult_by_type: Dictionary = density_field.get("district_density_mult_by_type", {})
+	var periphery_roadside_count_by_type: Dictionary = density_field.get("periphery_roadside_count_by_type", {})
 	for district_layout in layout.district_layouts:
 		occupied_by_district[district_layout.district_id] = []
 	for periphery_layout in layout.periphery_layouts:
@@ -551,7 +1668,9 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 	for district_layout in layout.district_layouts:
 		var bounds := _get_bounds(district_layout.boundary_points)
 		var occupied_rects: Array = occupied_by_district.get(district_layout.district_id, [])
-		var generic_count := maxi(6, int((10 + district_layout.wealth_level * 2) * building_density))
+		var district_density_mult: float = district_density_mult_by_type.get(district_layout.district_type, 1.0)
+		var fragment_mult := _get_fragment_building_density_mult(layout.fragment_mode, district_layout.district_type, false)
+		var generic_count := maxi(0, int((10 + district_layout.wealth_level * 2) * building_density * district_density_mult * fragment_mult))
 		for _i in range(generic_count):
 			var size := Vector2(
 				_rng.randf_range(13.0, 22.0),
@@ -559,6 +1678,8 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 			)
 			var building = _build_building_in_district("", "", district_layout, bounds, size, layout, road_clearance, occupied_rects, "generic")
 			if building:
+				if layout.fragment_mode == "ruined_fringe" and _rng.randf() < 0.38:
+					building.building_id = "ruin_generic"
 				building.access_node_id = _find_nearest_road_node_id(layout.road_nodes, building.position)
 				buildings.append(building)
 				occupied_rects.append(building.get_bounds())
@@ -573,6 +1694,10 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 		var roadside_count := 3 if periphery_layout.district_type == DistrictData.DistrictType.PORT else 2
 		if periphery_layout.district_type == DistrictData.DistrictType.SLUMS:
 			roadside_count = 4
+		roadside_count = int(periphery_roadside_count_by_type.get(periphery_layout.district_type, roadside_count))
+		if periphery_layout.district_name == "garden_fringe":
+			roadside_count = mini(roadside_count, 1)
+		roadside_count = int(round(roadside_count * _get_fragment_building_density_mult(layout.fragment_mode, periphery_layout.district_type, true)))
 		for _i in range(roadside_count):
 			var size := Vector2(
 				_rng.randf_range(12.0, 20.0),
@@ -580,6 +1705,8 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 			)
 			var building = _build_building_in_district("", "", periphery_layout, bounds, size, layout, maxf(road_clearance * 0.8, 10.0), occupied_rects, "periphery")
 			if building:
+				if layout.fragment_mode == "ruined_fringe" and _rng.randf() < 0.22:
+					building.building_id = "ruin_generic"
 				building.access_node_id = _find_nearest_road_node_id(layout.road_nodes, building.position)
 				buildings.append(building)
 				occupied_rects.append(building.get_bounds())
@@ -587,9 +1714,93 @@ func _build_buildings(layout, building_density: float, road_clearance: float) ->
 
 	return buildings
 
+func _get_fragment_building_density_mult(fragment_mode: String, district_type: DistrictData.DistrictType, is_periphery: bool) -> float:
+	match fragment_mode:
+		"district_fragment":
+			return 0.0 if is_periphery else 0.45
+		"riverfront_fragment":
+			if district_type in [DistrictData.DistrictType.PORT, DistrictData.DistrictType.COMMERCIAL]:
+				return 0.95 if is_periphery else 0.82
+			if district_type in [DistrictData.DistrictType.RESIDENTIAL, DistrictData.DistrictType.SLUMS]:
+				return 0.78 if is_periphery else 0.58
+			return 0.12
+		"ruined_fringe":
+			if is_periphery:
+				return 0.68
+			if district_type in [DistrictData.DistrictType.RESIDENTIAL, DistrictData.DistrictType.SLUMS]:
+				return 0.34
+			return 0.22
+	return 1.0
+
 func _build_periphery_gate_landmarks(layout, road_clearance: float, occupied_by_district: Dictionary) -> Array:
 	var result: Array = []
+	var is_enclosed: bool = layout.enclosure_mode != "none" and layout.enclosure_points.size() >= 3
 	var is_walled_preset: bool = layout.preset_id == "walled_market_town"
+	if is_enclosed:
+		var gate_host_layout = _build_enclosure_host_layout(layout)
+		if gate_host_layout != null:
+			var gate_bounds := _get_bounds(gate_host_layout.boundary_points)
+			var gate_occupied_rects: Array = occupied_by_district.get(gate_host_layout.district_id, [])
+			for gate_index in range(layout.enclosure_gate_positions.size()):
+				var gate_point: Vector2 = layout.enclosure_gate_positions[gate_index]
+				var gatehouse = _build_named_landmark_with_preference(
+					"gatehouse_%d" % (900 + gate_index),
+					"Р“РѕСЂРѕРґСЃРєРёРµ РІРѕСЂРѕС‚Р°",
+					gate_host_layout,
+					gate_bounds,
+					Vector2(30, 22),
+					layout,
+					maxf(road_clearance * 0.72, 8.0),
+					gate_occupied_rects,
+					gate_point
+				)
+				if gatehouse:
+					gatehouse.access_node_id = _find_nearest_road_node_id(layout.road_nodes, gatehouse.position)
+					result.append(gatehouse)
+					gate_occupied_rects.append(gatehouse.get_bounds())
+
+				for flank_step in [-1, 1]:
+					var wall_target := _get_ring_point_near_gate(layout.enclosure_points, gate_point, flank_step)
+					if wall_target == Vector2.INF:
+						continue
+					if _is_gate_point_redundant(layout.enclosure_watergate_positions, wall_target):
+						continue
+					var wall_segment = _build_named_landmark_with_preference(
+						"wall_segment_%d_%d" % [900 + gate_index, maxi(flank_step, 0)],
+						"Р“РѕСЂРѕРґСЃРєР°СЏ СЃС‚РµРЅР°",
+						gate_host_layout,
+						gate_bounds,
+						Vector2(22, 14),
+						layout,
+						maxf(road_clearance * 0.68, 7.0),
+						gate_occupied_rects,
+						wall_target
+					)
+					if wall_segment:
+						wall_segment.access_node_id = _find_nearest_road_node_id(layout.road_nodes, wall_segment.position)
+						result.append(wall_segment)
+						gate_occupied_rects.append(wall_segment.get_bounds())
+			for watergate_index in range(layout.enclosure_watergate_positions.size()):
+				var watergate_point: Vector2 = layout.enclosure_watergate_positions[watergate_index]
+				var watergate_type := "waterfront_gate"
+				if watergate_index < layout.enclosure_watergate_types.size():
+					watergate_type = layout.enclosure_watergate_types[watergate_index]
+				var watergate = _build_named_landmark_with_preference(
+					("%s_%d" % [watergate_type, 950 + watergate_index]),
+					"Dock Gate" if watergate_type == "dock_gate" else "Waterfront Gate",
+					gate_host_layout,
+					gate_bounds,
+					Vector2(30, 18) if watergate_type == "dock_gate" else Vector2(24, 18),
+					layout,
+					maxf(road_clearance * 0.64, 7.0),
+					gate_occupied_rects,
+					watergate_point
+				)
+				if watergate:
+					watergate.access_node_id = _find_nearest_road_node_id(layout.road_nodes, watergate.position)
+					result.append(watergate)
+					gate_occupied_rects.append(watergate.get_bounds())
+			occupied_by_district[gate_host_layout.district_id] = gate_occupied_rects
 	for periphery_layout in layout.periphery_layouts:
 		var bounds := _get_bounds(periphery_layout.boundary_points)
 		var occupied_rects: Array = occupied_by_district.get(periphery_layout.district_id, [])
@@ -599,7 +1810,7 @@ func _build_periphery_gate_landmarks(layout, road_clearance: float, occupied_by_
 		var should_place_gate: bool = "ворот" in layout_name or "тракт" in layout_name
 		var should_place_watchtower: bool = periphery_layout.district_type == DistrictData.DistrictType.PORT
 
-		if should_place_gate:
+		if should_place_gate and not is_enclosed:
 			var gatehouse = _build_named_landmark_with_preference(
 				"gatehouse_%d" % periphery_layout.district_id,
 				"Городские ворота",
@@ -633,7 +1844,7 @@ func _build_periphery_gate_landmarks(layout, road_clearance: float, occupied_by_
 				result.append(tower)
 				occupied_rects.append(tower.get_bounds())
 
-		if is_walled_preset and should_place_gate:
+		if is_walled_preset and should_place_gate and not is_enclosed:
 			var flank_points := _get_gate_flank_points(periphery_layout)
 			for flank_index in range(flank_points.size()):
 				var wall_segment = _build_named_landmark_with_preference(
@@ -665,6 +1876,9 @@ func _build_road_graph(road_records: Array[Dictionary]) -> Dictionary:
 	for road_record in road_records:
 		var road_path: PackedVector2Array = road_record.get("points", PackedVector2Array())
 		var road_class: String = road_record.get("road_class", "street")
+		var road_role: String = road_record.get("role", "local")
+		var is_bridge: bool = road_record.get("is_bridge", false)
+		var bridge_tier: String = road_record.get("bridge_tier", "")
 		if road_path.size() < 2:
 			continue
 		for index in range(road_path.size()):
@@ -693,6 +1907,9 @@ func _build_road_graph(road_records: Array[Dictionary]) -> Dictionary:
 			edge.path_points = path_points
 			edge.length = previous_point.distance_to(point)
 			edge.road_class = road_class
+			edge.road_role = road_role
+			edge.is_bridge = is_bridge
+			edge.bridge_tier = bridge_tier
 			road_edges.append(edge)
 
 	for road_edge in road_edges:
@@ -705,10 +1922,12 @@ func _build_road_graph(road_records: Array[Dictionary]) -> Dictionary:
 
 	return {"nodes": road_nodes, "edges": road_edges}
 
-func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], preset: Dictionary) -> Array[Dictionary]:
+func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], preset: Dictionary, water_archetype: String, focal_space: Dictionary) -> Array[Dictionary]:
 	var roads: Array[Dictionary] = []
 	var anchors_by_type := _map_anchors_by_type(anchors)
 	var center := city_size / 2.0
+	var focal_position: Vector2 = focal_space.get("position", center)
+	var focal_type: String = String(focal_space.get("type", "none"))
 	var arterial_jitter_scale: float = preset.get("arterial_jitter_scale", 1.0)
 
 	var palace = anchors_by_type.get(DistrictData.DistrictType.PALACE)
@@ -802,12 +2021,180 @@ func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], pr
 			"south_approach"
 		))
 
+	match water_archetype:
+		"coast":
+			if port and commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(port["position"], Vector2(city_size.x - 24.0, city_size.y * 0.58), 1, arterial_jitter_scale * 0.75),
+					"arterial",
+					[port["id"], commercial["id"]],
+					"shoreline_approach"
+				))
+			if port and residential:
+				roads.append(_make_road_record(
+					_make_curved_path(residential["position"], port["position"], 1, arterial_jitter_scale * 0.90),
+					"street",
+					[residential["id"], port["id"]],
+					"shoreline_cross"
+				))
+		"river_bank":
+			if port and commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(commercial["position"], port["position"], 2, arterial_jitter_scale * 1.05),
+					"arterial",
+					[commercial["id"], port["id"]],
+					"riverbank_trade"
+				))
+			if slums and commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(slums["position"], commercial["position"], 2, arterial_jitter_scale * 1.10),
+					"street",
+					[slums["id"], commercial["id"]],
+					"riverbank_spill"
+				))
+		"river_crossing":
+			if residential and commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(residential["position"], commercial["position"], 2, arterial_jitter_scale * 0.95),
+					"arterial",
+					[residential["id"], commercial["id"]],
+					"crossing_main"
+				))
+			if slums and port:
+				roads.append(_make_road_record(
+					_make_curved_path(slums["position"], port["position"], 1, arterial_jitter_scale * 1.00),
+					"street",
+					[slums["id"], port["id"]],
+					"crossing_minor"
+				))
+		"estuary":
+			if commercial and port:
+				roads.append(_make_road_record(
+					_make_curved_path(commercial["position"], port["position"], 2, arterial_jitter_scale * 0.90),
+					"arterial",
+					[commercial["id"], port["id"]],
+					"estuary_port"
+				))
+			if residential and commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(residential["position"], commercial["position"], 1, arterial_jitter_scale * 0.85),
+					"street",
+					[residential["id"], commercial["id"]],
+					"estuary_bank"
+				))
+		"confluence":
+			if commercial and residential:
+				roads.append(_make_road_record(
+					_make_curved_path(residential["position"], commercial["position"], 2, arterial_jitter_scale * 0.92),
+					"arterial",
+					[residential["id"], commercial["id"]],
+					"confluence_main"
+				))
+			if slums and commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(slums["position"], commercial["position"], 2, arterial_jitter_scale * 1.04),
+					"street",
+					[slums["id"], commercial["id"]],
+					"confluence_branch"
+				))
+			if port and commercial:
+				roads.append(_make_road_record(
+					_make_curved_path(port["position"], commercial["position"], 1, arterial_jitter_scale * 0.88),
+					"street",
+					[port["id"], commercial["id"]],
+					"confluence_bank"
+				))
+
+	if focal_type != "none":
+		if commercial:
+			roads.append(_make_road_record(
+				_make_curved_path(commercial["position"], focal_position, 1, arterial_jitter_scale * 0.70),
+				"arterial" if focal_type in ["market_square", "civic_square", "gate_square", "harbor_square"] else "street",
+				[commercial["id"]],
+				"focal_commercial"
+			))
+		if focal_type == "civic_square":
+			if palace:
+				roads.append(_make_road_record(
+					_make_curved_path(palace["position"], focal_position, 1, arterial_jitter_scale * 0.60),
+					"arterial",
+					[palace["id"]],
+					"focal_palace"
+				))
+			if temple:
+				roads.append(_make_road_record(
+					_make_curved_path(temple["position"], focal_position, 1, arterial_jitter_scale * 0.60),
+					"arterial",
+					[temple["id"]],
+					"focal_temple"
+				))
+		elif focal_type == "bridge_focus":
+			if port:
+				roads.append(_make_road_record(
+					_make_curved_path(port["position"], focal_position, 1, arterial_jitter_scale * 0.72),
+					"street",
+					[port["id"]],
+					"focal_port"
+				))
+			if slums:
+				roads.append(_make_road_record(
+					_make_curved_path(slums["position"], focal_position, 1, arterial_jitter_scale * 0.82),
+					"street",
+					[slums["id"]],
+					"focal_slums"
+				))
+		elif focal_type == "harbor_square":
+			if port:
+				roads.append(_make_road_record(
+					_make_curved_path(port["position"], focal_position, 1, arterial_jitter_scale * 0.64),
+					"arterial",
+					[port["id"]],
+					"focal_harbor_port"
+				))
+			if residential:
+				roads.append(_make_road_record(
+					_make_curved_path(residential["position"], focal_position, 1, arterial_jitter_scale * 0.74),
+					"street",
+					[residential["id"]],
+					"focal_harbor_residential"
+				))
+		elif focal_type == "gate_square":
+			if residential:
+				roads.append(_make_road_record(
+					_make_curved_path(residential["position"], focal_position, 1, arterial_jitter_scale * 0.66),
+					"arterial",
+					[residential["id"]],
+					"focal_gate_residential"
+				))
+			if palace:
+				roads.append(_make_road_record(
+					_make_curved_path(palace["position"], focal_position, 1, arterial_jitter_scale * 0.60),
+					"street",
+					[palace["id"]],
+					"focal_gate_palace"
+				))
+		elif focal_type == "confluence_focus":
+			if slums:
+				roads.append(_make_road_record(
+					_make_curved_path(slums["position"], focal_position, 1, arterial_jitter_scale * 0.86),
+					"street",
+					[slums["id"]],
+					"focal_confluence_slums"
+				))
+			if port:
+				roads.append(_make_road_record(
+					_make_curved_path(port["position"], focal_position, 1, arterial_jitter_scale * 0.78),
+					"street",
+					[port["id"]],
+					"focal_confluence_port"
+				))
+
 	var preset_label := String(preset.get("label", ""))
 	match preset_label:
 		"Walled Market Town":
 			if commercial:
 				roads.append(_make_road_record(
-					_make_curved_path(commercial["position"], center, 1, arterial_jitter_scale * 0.75),
+					_make_curved_path(commercial["position"], focal_position, 1, arterial_jitter_scale * 0.75),
 					"arterial",
 					[commercial["id"]],
 					"market_square"
@@ -815,14 +2202,14 @@ func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], pr
 			if preset.get("extra_market_spokes", false):
 				if residential and commercial:
 					roads.append(_make_road_record(
-						_make_curved_path(residential["position"], center, 1, arterial_jitter_scale * 0.70),
+						_make_curved_path(residential["position"], focal_position, 1, arterial_jitter_scale * 0.70),
 						"arterial",
 						[residential["id"], commercial["id"]],
 						"market_spoke_west"
 					))
 				if port and commercial:
 					roads.append(_make_road_record(
-						_make_curved_path(port["position"], center, 1, arterial_jitter_scale * 0.70),
+						_make_curved_path(port["position"], focal_position, 1, arterial_jitter_scale * 0.70),
 						"arterial",
 						[port["id"], commercial["id"]],
 						"market_spoke_south"
@@ -838,14 +2225,14 @@ func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], pr
 			if preset.get("ceremonial_spokes", false):
 				if palace:
 					roads.append(_make_road_record(
-						_make_curved_path(palace["position"], center, 1, arterial_jitter_scale * 0.55),
+						_make_curved_path(palace["position"], focal_position, 1, arterial_jitter_scale * 0.55),
 						"arterial",
 						[palace["id"]],
 						"civic_spoke"
 					))
 				if temple:
 					roads.append(_make_road_record(
-						_make_curved_path(temple["position"], center, 1, arterial_jitter_scale * 0.55),
+						_make_curved_path(temple["position"], focal_position, 1, arterial_jitter_scale * 0.55),
 						"arterial",
 						[temple["id"]],
 						"temple_spoke"
@@ -876,7 +2263,7 @@ func _build_arterial_skeleton(city_size: Vector2, anchors: Array[Dictionary], pr
 			if preset.get("extra_dock_connectors", false):
 				if port and commercial:
 					roads.append(_make_road_record(
-						_make_curved_path(port["position"], center, 1, arterial_jitter_scale * 0.85),
+						_make_curved_path(port["position"], focal_position, 1, arterial_jitter_scale * 0.85),
 						"street",
 						[port["id"], commercial["id"]],
 						"dock_cross"
@@ -899,6 +2286,30 @@ func _extract_road_paths(road_records: Array[Dictionary]) -> Array[PackedVector2
 			road_paths.append(road_path)
 	return road_paths
 
+func _apply_bridge_hierarchy(road_records: Array[Dictionary], water_polygons: Array[PackedVector2Array]) -> Array[Dictionary]:
+	if water_polygons.is_empty():
+		return road_records
+
+	var result: Array[Dictionary] = []
+	for road_record in road_records:
+		var new_record := road_record.duplicate(true)
+		var points: PackedVector2Array = new_record.get("points", PackedVector2Array())
+		if points.size() < 2:
+			continue
+
+		var crossing_range := _find_water_crossing_range(points, water_polygons)
+		if crossing_range.x >= 0 and crossing_range.y > crossing_range.x:
+			var road_class: String = new_record.get("road_class", "street")
+			new_record["is_bridge"] = true
+			new_record["bridge_tier"] = "major" if road_class == "arterial" else "minor"
+			new_record["points"] = _straighten_bridge_points(points, crossing_range.x, crossing_range.y)
+		else:
+			new_record["is_bridge"] = false
+			new_record["bridge_tier"] = ""
+
+		result.append(new_record)
+	return result
+
 func _smooth_road_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
 	var smoothed: Array[Dictionary] = []
 	for road_record in road_records:
@@ -920,6 +2331,40 @@ func _smooth_road_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
 		new_record["points"] = points
 		smoothed.append(new_record)
 	return smoothed
+
+func _find_water_crossing_range(points: PackedVector2Array, water_polygons: Array[PackedVector2Array]) -> Vector2i:
+	var first_index := -1
+	var last_index := -1
+	for index in range(points.size() - 1):
+		if _segment_crosses_any_water(points[index], points[index + 1], water_polygons):
+			if first_index == -1:
+				first_index = index
+			last_index = index + 1
+	if first_index == -1:
+		return Vector2i(-1, -1)
+	return Vector2i(first_index, last_index)
+
+func _segment_crosses_any_water(from_point: Vector2, to_point: Vector2, water_polygons: Array[PackedVector2Array]) -> bool:
+	if _point_in_any_polygon(from_point, water_polygons) or _point_in_any_polygon(to_point, water_polygons):
+		return true
+	for sample_index in range(1, 8):
+		var t := float(sample_index) / 8.0
+		if _point_in_any_polygon(from_point.lerp(to_point, t), water_polygons):
+			return true
+	return false
+
+func _straighten_bridge_points(points: PackedVector2Array, start_index: int, end_index: int) -> PackedVector2Array:
+	if points.size() < 2:
+		return points
+	var clamped_start := clampi(start_index, 0, points.size() - 2)
+	var clamped_end := clampi(end_index, clamped_start + 1, points.size() - 1)
+	var straightened := PackedVector2Array()
+	for index in range(clamped_start + 1):
+		straightened.append(points[index])
+	straightened.append(points[clamped_end])
+	for index in range(clamped_end + 1, points.size()):
+		straightened.append(points[index])
+	return _dedupe_path_points(straightened)
 
 func _chaikin_smooth(points: PackedVector2Array) -> PackedVector2Array:
 	if points.size() < 3:
@@ -1206,6 +2651,7 @@ func _edge_exists(road_edges: Array, from_node_id: int, to_node_id: int) -> bool
 
 func _build_landmark_with_fallback(spec: Dictionary, district_layout, bounds: Rect2, layout, road_clearance: float, occupied_rects: Array):
 	var size: Vector2 = spec.get("size", Vector2(28, 22))
+	var preferred_point: Vector2 = _get_landmark_preferred_point(spec, layout, district_layout)
 	var clearance_variants := [road_clearance + 6.0, road_clearance, maxf(road_clearance * 0.6, 10.0)]
 	for clearance in clearance_variants:
 		var building = _build_building_in_district(
@@ -1217,13 +2663,26 @@ func _build_landmark_with_fallback(spec: Dictionary, district_layout, bounds: Re
 			layout,
 			clearance,
 			occupied_rects,
-			"landmark"
+			"landmark",
+			preferred_point
 		)
 		if building:
 			building.icon_path = spec["icon"]
 			building.is_landmark = true
 			return building
 	return null
+
+func _get_landmark_preferred_point(spec: Dictionary, layout, district_layout) -> Vector2:
+	if layout.focal_space_radius <= 0.0:
+		return Vector2.INF
+	if spec["id"] not in ["city_hall", "market", "temple_b"]:
+		return Vector2.INF
+	if district_layout.district_type not in [DistrictData.DistrictType.PALACE, DistrictData.DistrictType.COMMERCIAL, DistrictData.DistrictType.TEMPLE]:
+		return Vector2.INF
+	var direction: Vector2 = (district_layout.center_position - layout.focal_space_position).normalized()
+	if direction == Vector2.ZERO:
+		direction = Vector2.RIGHT
+	return layout.focal_space_position + direction * (layout.focal_space_radius + 22.0)
 
 func _build_named_landmark_with_preference(building_id: String, building_name: String, district_layout, bounds: Rect2, size: Vector2, layout, road_clearance: float, occupied_rects: Array, preferred_point: Vector2):
 	var building = _build_building_in_district(
@@ -1408,6 +2867,10 @@ func _find_buildable_point(polygon: Array[Vector2], bounds: Rect2, fallback_cent
 			_rng.randf_range(bounds.position.y + size.y, bounds.end.y - size.y)
 		)
 		var footprint := _make_building_footprint(candidate, size)
+		if frontage_mode != "landmark" and _intersects_focal_space(footprint, layout):
+			continue
+		if _intersects_water_geometry(footprint, layout):
+			continue
 		if _is_footprint_valid(footprint, polygon, layout.road_paths, road_clearance, occupied_rects):
 			var score := _score_frontage_candidate(candidate, layout, district_layout, frontage_mode, road_clearance, preferred_point)
 			if score > best_score:
@@ -1420,6 +2883,10 @@ func _find_buildable_point(polygon: Array[Vector2], bounds: Rect2, fallback_cent
 	fallback_points.append(fallback_center)
 	for fallback_point in fallback_points:
 		var fallback_footprint := _make_building_footprint(fallback_point, size)
+		if frontage_mode != "landmark" and _intersects_focal_space(fallback_footprint, layout):
+			continue
+		if _intersects_water_geometry(fallback_footprint, layout):
+			continue
 		if _is_footprint_valid(fallback_footprint, polygon, layout.road_paths, road_clearance, occupied_rects):
 			var fallback_score := _score_frontage_candidate(fallback_point, layout, district_layout, frontage_mode, road_clearance, preferred_point)
 			if fallback_score > best_score:
@@ -1450,6 +2917,38 @@ func _is_footprint_valid(footprint: Array[Vector2], polygon: Array[Vector2], roa
 			return false
 
 	return true
+
+func _intersects_focal_space(footprint: Array[Vector2], layout) -> bool:
+	if layout == null or layout.focal_space_radius <= 0.0:
+		return false
+	var focal_position: Vector2 = layout.focal_space_position
+	var focal_radius: float = layout.focal_space_radius
+	for point in footprint:
+		if point.distance_to(focal_position) < focal_radius:
+			return true
+	var center := Vector2.ZERO
+	for point in footprint:
+		center += point
+	center /= maxf(float(footprint.size()), 1.0)
+	return center.distance_to(focal_position) < focal_radius
+
+func _point_in_any_polygon(point: Vector2, polygons: Array[PackedVector2Array]) -> bool:
+	for polygon in polygons:
+		if polygon.size() >= 3 and Geometry2D.is_point_in_polygon(point, polygon):
+			return true
+	return false
+
+func _intersects_water_geometry(footprint: Array[Vector2], layout) -> bool:
+	if layout == null or layout.water_polygons.is_empty():
+		return false
+	for point in footprint:
+		if _point_in_any_polygon(point, layout.water_polygons):
+			return true
+	var center := Vector2.ZERO
+	for point in footprint:
+		center += point
+	center /= maxf(float(footprint.size()), 1.0)
+	return _point_in_any_polygon(center, layout.water_polygons)
 
 func _distance_to_polyline(point: Vector2, polyline: PackedVector2Array) -> float:
 	if polyline.size() < 2:
@@ -1523,6 +3022,37 @@ func _get_gate_flank_points(periphery_layout) -> Array[Vector2]:
 	for point in sorted_points.slice(0, mini(2, sorted_points.size())):
 		result.append(periphery_layout.center_position.lerp(point, 0.45))
 	return result
+
+func _build_enclosure_host_layout(layout):
+	if layout.enclosure_points.size() < 3:
+		return null
+
+	var host = CityDistrictLayoutDataScript.new()
+	host.district_id = 990
+	host.district_name = "enclosure_host"
+	host.district_type = DistrictData.DistrictType.PALACE
+	host.is_core = false
+	host.center_position = _average_points(layout.enclosure_points)
+	host.boundary_points = layout.enclosure_points.duplicate()
+	host.waypoints = _build_waypoints(host.boundary_points, host.center_position)
+	return host
+
+func _get_ring_point_near_gate(ring_points: Array[Vector2], gate_point: Vector2, flank_step: int) -> Vector2:
+	if ring_points.size() < 3:
+		return Vector2.INF
+
+	var nearest_index := -1
+	var best_distance := INF
+	for index in range(ring_points.size()):
+		var distance := ring_points[index].distance_to(gate_point)
+		if distance < best_distance:
+			best_distance = distance
+			nearest_index = index
+	if nearest_index < 0:
+		return Vector2.INF
+
+	var target_index := posmod(nearest_index + flank_step, ring_points.size())
+	return gate_point.lerp(ring_points[target_index], 0.58)
 
 func _distance_band_score(distance: float, target: float, tolerance: float) -> float:
 	if distance == INF:

@@ -22,7 +22,18 @@ func _run() -> void:
 	var layout_a = generator.generate(642531, {})
 	var layout_b = generator.generate(642531, {})
 	var layout_c = generator.generate(642532, {})
+	var layout_inland_override = generator.generate(642531, {"preset_id": "compact_port_city", "water_archetype": "inland"})
+	var layout_river_crossing_override = generator.generate(642531, {"preset_id": "compact_port_city", "water_archetype": "river_crossing"})
+	var layout_estuary_override = generator.generate(642531, {"preset_id": "compact_port_city", "water_archetype": "estuary"})
+	var layout_confluence_override = generator.generate(642531, {"preset_id": "compact_port_city", "water_archetype": "confluence"})
+	var layout_district_fragment = generator.generate(642531, {"preset_id": "compact_port_city", "fragment_mode": "district_fragment"})
+	var layout_riverfront_fragment = generator.generate(642531, {"preset_id": "compact_port_city", "fragment_mode": "riverfront_fragment"})
+	var layout_ruined_fringe = generator.generate(642531, {"preset_id": "compact_port_city", "fragment_mode": "ruined_fringe"})
+	var layout_density_override = generator.generate(642531, {"preset_id": "compact_port_city", "density_profile": "structured"})
 	var walled_preset_layout = generator.generate(642531, {"preset_id": "walled_market_town"})
+	var walled_coast_override = generator.generate(642531, {"preset_id": "walled_market_town", "water_archetype": "coast"})
+	var walled_river_override = generator.generate(642531, {"preset_id": "walled_market_town", "water_archetype": "river_bank"})
+	var walled_estuary_override = generator.generate(642531, {"preset_id": "walled_market_town", "water_archetype": "estuary"})
 	var temple_preset_layout = generator.generate(642531, {"preset_id": "temple_civic_city"})
 	var slum_preset_layout = generator.generate(642531, {"preset_id": "slum_heavy_river_city"})
 	var canonical_layout = load(RepositoryScript.DEFAULT_LAYOUT_PATH)
@@ -35,11 +46,47 @@ func _run() -> void:
 	_assert(layout_a.get_core_district_layouts().size() == 6, "Generated layout should contain six core districts.")
 	_assert(layout_a.periphery_layouts.size() >= 3, "Generated layout should contain lightweight periphery zones.")
 	_assert(layout_a.preset_id == "compact_port_city", "Default generation should use the compact_port_city preset.")
+	_assert(layout_a.water_archetype == "coast", "Default generation should expose the compact port site's water archetype.")
+	_assert(layout_a.density_profile == "waterfront_pressure", "Default generation should expose the compact port density profile.")
+	_assert(layout_a.focal_space_type == "harbor_square", "Default compact port layout should expose a harbor-square focal space.")
+	_assert(layout_inland_override.water_archetype == "inland", "Explicit water-archetype overrides should persist in the layout resource.")
+	_assert(layout_river_crossing_override.water_archetype == "river_crossing", "River-crossing override should persist in the layout resource.")
+	_assert(layout_estuary_override.water_archetype == "estuary", "Estuary override should persist in the layout resource.")
+	_assert(layout_confluence_override.water_archetype == "confluence", "Confluence override should persist in the layout resource.")
+	_assert(layout_confluence_override.focal_space_type == "confluence_focus", "Confluence override should expose a confluence-focused focal space.")
+	_assert(layout_district_fragment.fragment_mode == "district_fragment", "District fragment override should persist in the layout resource.")
+	_assert(layout_riverfront_fragment.fragment_mode == "riverfront_fragment", "Riverfront fragment override should persist in the layout resource.")
+	_assert(layout_ruined_fringe.fragment_mode == "ruined_fringe", "Ruined fringe override should persist in the layout resource.")
+	_assert(layout_density_override.density_profile == "structured", "Explicit density-profile overrides should persist in the layout resource.")
 	_assert(walled_preset_layout.preset_id == "walled_market_town", "Preset generation should persist preset_id.")
 	_assert(temple_preset_layout.preset_id == "temple_civic_city", "Preset generation should persist preset_id.")
 	_assert(slum_preset_layout.preset_id == "slum_heavy_river_city", "Preset generation should persist preset_id.")
+	_assert(walled_preset_layout.water_archetype == "inland", "Walled preset should persist the inland water archetype.")
+	_assert(temple_preset_layout.water_archetype == "inland", "Temple preset should persist the inland water archetype.")
+	_assert(slum_preset_layout.water_archetype == "river_bank", "Slum-heavy preset should persist the river-bank water archetype.")
+	_assert(walled_preset_layout.density_profile == "structured", "Walled preset should persist the structured density profile.")
+	_assert(temple_preset_layout.density_profile == "ceremonial", "Temple preset should persist the ceremonial density profile.")
+	_assert(slum_preset_layout.density_profile == "river_sprawl", "Slum-heavy preset should persist the river-sprawl density profile.")
+	_assert(walled_preset_layout.enclosure_mode == "palisade", "Walled preset should persist the palisade enclosure mode.")
+	_assert(walled_coast_override.enclosure_mode == "palisade", "Walled coastal override should keep palisade enclosure mode.")
+	_assert(walled_river_override.enclosure_mode == "palisade", "Walled river override should keep palisade enclosure mode.")
+	_assert(walled_estuary_override.enclosure_mode == "palisade", "Walled estuary override should keep palisade enclosure mode.")
+	_assert(walled_preset_layout.focal_space_type == "gate_square", "Walled preset should expose a gate-square focal space.")
+	_assert(temple_preset_layout.focal_space_type == "civic_square", "Temple preset should expose a civic-square focal space.")
+	_assert(slum_preset_layout.focal_space_type == "bridge_focus", "Slum-heavy preset should expose a bridge-focused focal space.")
 	_assert(_layouts_match(layout_a, layout_b), "Same seed should produce identical layout geometry.")
 	_assert(not _layouts_match(layout_a, layout_c), "Different seeds should produce a materially different layout.")
+	_assert(not _layouts_match(layout_a, layout_inland_override), "Changing the water archetype should materially change the generated layout for the same preset and seed.")
+	_assert(not _layouts_match(layout_a, layout_river_crossing_override), "River-crossing archetype should materially change the generated layout for the same preset and seed.")
+	_assert(not _layouts_match(layout_a, layout_estuary_override), "Estuary archetype should materially change the generated layout for the same preset and seed.")
+	_assert(not _layouts_match(layout_a, layout_confluence_override), "Confluence archetype should materially change the generated layout for the same preset and seed.")
+	_assert(not _layouts_match(walled_preset_layout, walled_coast_override), "Walled coastal override should materially change the layout relative to inland walled preset.")
+	_assert(not _layouts_match(walled_preset_layout, walled_river_override), "Walled river override should materially change the layout relative to inland walled preset.")
+	_assert(not _layouts_match(walled_preset_layout, walled_estuary_override), "Walled estuary override should materially change the layout relative to inland walled preset.")
+	_assert(not _layouts_match(layout_a, layout_district_fragment), "District fragment mode should materially change the generated layout for the same preset and seed.")
+	_assert(not _layouts_match(layout_a, layout_riverfront_fragment), "Riverfront fragment mode should materially change the generated layout for the same preset and seed.")
+	_assert(not _layouts_match(layout_a, layout_ruined_fringe), "Ruined fringe mode should materially change the generated layout for the same preset and seed.")
+	_assert(not _layouts_match(layout_a, layout_density_override), "Changing the density profile should materially change the generated layout for the same preset and seed.")
 	_assert(not _layouts_match(temple_preset_layout, slum_preset_layout), "Different presets should produce materially different layouts for the same seed.")
 	_assert(not _road_fabric_matches(layout_a, temple_preset_layout), "Temple preset should differ from the default preset in road fabric.")
 	_assert(not _road_fabric_matches(layout_a, slum_preset_layout), "Slum preset should differ from the default preset in road fabric.")
@@ -53,8 +100,55 @@ func _run() -> void:
 	_check_arterial_backbone(layout_a)
 	_check_periphery_approaches(layout_a)
 	_check_periphery_character(layout_a)
+	_check_layout_repairs(layout_a)
+	_check_focal_space(layout_a)
+	_check_water_geometry(layout_a)
+	_check_bridge_hierarchy(layout_a)
+	_check_local_road_hierarchy(layout_a)
+	_check_minor_road_cleanup(layout_a)
+	_check_enclosure(layout_a)
+	_check_water_geometry(layout_inland_override)
+	_check_bridge_hierarchy(layout_inland_override)
+	_check_enclosure(layout_inland_override)
+	_check_focal_space(layout_river_crossing_override)
+	_check_water_geometry(layout_river_crossing_override)
+	_check_bridge_hierarchy(layout_river_crossing_override)
+	_check_crossing_cleanup(layout_river_crossing_override)
+	_check_focal_space(layout_estuary_override)
+	_check_water_geometry(layout_estuary_override)
+	_check_bridge_hierarchy(layout_estuary_override)
+	_check_crossing_cleanup(layout_estuary_override)
+	_check_focal_space(layout_confluence_override)
+	_check_water_geometry(layout_confluence_override)
+	_check_bridge_hierarchy(layout_confluence_override)
+	_check_crossing_cleanup(layout_confluence_override)
+	_check_fragment_mode(layout_district_fragment)
+	_check_fragment_mode(layout_riverfront_fragment)
+	_check_fragment_mode(layout_ruined_fringe)
 	_check_gate_and_wall_semantics(walled_preset_layout)
+	_check_enclosure(walled_preset_layout)
+	_check_water_geometry(walled_coast_override)
+	_check_water_geometry(walled_river_override)
+	_check_water_geometry(walled_estuary_override)
+	_check_enclosure(walled_coast_override)
+	_check_enclosure(walled_river_override)
+	_check_enclosure(walled_estuary_override)
+	_check_gate_and_wall_semantics(walled_coast_override)
+	_check_gate_and_wall_semantics(walled_river_override)
+	_check_gate_and_wall_semantics(walled_estuary_override)
 	_check_periphery_character(slum_preset_layout)
+	_check_layout_repairs(slum_preset_layout)
+	_check_focal_space(walled_preset_layout)
+	_check_focal_space(temple_preset_layout)
+	_check_focal_space(slum_preset_layout)
+	_check_water_geometry(walled_preset_layout)
+	_check_water_geometry(temple_preset_layout)
+	_check_water_geometry(slum_preset_layout)
+	_check_bridge_hierarchy(walled_preset_layout)
+	_check_bridge_hierarchy(temple_preset_layout)
+	_check_bridge_hierarchy(slum_preset_layout)
+	_check_enclosure(temple_preset_layout)
+	_check_enclosure(slum_preset_layout)
 	_check_buildings_do_not_overlap(layout_a)
 	_check_buildings_clear_roads(layout_a)
 	_check_buildings_in_districts(layout_a)
@@ -69,11 +163,19 @@ func _run() -> void:
 	_check_arterial_backbone(default_layout)
 	_check_periphery_approaches(default_layout)
 	_check_periphery_character(default_layout)
+	_check_layout_repairs(default_layout)
+	_check_focal_space(default_layout)
+	_check_water_geometry(default_layout)
+	_check_bridge_hierarchy(default_layout)
+	_check_local_road_hierarchy(default_layout)
+	_check_minor_road_cleanup(default_layout)
+	_check_enclosure(default_layout)
 	_check_buildings_do_not_overlap(default_layout)
 	_check_buildings_clear_roads(default_layout)
 	_check_buildings_in_districts(default_layout)
 	_check_building_frontage(default_layout)
 	_check_smoothed_roads(default_layout)
+	_check_annotation_state_split(default_layout)
 	_finish_test("CityLayoutGeneratorTest")
 
 func _check_districts(layout) -> void:
@@ -234,7 +336,23 @@ func _check_periphery_character(layout) -> void:
 
 func _check_canonical_layout_resource(layout) -> void:
 	_assert(layout.preset_id == "compact_port_city", "Canonical layout should remain aligned with the default compact_port_city preset.")
+	_assert(layout.water_archetype == "coast", "Canonical layout should persist the default compact port water archetype.")
+	_assert(layout.density_profile == "waterfront_pressure", "Canonical layout should persist the default compact port density profile.")
+	_assert(layout.focal_space_type == "harbor_square", "Canonical layout should persist the default compact port focal-space type.")
+	_assert(layout.water_polygons.size() >= 1, "Canonical layout should persist coastal water geometry.")
 	_assert(layout.periphery_layouts.size() >= 5, "Canonical layout should persist the expanded periphery shell.")
+	var has_side_street_fabric := false
+	var has_svg_landmark_icon := false
+	for road_edge in layout.road_edges:
+		if road_edge.road_role == "local_side_street":
+			has_side_street_fabric = true
+			break
+	for building_layout in layout.building_layouts:
+		if building_layout.icon_path.ends_with(".svg"):
+			has_svg_landmark_icon = true
+			break
+	_assert(has_side_street_fabric, "Canonical layout should persist the newer side-street road fabric.")
+	_assert(has_svg_landmark_icon, "Canonical layout should persist SVG landmark icon paths.")
 	var has_far_gardens := false
 	for periphery_layout in layout.periphery_layouts:
 		if periphery_layout.district_id == 206 and periphery_layout.district_name == "far_gardens":
@@ -242,30 +360,274 @@ func _check_canonical_layout_resource(layout) -> void:
 			break
 	_assert(has_far_gardens, "Canonical layout should persist the farmland fringe pocket.")
 
+func _check_layout_repairs(layout) -> void:
+	for road_edge in layout.road_edges:
+		if road_edge.road_class in ["street", "alley", "trail"]:
+			_assert(road_edge.length >= 24.0, "Repair pass should prune degenerate short minor roads.")
+
+	for periphery_layout in layout.periphery_layouts:
+		if periphery_layout.boundary_points.size() < 3:
+			continue
+		for point_index in range(periphery_layout.boundary_points.size()):
+			var next_index := (point_index + 1) % periphery_layout.boundary_points.size()
+			var segment_length := periphery_layout.boundary_points[point_index].distance_to(periphery_layout.boundary_points[next_index])
+			_assert(segment_length >= 10.0, "Repair pass should prune cramped periphery boundary segments.")
+
+func _check_focal_space(layout) -> void:
+	_assert(layout.focal_space_type != "none", "Generated layout should expose a focal-space type.")
+	_assert(
+		layout.focal_space_type in [
+			"market_square",
+			"civic_square",
+			"bridge_focus",
+			"harbor_square",
+			"gate_square",
+			"confluence_focus",
+		],
+		"Generated layout should expose a supported focal-space family."
+	)
+	_assert(layout.focal_space_radius >= 24.0, "Generated layout should expose a meaningful focal-space radius.")
+	_assert(
+		layout.focal_space_position.x >= 72.0
+		and layout.focal_space_position.y >= 72.0
+		and layout.focal_space_position.x <= layout.city_size.x - 72.0
+		and layout.focal_space_position.y <= layout.city_size.y - 72.0,
+		"Focal space should stay within the city frame."
+	)
+
+func _check_water_geometry(layout) -> void:
+	match layout.water_archetype:
+		"inland":
+			_assert(layout.water_polygons.is_empty(), "Inland layouts should not expose water polygons.")
+		"coast", "river_bank", "river_crossing", "estuary", "confluence":
+			_assert(layout.water_polygons.size() >= 1, "Water archetype '%s' should expose spatial water geometry." % layout.water_archetype)
+			for polygon in layout.water_polygons:
+				_assert(polygon.size() >= 4, "Water polygon should contain a readable boundary.")
+				_assert(absf(_polygon_area(polygon)) >= 8000.0, "Water polygon should occupy meaningful map area.")
+
+func _check_bridge_hierarchy(layout) -> void:
+	var bridge_count := 0
+	for road_edge in layout.road_edges:
+		var crosses_water := false
+		for index in range(road_edge.path_points.size() - 1):
+			if _segment_crosses_water(road_edge.path_points[index], road_edge.path_points[index + 1], layout.water_polygons):
+				crosses_water = true
+				break
+
+		if layout.water_archetype == "inland":
+			_assert(not road_edge.is_bridge, "Inland layout should not mark bridge edges.")
+			continue
+
+		if crosses_water:
+			_assert(road_edge.is_bridge, "Water-crossing road edges should be marked as bridges.")
+		if road_edge.is_bridge:
+			bridge_count += 1
+			if road_edge.road_class == "arterial":
+				_assert(road_edge.bridge_tier == "major", "Arterial bridge should be tagged as major.")
+			else:
+				_assert(road_edge.bridge_tier == "minor", "Non-arterial bridge should be tagged as minor.")
+
+	if layout.water_archetype in ["river_bank", "river_crossing", "estuary", "confluence"]:
+		_assert(bridge_count >= 1, "River-bank layouts should expose at least one bridge edge.")
+
+func _check_local_road_hierarchy(layout) -> void:
+	var local_spine_edge_count := 0
+	var local_side_street_edge_count := 0
+	var local_alley_edge_count := 0
+	for road_edge in layout.road_edges:
+		if road_edge.road_role == "local_spine":
+			local_spine_edge_count += 1
+		elif road_edge.road_role == "local_side_street":
+			local_side_street_edge_count += 1
+		elif road_edge.road_role == "local_alley":
+			local_alley_edge_count += 1
+	_assert(local_spine_edge_count >= 6, "Generated layout should preserve a readable set of local spines.")
+	_assert(local_side_street_edge_count >= 3, "District-specific road templates should expose side-street fabric.")
+	_assert(local_alley_edge_count <= local_spine_edge_count + local_side_street_edge_count, "Local alley fabric should stay subordinate to spines and side streets.")
+
+func _check_minor_road_cleanup(layout) -> void:
+	var seen_minor_pairs: Array[String] = []
+	for road_edge in layout.road_edges:
+		if road_edge.road_class == "arterial":
+			continue
+		var pair_key := _ordered_edge_pair_key(road_edge.from_node_id, road_edge.to_node_id)
+		_assert(pair_key not in seen_minor_pairs, "Minor-road cleanup should prevent duplicate endpoint pairs in the road graph.")
+		seen_minor_pairs.append(pair_key)
+
+func _check_crossing_cleanup(layout) -> void:
+	var crossing_edges: Array = []
+	for road_edge in layout.road_edges:
+		if road_edge.road_role in [
+			"crossing_main",
+			"crossing_minor",
+			"confluence_main",
+			"confluence_branch",
+			"confluence_bank",
+			"estuary_port",
+			"estuary_bank",
+		]:
+			crossing_edges.append(road_edge)
+			_assert(road_edge.length >= GRID_STEP * 0.45, "Crossing cleanup should prune tiny crossing-role edge fragments.")
+
+	var seen_pairs: Array[String] = []
+	for road_edge in crossing_edges:
+		var pair_key := _ordered_edge_pair_key(road_edge.from_node_id, road_edge.to_node_id)
+		_assert(pair_key not in seen_pairs, "Crossing cleanup should avoid duplicate crossing-role node pairs.")
+		seen_pairs.append(pair_key)
+
+	if layout.water_archetype in ["river_crossing", "estuary", "confluence"]:
+		var major_crossing_count := 0
+		for road_edge in crossing_edges:
+			if road_edge.road_class == "arterial":
+				major_crossing_count += 1
+		_assert(major_crossing_count >= 1, "Complex water archetypes should preserve at least one major crossing-role connection.")
+
+func _check_fragment_mode(layout) -> void:
+	match layout.fragment_mode:
+		"district_fragment":
+			_assert(layout.secondary_district_layouts.is_empty(), "District fragment should remove secondary district tissue.")
+			_assert(layout.periphery_layouts.is_empty(), "District fragment should remove periphery tissue.")
+		"riverfront_fragment":
+			_assert(layout.secondary_district_layouts.size() <= 4, "Riverfront fragment should trim secondary district scope.")
+			for periphery_layout in layout.periphery_layouts:
+				_assert(
+					periphery_layout.district_type in [DistrictData.DistrictType.PORT, DistrictData.DistrictType.RESIDENTIAL, DistrictData.DistrictType.SLUMS],
+					"Riverfront fragment should keep only waterfront-compatible periphery tissue."
+				)
+		"ruined_fringe":
+			_assert(layout.secondary_district_layouts.is_empty(), "Ruined fringe should remove secondary district tissue.")
+			var ruin_count := 0
+			for building_layout in layout.building_layouts:
+				if building_layout.building_id.begins_with("ruin_"):
+					ruin_count += 1
+			_assert(ruin_count >= 4, "Ruined fringe should expose visible ruined building tissue.")
+
+func _check_enclosure(layout) -> void:
+	match layout.enclosure_mode:
+		"none":
+			_assert(layout.enclosure_points.is_empty(), "Layouts without enclosure mode should not persist enclosure geometry.")
+			_assert(layout.enclosure_gate_positions.is_empty(), "Layouts without enclosure mode should not persist enclosure gates.")
+			_assert(layout.enclosure_watergate_positions.is_empty(), "Layouts without enclosure mode should not persist enclosure watergates.")
+			_assert(layout.enclosure_watergate_types.is_empty(), "Layouts without enclosure mode should not persist enclosure watergate types.")
+		"palisade":
+			_assert(layout.enclosure_points.size() >= 6, "Palisade enclosure should expose a readable ring.")
+			_assert(layout.enclosure_gate_positions.size() >= 2, "Palisade enclosure should expose at least two gate positions.")
+			_assert(layout.enclosure_watergate_types.size() == layout.enclosure_watergate_positions.size(), "Watergate types should stay aligned with persisted watergate positions.")
+			var ring := PackedVector2Array(layout.enclosure_points)
+			for gate_point in layout.enclosure_gate_positions:
+				_assert(not _point_in_any_water_polygon(gate_point, layout.water_polygons), "Enclosure gates should stay out of water.")
+				var nearest_ring_distance := INF
+				for index in range(layout.enclosure_points.size()):
+					var next_index := (index + 1) % layout.enclosure_points.size()
+					nearest_ring_distance = minf(
+						nearest_ring_distance,
+						Geometry2D.get_closest_point_to_segment(gate_point, layout.enclosure_points[index], layout.enclosure_points[next_index]).distance_to(gate_point)
+				)
+				_assert(nearest_ring_distance < 22.0, "Enclosure gates should stay attached to the enclosure ring.")
+			for watergate_point in layout.enclosure_watergate_positions:
+				_assert(not _point_in_any_water_polygon(watergate_point, layout.water_polygons), "Enclosure watergates should stay out of water.")
+				var nearest_watergate_ring_distance := INF
+				for index in range(layout.enclosure_points.size()):
+					var next_index := (index + 1) % layout.enclosure_points.size()
+					nearest_watergate_ring_distance = minf(
+						nearest_watergate_ring_distance,
+						Geometry2D.get_closest_point_to_segment(watergate_point, layout.enclosure_points[index], layout.enclosure_points[next_index]).distance_to(watergate_point)
+					)
+				_assert(nearest_watergate_ring_distance < 22.0, "Enclosure watergates should stay attached to the enclosure ring.")
+				var nearest_water_distance := INF
+				for water_polygon in layout.water_polygons:
+					for index in range(water_polygon.size()):
+						var next_index := (index + 1) % water_polygon.size()
+						nearest_water_distance = minf(
+							nearest_water_distance,
+							Geometry2D.get_closest_point_to_segment(watergate_point, water_polygon[index], water_polygon[next_index]).distance_to(watergate_point)
+						)
+				_assert(nearest_water_distance < 96.0, "Enclosure watergates should stay close to waterfront access.")
+			for watergate_type in layout.enclosure_watergate_types:
+				_assert(watergate_type in ["dock_gate", "waterfront_gate"], "Persisted watergate types should stay within supported families.")
+			var enclosed_core_count := 0
+			for district_layout in layout.get_core_district_layouts():
+				if Geometry2D.is_point_in_polygon(district_layout.center_position, ring):
+					enclosed_core_count += 1
+			_assert(enclosed_core_count >= 3, "Palisade enclosure should contain a meaningful portion of core districts.")
+
 func _check_gate_and_wall_semantics(layout) -> void:
 	var gatehouse_count := 0
 	var wall_segment_count := 0
+	var watergate_count := 0
+	var dock_gate_count := 0
 	for building_layout in layout.building_layouts:
 		if building_layout.building_id.begins_with("gatehouse_"):
 			gatehouse_count += 1
 			_assert(building_layout.access_node_id >= 0, "Gatehouse landmark should resolve to an access node.")
-			var near_edge := building_layout.position.x <= 180.0 \
-				or building_layout.position.y <= 180.0 \
-				or building_layout.position.x >= layout.city_size.x - 180.0 \
-				or building_layout.position.y >= layout.city_size.y - 180.0
-			_assert(near_edge, "Gatehouse landmark should stay near the city edge.")
+			var ring_distance := INF
+			for index in range(layout.enclosure_points.size()):
+				var next_index := (index + 1) % layout.enclosure_points.size()
+				ring_distance = minf(
+					ring_distance,
+					Geometry2D.get_closest_point_to_segment(building_layout.position, layout.enclosure_points[index], layout.enclosure_points[next_index]).distance_to(building_layout.position)
+				)
+			_assert(ring_distance < 28.0, "Gatehouse landmark should stay attached to the enclosure ring.")
 		elif building_layout.building_id.begins_with("wall_segment_"):
 			wall_segment_count += 1
 			_assert(building_layout.access_node_id >= 0, "Wall segment should resolve to a nearby road node.")
+			var wall_ring_distance := INF
+			for index in range(layout.enclosure_points.size()):
+				var next_index := (index + 1) % layout.enclosure_points.size()
+				wall_ring_distance = minf(
+					wall_ring_distance,
+					Geometry2D.get_closest_point_to_segment(building_layout.position, layout.enclosure_points[index], layout.enclosure_points[next_index]).distance_to(building_layout.position)
+				)
+			_assert(wall_ring_distance < 32.0, "Wall segments should stay attached to the enclosure ring.")
+		elif building_layout.building_id.begins_with("waterfront_gate_") or building_layout.building_id.begins_with("dock_gate_"):
+			watergate_count += 1
+			_assert(building_layout.access_node_id >= 0, "Watergate landmark should resolve to an access node.")
+			if building_layout.building_id.begins_with("dock_gate_"):
+				dock_gate_count += 1
 
 	_assert(gatehouse_count >= 2, "Walled preset should generate at least two gatehouse landmarks.")
 	_assert(wall_segment_count >= 2, "Walled preset should generate wall segments near gate approaches.")
+	if layout.water_archetype in ["coast", "river_bank", "estuary", "river_crossing", "confluence"] and layout.enclosure_mode == "palisade":
+		_assert(watergate_count == layout.enclosure_watergate_positions.size(), "Waterfront enclosures should materialize persisted watergates as landmarks.")
+		if layout.water_archetype in ["coast", "estuary"]:
+			_assert(dock_gate_count >= 1, "Coastal and estuary enclosures should materialize at least one dock-facing gate.")
 
 func _check_smoothed_roads(layout) -> void:
 	var max_points := 0
 	for road_path in layout.road_paths:
 		max_points = maxi(max_points, road_path.size())
 	_assert(max_points >= 6, "Road smoothing should produce richer multi-point arterial polylines.")
+
+func _check_annotation_state_split(layout) -> void:
+	var layout_property_names: Array[String] = []
+	for property_data in layout.get_property_list():
+		layout_property_names.append(String(property_data.get("name", "")))
+	_assert("highlighted_district_ids" not in layout_property_names, "Canonical layout resource should not embed annotation state.")
+	DistrictManager.setup_default_districts()
+	var annotation_state = DistrictManager.get_layout_annotation_state()
+	_assert(annotation_state != null, "DistrictManager should expose transient layout annotation state.")
+	_assert(annotation_state.highlighted_district_ids.is_empty(), "Fresh annotation state should start empty.")
+	_assert(annotation_state.highlighted_landmark_keys.is_empty(), "Fresh annotation state should start without landmark marks.")
+	_assert(annotation_state.highlighted_node_ids.is_empty(), "Fresh annotation state should start without probe nodes.")
+
+	var first_district = DistrictManager.get_all_districts()[0]
+	DistrictManager.mark_layout_district(first_district.id, "focus")
+	DistrictManager.mark_layout_landmark("market", "inspect")
+	DistrictManager.set_layout_probe_nodes([0, 1, 2])
+	_assert(DistrictManager.get_layout_annotation_state().highlighted_district_ids.size() == 1, "Transient annotation state should accept district marks.")
+	_assert(DistrictManager.get_layout_annotation_state().highlighted_landmark_keys.size() == 1, "Transient annotation state should accept landmark marks.")
+	_assert(DistrictManager.get_layout_annotation_state().highlighted_node_ids.size() == 3, "Transient annotation state should accept probe nodes.")
+
+	DistrictManager.preview_default_patrol_annotations(first_district.id)
+	var patrol_preview_state = DistrictManager.get_layout_annotation_state()
+	_assert(first_district.id in patrol_preview_state.highlighted_district_ids, "Patrol preview should mark the hovered district in transient annotation state.")
+	_assert(not patrol_preview_state.highlighted_node_ids.is_empty(), "Patrol preview should expose probe nodes in transient annotation state.")
+
+	DistrictManager.setup_default_districts()
+	var refreshed_annotation_state = DistrictManager.get_layout_annotation_state()
+	_assert(refreshed_annotation_state.highlighted_district_ids.is_empty(), "Reloading the canonical layout should reset transient district marks.")
+	_assert(refreshed_annotation_state.highlighted_landmark_keys.is_empty(), "Reloading the canonical layout should reset transient landmark marks.")
+	_assert(refreshed_annotation_state.highlighted_node_ids.is_empty(), "Reloading the canonical layout should reset transient probe nodes.")
 
 func _distance_to_polyline(point: Vector2, polyline: PackedVector2Array) -> float:
 	if polyline.size() < 2:
@@ -276,6 +638,26 @@ func _distance_to_polyline(point: Vector2, polyline: PackedVector2Array) -> floa
 		var closest := Geometry2D.get_closest_point_to_segment(point, polyline[index], polyline[index + 1])
 		best = minf(best, point.distance_to(closest))
 	return best
+
+func _ordered_edge_pair_key(from_node_id: int, to_node_id: int) -> String:
+	var a := mini(from_node_id, to_node_id)
+	var b := maxi(from_node_id, to_node_id)
+	return "%d:%d" % [a, b]
+
+func _segment_crosses_water(from_point: Vector2, to_point: Vector2, water_polygons: Array) -> bool:
+	if _point_in_any_water_polygon(from_point, water_polygons) or _point_in_any_water_polygon(to_point, water_polygons):
+		return true
+	for sample_index in range(1, 8):
+		var t := float(sample_index) / 8.0
+		if _point_in_any_water_polygon(from_point.lerp(to_point, t), water_polygons):
+			return true
+	return false
+
+func _point_in_any_water_polygon(point: Vector2, water_polygons: Array) -> bool:
+	for polygon in water_polygons:
+		if polygon.size() >= 3 and Geometry2D.is_point_in_polygon(point, polygon):
+			return true
+	return false
 
 func _polygon_area(points: PackedVector2Array) -> float:
 	if points.size() < 3:
@@ -291,9 +673,21 @@ func _layouts_match(a, b) -> bool:
 		return false
 	if a.get_core_district_layouts().size() != b.get_core_district_layouts().size():
 		return false
+	if a.enclosure_mode != b.enclosure_mode:
+		return false
 	if a.road_paths.size() != b.road_paths.size():
 		return false
 	if a.building_layouts.size() != b.building_layouts.size():
+		return false
+	if a.water_polygons.size() != b.water_polygons.size():
+		return false
+	if a.enclosure_points.size() != b.enclosure_points.size():
+		return false
+	if a.enclosure_gate_positions.size() != b.enclosure_gate_positions.size():
+		return false
+	if a.enclosure_watergate_positions.size() != b.enclosure_watergate_positions.size():
+		return false
+	if a.enclosure_watergate_types.size() != b.enclosure_watergate_types.size():
 		return false
 
 	for index in range(a.get_core_district_layouts().size()):
@@ -315,6 +709,29 @@ func _layouts_match(a, b) -> bool:
 		for point_index in range(a.road_paths[road_index].size()):
 			if not a.road_paths[road_index][point_index].is_equal_approx(b.road_paths[road_index][point_index]):
 				return false
+
+	for polygon_index in range(a.water_polygons.size()):
+		if a.water_polygons[polygon_index].size() != b.water_polygons[polygon_index].size():
+			return false
+		for point_index in range(a.water_polygons[polygon_index].size()):
+			if not a.water_polygons[polygon_index][point_index].is_equal_approx(b.water_polygons[polygon_index][point_index]):
+				return false
+
+	for point_index in range(a.enclosure_points.size()):
+		if not a.enclosure_points[point_index].is_equal_approx(b.enclosure_points[point_index]):
+			return false
+
+	for gate_index in range(a.enclosure_gate_positions.size()):
+		if not a.enclosure_gate_positions[gate_index].is_equal_approx(b.enclosure_gate_positions[gate_index]):
+			return false
+
+	for watergate_index in range(a.enclosure_watergate_positions.size()):
+		if not a.enclosure_watergate_positions[watergate_index].is_equal_approx(b.enclosure_watergate_positions[watergate_index]):
+			return false
+
+	for watergate_type_index in range(a.enclosure_watergate_types.size()):
+		if a.enclosure_watergate_types[watergate_type_index] != b.enclosure_watergate_types[watergate_type_index]:
+			return false
 
 	for building_index in range(a.building_layouts.size()):
 		var a_building = a.building_layouts[building_index]
