@@ -31,6 +31,7 @@ Use this list after every non-trivial LLM patch.
 ## Persistence
 - Save succeeds after a fresh boot.
 - Load restores day, guard count, route count, and crime count.
+- Loading through the HUD returns to `PLANNING`, pauses time, and refreshes HUD, map, roster, management panel, and day-report state.
 - New serialized fields have safe defaults when absent.
 - Squad travel fields (`current_node_id`, travel path/progress, target ids) restore safely when absent.
 
@@ -43,6 +44,12 @@ Use this list after every non-trivial LLM patch.
 - Runtime debug overlay still toggles without breaking map interaction.
 - Generator preview still renders district access markers after regeneration.
 - Periphery visuals and gate/wall landmarks still render without collapsing hover or route overlays.
+- Save/load: save a planning state, load it from the HUD, and confirm no duplicate guards, routes, or crimes appear.
+- Squad dispatch: send one squad to a crime and one to an investigation; both must show `EN_ROUTE` before arrival.
+- Patrol return: intercept a detected crime from patrol and confirm the squad returns to `ON_DUTY` patrol.
+- Day report: run a full day, review the report, and continue into planning.
+- Dilemma: trigger a dilemma, choose an option, and confirm the popup closes with the selected effect applied.
+- Roster selection: select a guard from the roster bar, open its detail view, and switch tabs without a stale selection.
 
 ## Verification Command
 Run:

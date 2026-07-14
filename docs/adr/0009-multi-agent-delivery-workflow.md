@@ -14,4 +14,4 @@ Use one Issue, packet, task branch, worktree, and owner per change. `master` is 
 
 ## Consequences
 
-Authors can work independently when their owned files do not overlap. Changes to shared contracts or save schema require explicit review and a save-aware packet. The quality gate runs checks for the whole branch range and smoke suites use isolated save scopes and logs.
+Authors can work independently when their owned files do not overlap. Changes to shared contracts or save schema require explicit review and a save-aware packet. The quality gate runs checks for the whole branch range and smoke suites use isolated save scopes and logs. Test-only saves use a unique absolute root at `<project>/.test-runs/<run-id>/<suite>/saves/`, which is ignored by Git; production saves continue to use `user://saves/`.

@@ -8,6 +8,7 @@ var combat_resolver_node: Node
 var crime_generator_node: Node
 var guard_generator_node: Node
 var patrol_simulator_node: Node
+var _bootstrap_pending: bool = false
 
 func _ready() -> void:
 	combat_resolver_node = _add_system("res://scripts/systems/combat_resolver.gd", "CombatResolver")
@@ -34,7 +35,8 @@ func _add_system(script_path: String, system_name: String) -> Node:
 	return node
 
 func _start_new_game() -> void:
-	_reset_serializable_campaign_state()
+	_bootstrap_pending = false
+	GameManager.reset_campaign_state()
 	for _i in range(Constants.STARTING_GUARDS):
 		var guard: GuardData = guard_generator_node.generate_guard(1.0)
 		GuardManager.hire_guard(guard)
@@ -66,23 +68,10 @@ func _start_new_game() -> void:
 	])
 
 func _on_new_game_requested() -> void:
+	if _bootstrap_pending:
+		return
+	_bootstrap_pending = true
 	call_deferred("_start_new_game")
-
-func _reset_serializable_campaign_state() -> void:
-	GuardManager.deserialize_all([])
-	SquadManager.deserialize_all([])
-	RouteManager.deserialize_all([])
-	CrimeManager.deserialize_all([])
-	InvestigationManager.deserialize_all({})
-	GangManager.deserialize_all([])
-	EventManager.deserialize_all([])
-	EconomyManager.deserialize_all({})
-	StatsTracker.deserialize_all({})
-	FactionManager.deserialize_all([])
-	BuildingManager.deserialize_all([])
-	StoryManager.deserialize_all({})
-	FactionManager.setup_default_factions()
-	BuildingManager.setup_default_buildings()
 
 func _build_default_route_node_ids() -> Array[int]:
 	var ordered_types: Array[DistrictData.DistrictType] = [

@@ -137,6 +137,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Install Godot 4.6.1
         shell: pwsh
@@ -167,6 +169,9 @@ jobs:
         shell: pwsh
         run: |
           & $env:GODOT_PATH --headless --path . --import
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
 
       - name: Run quality gate
         shell: pwsh

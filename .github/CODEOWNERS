@@ -7,4 +7,4 @@
 /docs/contracts.md @timgrid
 /scripts/ci/ @timgrid
 /tests/smoke/run_smoke_tests.ps1 @timgrid
-/assets/data/default_city_layout.tres @timgrid
+/generated/city_layouts/default_city_layout.tres @timgrid

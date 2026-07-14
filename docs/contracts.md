@@ -5,7 +5,7 @@ This file records stable public contracts that LLM-driven changes should preserv
 ## Autoload Contracts
 - `GameManager`
   - Owns top-level game state transitions.
-  - Public flow methods include `start_new_game()`, `load_saved_game(slot) -> bool`, and `run_full_day()`.
+  - Public flow methods include `start_new_game()`, `load_saved_game(slot) -> bool`, `reset_campaign_state()`, and `run_full_day()`.
   - A successful load always ends in `PLANNING` with time paused and emits `EventBus.game_loaded(slot)`.
   - Changes here require state-flow review and smoke coverage.
 - `TimeManager`

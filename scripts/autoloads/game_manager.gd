@@ -22,6 +22,24 @@ func start_new_game() -> void:
 	EventBus.new_game_requested.emit()
 	print("[GameManager] New game started")
 
+func reset_campaign_state() -> void:
+	## Lifecycle boundary used by the world bootstrap before a fresh campaign.
+	DistrictManager.setup_default_districts()
+	GuardManager.deserialize_all([])
+	SquadManager.deserialize_all([])
+	RouteManager.deserialize_all([])
+	CrimeManager.deserialize_all([])
+	InvestigationManager.deserialize_all({})
+	GangManager.deserialize_all([])
+	EventManager.deserialize_all([])
+	EconomyManager.deserialize_all({})
+	StatsTracker.deserialize_all({})
+	FactionManager.deserialize_all([])
+	BuildingManager.deserialize_all([])
+	StoryManager.deserialize_all({})
+	FactionManager.setup_default_factions()
+	BuildingManager.setup_default_buildings()
+
 func load_saved_game(slot: int) -> bool:
 	## The only UI-facing load entry point. A loaded campaign always returns to planning.
 	if not SaveManager.load_game(slot):

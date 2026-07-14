@@ -72,7 +72,7 @@ Keep managers authoritative. Systems should not become hidden state stores.
   - `A` for alley/probe nodes pulled into the effective patrol plan
 
 ## Persistence
-`SaveManager` serializes the main manager state into JSON under `user://saves/`. Save changes should preserve compatibility for missing keys and default values.
+`SaveManager` serializes the main manager state into JSON under `user://saves/`. Smoke suites pass an explicit test-only save root under `.test-runs/`; production saves never use that path. Save changes should preserve compatibility for missing keys and default values.
 
 ## Testing Boundary
 Smoke tests should assert invariants at the manager/autoload boundary: game boot, default districts, generated guards, patrol routes, crimes, and save/load roundtrips.

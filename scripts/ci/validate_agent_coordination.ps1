@@ -45,4 +45,21 @@ if ($failures.Count -gt 0) {
     exit 1
 }
 
+$taskId = [regex]::Match($PullRequestBody, "(?mi)^\s*-?\s*Task ID:\s*(CGM-\d+)\s*$")
+$branch = [regex]::Match($PullRequestBody, "(?mi)^\s*-?\s*Branch:\s*([^\r\n]+)\s*$")
+if (-not $taskId.Success) {
+    $failures += "Task ID must use the CGM-<number> format."
+}
+if (-not $branch.Success) {
+    $failures += "Branch must be a non-empty branch name."
+} elseif ($branch.Groups[1].Value.Trim() -notmatch "^(task/CGM-\d+-[a-z0-9-]+|contract/m\d+-[a-z0-9-]+|integration/m\d+)$") {
+    $failures += "Branch must be a task/CGM-…, contract/m…, or integration/m… branch."
+}
+
+if ($failures.Count -gt 0) {
+    $failures | ForEach-Object { Write-Host " - $_" -ForegroundColor Red }
+    Write-Error "Agent coordination validation failed."
+    exit 1
+}
+
 Write-Host "==> Agent coordination PASS"

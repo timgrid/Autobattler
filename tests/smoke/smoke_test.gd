@@ -18,7 +18,7 @@ func _run() -> void:
 
 	_check_autoload_contracts()
 	_check_boot_invariants()
-	_check_save_load_roundtrip()
+	await _check_save_load_roundtrip()
 
 	SaveManager.delete_save(TEST_SAVE_SLOT)
 
@@ -26,6 +26,7 @@ func _run() -> void:
 
 func _check_autoload_contracts() -> void:
 	_assert_condition(GameManager.has_method("start_new_game"), "GameManager is missing start_new_game().")
+	_assert_condition(GameManager.has_method("load_saved_game"), "GameManager is missing load_saved_game().")
 	_assert_condition(TimeManager.has_method("pause_time"), "TimeManager is missing pause_time().")
 	_assert_condition(SaveManager.has_method("save_game"), "SaveManager is missing save_game().")
 	_assert_condition(GuardManager.has_method("get_guard_count"), "GuardManager is missing get_guard_count().")
@@ -62,14 +63,25 @@ func _check_boot_invariants() -> void:
 	_assert_condition(CrimeManager.get_active_crimes().size() > 0, "Fresh boot should generate active crimes.")
 
 func _check_save_load_roundtrip() -> void:
+	var dispatch_state := _build_save_fixture()
+	if dispatch_state.is_empty():
+		return
+
 	var snapshot := {
 		"day": TimeManager.current_day,
 		"hour": TimeManager.current_hour,
 		"guards": GuardManager.get_guard_count(),
 		"routes": RouteManager.get_all_routes().size(),
 		"crimes": CrimeManager.get_active_crimes().size(),
+		"all_crimes": CrimeManager.get_all_crimes().size(),
+		"investigations": InvestigationManager.active_investigations.size(),
 		"resolved": GameManager.total_crimes_resolved,
 		"reputation": ReputationManager.overall_reputation,
+		"patrol": _snapshot_squad(dispatch_state.patrol_squad_id),
+		"crime_response": _snapshot_squad(dispatch_state.crime_squad_id),
+		"investigation_response": _snapshot_squad(dispatch_state.investigation_squad_id),
+		"crime_id": dispatch_state.crime_id,
+		"investigation_id": dispatch_state.investigation_id,
 	}
 
 	_assert_condition(SaveManager.save_game(TEST_SAVE_SLOT), "SaveManager.save_game() failed.")
@@ -79,6 +91,12 @@ func _check_save_load_roundtrip() -> void:
 	TimeManager.current_hour = 23
 	GameManager.total_crimes_resolved = snapshot.resolved + 10
 	ReputationManager.overall_reputation = 1.0
+	CrimeManager.get_crime(snapshot.crime_id).responding_squad_id = -1
+	InvestigationManager.active_investigations.clear()
+	var mutated_squad: SquadData = SquadManager.get_squad(snapshot.crime_response.id)
+	if mutated_squad:
+		mutated_squad.travel_node_ids.clear()
+		mutated_squad.target_crime_id = -1
 
 	_assert_condition(GameManager.load_saved_game(TEST_SAVE_SLOT), "GameManager.load_saved_game() failed.")
 	_assert_condition(
@@ -101,6 +119,8 @@ func _check_save_load_roundtrip() -> void:
 		CrimeManager.get_active_crimes().size() == snapshot.crimes,
 		"Load should restore active crime count to %d, got %d." % [snapshot.crimes, CrimeManager.get_active_crimes().size()]
 	)
+	_assert_condition(CrimeManager.get_all_crimes().size() == snapshot.all_crimes, "Load should restore all crimes without bootstrap duplicates.")
+	_assert_condition(InvestigationManager.active_investigations.size() == snapshot.investigations, "Load should restore active investigations.")
 	_assert_condition(
 		GameManager.total_crimes_resolved == snapshot.resolved,
 		"Load should restore total_crimes_resolved to %d, got %d." % [snapshot.resolved, GameManager.total_crimes_resolved]
@@ -109,6 +129,96 @@ func _check_save_load_roundtrip() -> void:
 		is_equal_approx(ReputationManager.overall_reputation, snapshot.reputation),
 		"Load should restore reputation to %.2f, got %.2f." % [snapshot.reputation, ReputationManager.overall_reputation]
 	)
+	_assert_squad_restored(snapshot.patrol, "patrol")
+	_assert_squad_restored(snapshot.crime_response, "crime response")
+	_assert_squad_restored(snapshot.investigation_response, "investigation response")
+	var restored_crime: CrimeEvent = CrimeManager.get_crime(snapshot.crime_id)
+	_assert_condition(restored_crime != null and restored_crime.responding_squad_id == snapshot.crime_response.id, "Load should restore responding crime squad ID.")
+	var restored_investigation := _get_investigation(snapshot.investigation_id)
+	_assert_condition(restored_investigation != null and restored_investigation.assigned_squad_id == snapshot.investigation_response.id, "Load should restore investigation squad ID.")
+	_assert_condition(GameManager.state == GameManager.GameState.PLANNING, "Loaded game should return to PLANNING.")
+	_assert_condition(TimeManager.is_paused, "Loaded game should leave time paused.")
+
+	var counts_after_load := [GuardManager.get_guard_count(), RouteManager.get_all_routes().size(), CrimeManager.get_all_crimes().size()]
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_assert_condition(counts_after_load == [GuardManager.get_guard_count(), RouteManager.get_all_routes().size(), CrimeManager.get_all_crimes().size()], "game_loaded must not bootstrap duplicate guards, routes, or crimes.")
+
+func _build_save_fixture() -> Dictionary:
+	var routes := RouteManager.get_all_routes()
+	var districts := DistrictManager.get_all_districts()
+	_assert_condition(not routes.is_empty() and not districts.is_empty(), "Save fixture requires a route and district.")
+	if routes.is_empty() or districts.is_empty():
+		return {}
+
+	var patrol := _create_squad_with_guards("Save Patrol", 0)
+	var investigation_response := _create_squad_with_guards("Save Investigation Response", Constants.MIN_SQUAD_SIZE)
+	if patrol == null or investigation_response == null:
+		return {}
+	_assert_condition(SquadManager.assign_patrol(patrol.id, routes[0].id), "Save fixture should assign patrol route.")
+
+	var district: DistrictData = districts[0]
+	var location := district.waypoints[0] if not district.waypoints.is_empty() else district.get_center()
+	var crime := CrimeEvent.new()
+	crime.crime_type = CrimeEvent.CrimeType.THEFT
+	crime.severity = CrimeEvent.Severity.MINOR
+	crime.district_id = district.id
+	crime.location = location
+	crime.day_occurred = TimeManager.current_day
+	crime.hour_occurred = TimeManager.current_hour
+	crime.perpetrator_count = 1
+	crime.perpetrator_strength = 1
+	CrimeManager.register_crime(crime)
+	_assert_condition(CrimeManager.assign_patrol_intercept(crime.id, patrol.id), "Save fixture should dispatch the patrol to intercept a crime.")
+
+	var investigation := InvestigationManager.open_investigation("murder", district.district_name, location)
+	_assert_condition(investigation != null, "Save fixture should open an investigation.")
+	if investigation == null:
+		return {}
+	_assert_condition(InvestigationManager.assign_squad(investigation.investigation_id, investigation_response.id), "Save fixture should dispatch an investigation squad.")
+	return {
+		"patrol_squad_id": patrol.id,
+		"crime_squad_id": patrol.id,
+		"investigation_squad_id": investigation_response.id,
+		"crime_id": crime.id,
+		"investigation_id": investigation.investigation_id,
+	}
+
+func _create_squad_with_guards(name: String, guard_offset: int) -> SquadData:
+	var squad := SquadManager.create_squad(name)
+	var guards := GuardManager.get_all_guards()
+	for index in range(guard_offset, mini(guard_offset + Constants.MIN_SQUAD_SIZE, guards.size())):
+		SquadManager.add_member(squad.id, guards[index].id)
+	if not squad.can_deploy() or not SquadManager.set_commander(squad.id, squad.member_ids[0]):
+		_assert_condition(false, "%s needs %d available guards." % [name, Constants.MIN_SQUAD_SIZE])
+		return null
+	return squad
+
+func _snapshot_squad(squad_id: int) -> Dictionary:
+	var squad: SquadData = SquadManager.get_squad(squad_id)
+	return {
+		"id": squad.id, "status": squad.current_status, "assignment": squad.assignment_type,
+		"route_id": squad.patrol_route_id, "crime_id": squad.target_crime_id,
+		"investigation_id": squad.target_investigation_id, "travel_nodes": squad.travel_node_ids.duplicate(),
+	}
+
+func _assert_squad_restored(expected: Dictionary, label: String) -> void:
+	var squad: SquadData = SquadManager.get_squad(expected.id)
+	_assert_condition(squad != null, "Load should restore %s squad." % label)
+	if squad == null:
+		return
+	_assert_condition(squad.current_status == expected.status, "Load should restore %s status." % label)
+	_assert_condition(squad.assignment_type == expected.assignment, "Load should restore %s assignment." % label)
+	_assert_condition(squad.patrol_route_id == expected.route_id, "Load should restore %s route ID." % label)
+	_assert_condition(squad.target_crime_id == expected.crime_id, "Load should restore %s crime ID." % label)
+	_assert_condition(squad.target_investigation_id == expected.investigation_id, "Load should restore %s investigation ID." % label)
+	_assert_condition(squad.travel_node_ids == expected.travel_nodes, "Load should restore %s graph travel nodes." % label)
+
+func _get_investigation(investigation_id: int) -> InvestigationData:
+	for investigation: InvestigationData in InvestigationManager.active_investigations:
+		if investigation.investigation_id == investigation_id:
+			return investigation
+	return null
 
 func _assert_condition(condition: bool, message: String) -> void:
 	_record_assertion(condition, message)
