@@ -19,7 +19,17 @@ func start_new_game() -> void:
 	TimeManager.pause_time()
 	total_crimes_resolved = 0
 	total_guards_lost = 0
+	EventBus.new_game_requested.emit()
 	print("[GameManager] New game started")
+
+func load_saved_game(slot: int) -> bool:
+	## The only UI-facing load entry point. A loaded campaign always returns to planning.
+	if not SaveManager.load_game(slot):
+		return false
+	state = GameState.PLANNING
+	TimeManager.pause_time()
+	EventBus.game_loaded.emit(slot)
+	return true
 
 func start_simulation() -> void:
 	## Player clicks "Start Day" — begin simulating.

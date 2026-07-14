@@ -67,6 +67,7 @@ func _ready() -> void:
 	EventBus.crime_resolved.connect(_on_crime_resolved)
 	InvestigationManager.investigation_opened.connect(_on_investigation_opened)
 	InvestigationManager.investigation_resolved.connect(_on_investigation_resolved)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	call_deferred("_find_tooltip")
 
 func _ensure_generated_nodes() -> void:
@@ -95,6 +96,9 @@ func _find_tooltip() -> void:
 
 func _on_squad_changed(_squad: SquadData) -> void:
 	_update_routes_and_markers()
+
+func _on_game_loaded(_slot: int) -> void:
+	_build_map()
 
 func _build_map() -> void:
 	if DistrictManager.get_all_districts().is_empty():

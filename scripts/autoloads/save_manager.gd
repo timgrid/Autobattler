@@ -7,8 +7,7 @@ const AUTO_SAVE_SLOT = 99
 const AUTO_SAVE_INTERVAL = 3  # Auto-save every N days
 
 func _ready() -> void:
-	# Ensure save directory exists
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR.replace("user://", OS.get_user_data_dir() + "/"))
+	_ensure_save_directory()
 
 func save_game(slot: int = 0) -> bool:
 	var data := {
@@ -39,9 +38,7 @@ func save_game(slot: int = 0) -> bool:
 	var json_string := JSON.stringify(data, "\t")
 	var path := _get_save_path(slot)
 
-	var dir := DirAccess.open("user://")
-	if dir and not dir.dir_exists("saves"):
-		dir.make_dir("saves")
+	_ensure_save_directory()
 
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -137,4 +134,35 @@ func auto_save() -> void:
 		save_game(AUTO_SAVE_SLOT)
 
 func _get_save_path(slot: int) -> String:
-	return SAVE_DIR + "save_%d.json" % slot
+	return _get_save_directory() + "save_%d.json" % slot
+
+func _get_save_directory() -> String:
+	var test_save_root := _get_test_save_root()
+	if not test_save_root.is_empty():
+		return test_save_root.path_join("saves") + "/"
+	return SAVE_DIR
+
+func _get_test_save_scope() -> String:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--test-save-scope="):
+			return argument.trim_prefix("--test-save-scope=").validate_filename()
+	return ""
+
+func _get_test_save_root() -> String:
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--test-save-root="):
+			return argument.trim_prefix("--test-save-root=")
+	return ""
+
+func _ensure_save_directory() -> void:
+	var test_save_root := _get_test_save_root()
+	if not test_save_root.is_empty():
+		DirAccess.make_dir_recursive_absolute(test_save_root.path_join("saves"))
+		return
+
+	var directory := DirAccess.open("user://")
+	if directory == null:
+		push_error("[SaveManager] Unable to access user save directory.")
+		return
+	if not directory.dir_exists("saves"):
+		directory.make_dir_recursive("saves")

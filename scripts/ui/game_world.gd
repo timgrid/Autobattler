@@ -19,8 +19,12 @@ func _ready() -> void:
 	EventBus.hour_passed.connect(_on_hour_passed)
 	EventBus.crime_detected.connect(_on_crime_detected)
 	EventBus.day_started.connect(_on_day_started)
+	EventBus.new_game_requested.connect(_on_new_game_requested)
 
-	call_deferred("_start_new_game")
+	call_deferred("_request_initial_campaign")
+
+func _request_initial_campaign() -> void:
+	GameManager.start_new_game()
 
 func _add_system(script_path: String, system_name: String) -> Node:
 	var node := Node.new()
@@ -30,6 +34,7 @@ func _add_system(script_path: String, system_name: String) -> Node:
 	return node
 
 func _start_new_game() -> void:
+	_reset_serializable_campaign_state()
 	for _i in range(Constants.STARTING_GUARDS):
 		var guard: GuardData = guard_generator_node.generate_guard(1.0)
 		GuardManager.hire_guard(guard)
@@ -38,8 +43,8 @@ func _start_new_game() -> void:
 	var route := RouteManager.create_graph_route("Центральный маршрут", route_node_ids, true)
 	var covered_district_ids: Array[int] = []
 	for district in DistrictManager.get_all_districts():
-		for waypoint in route.waypoints:
-			if district.contains_point(waypoint):
+		for path_position in route.path_positions:
+			if district.contains_point(path_position):
 				covered_district_ids.append(district.id)
 				break
 	RouteManager.set_covered_districts(route.id, covered_district_ids)
@@ -47,8 +52,6 @@ func _start_new_game() -> void:
 	var initial_crimes: Array[CrimeEvent] = crime_generator_node.generate_daily_crimes()
 	for crime: CrimeEvent in initial_crimes:
 		CrimeManager.register_crime(crime)
-
-	GameManager.start_new_game()
 
 	EventBus.notification_requested.emit("Добро пожаловать, капитан стражи!", "info")
 	EventBus.notification_requested.emit(
@@ -61,6 +64,25 @@ func _start_new_game() -> void:
 		DistrictManager.get_all_districts().size(),
 		CrimeManager.get_active_crimes().size()
 	])
+
+func _on_new_game_requested() -> void:
+	call_deferred("_start_new_game")
+
+func _reset_serializable_campaign_state() -> void:
+	GuardManager.deserialize_all([])
+	SquadManager.deserialize_all([])
+	RouteManager.deserialize_all([])
+	CrimeManager.deserialize_all([])
+	InvestigationManager.deserialize_all({})
+	GangManager.deserialize_all([])
+	EventManager.deserialize_all([])
+	EconomyManager.deserialize_all({})
+	StatsTracker.deserialize_all({})
+	FactionManager.deserialize_all([])
+	BuildingManager.deserialize_all([])
+	StoryManager.deserialize_all({})
+	FactionManager.setup_default_factions()
+	BuildingManager.setup_default_buildings()
 
 func _build_default_route_node_ids() -> Array[int]:
 	var ordered_types: Array[DistrictData.DistrictType] = [

@@ -58,5 +58,7 @@ signal dilemma_triggered(dilemma: Dictionary)
 signal dilemma_resolved(dilemma_id: String, choice_index: int)
 
 # --- Game Flow ---
+signal new_game_requested
+signal game_loaded(slot: int)
 signal day_report_ready(report: Dictionary)
 signal game_over(reason: String)

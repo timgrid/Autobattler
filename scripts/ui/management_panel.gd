@@ -51,6 +51,7 @@ func _ready() -> void:
 	InvestigationManager.investigation_opened.connect(func(_i): _refresh_active_tab())
 	InvestigationManager.investigation_updated.connect(func(_i): _refresh_active_tab(); if detail_panel.visible: _show_inv_detail(_i.investigation_id))
 	InvestigationManager.investigation_resolved.connect(func(_i, _s): _refresh_active_tab())
+	EventBus.game_loaded.connect(func(_slot): _refresh_all())
 	call_deferred("_refresh_all")
 
 func _build_ui_new() -> void:

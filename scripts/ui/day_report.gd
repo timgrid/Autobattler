@@ -9,7 +9,12 @@ func _ready() -> void:
 	layer = 10
 	visible = false
 	EventBus.day_report_ready.connect(_show_report)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	_build_ui()
+
+func _on_game_loaded(_slot: int) -> void:
+	visible = false
+	is_visible = false
 
 func _build_ui() -> void:
 	# Dimming overlay

@@ -44,15 +44,14 @@ func _check_boot_invariants() -> void:
 	var districts = DistrictManager.get_all_districts()
 	_assert_condition(districts.size() >= 6, "Expected at least 6 default districts, got %d." % districts.size())
 	for district in districts:
-		_assert_condition(
-			district.waypoints.size() >= 4,
-			"District %s should have generated waypoints." % district.district_name
-		)
+		_assert_condition(district.patrol_node_ids.size() >= 2, "District %s should expose patrol graph nodes." % district.district_name)
+		_assert_condition(district.primary_entry_node_ids.size() >= 1, "District %s should expose a primary entry." % district.district_name)
+		_assert_condition(district.secondary_entry_node_ids.size() >= 1, "District %s should expose a secondary entry." % district.district_name)
+		_assert_condition(district.patrol_hotspot_node_ids.size() >= 2, "District %s should expose patrol hotspots." % district.district_name)
 
 	var routes = RouteManager.get_all_routes()
 	_assert_condition(routes.size() >= 1, "Expected at least one default patrol route.")
 	for route in routes:
-		_assert_condition(route.waypoints.size() >= 2, "Route %s should have at least 2 waypoints." % route.route_name)
 		_assert_condition(route.node_ids.size() >= 2, "Route %s should have at least 2 road nodes." % route.route_name)
 		_assert_condition(
 			route.path_node_ids.size() >= route.node_ids.size(),
@@ -81,7 +80,7 @@ func _check_save_load_roundtrip() -> void:
 	GameManager.total_crimes_resolved = snapshot.resolved + 10
 	ReputationManager.overall_reputation = 1.0
 
-	_assert_condition(SaveManager.load_game(TEST_SAVE_SLOT), "SaveManager.load_game() failed.")
+	_assert_condition(GameManager.load_saved_game(TEST_SAVE_SLOT), "GameManager.load_saved_game() failed.")
 	_assert_condition(
 		TimeManager.current_day == snapshot.day,
 		"Load should restore current_day to %d, got %d." % [snapshot.day, TimeManager.current_day]

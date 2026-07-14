@@ -61,6 +61,7 @@ func _connect_events() -> void:
 	EventBus.squad_disbanded.connect(func(_squad): _refresh_roster())
 	EventBus.squad_dispatched.connect(func(_squad): _refresh_roster())
 	EventBus.squad_returned.connect(func(_squad): _refresh_roster())
+	EventBus.game_loaded.connect(func(_slot): _refresh_roster())
 
 func refresh_roster() -> void:
 	_refresh_roster()
