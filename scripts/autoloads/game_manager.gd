@@ -107,9 +107,11 @@ func _generate_day_report() -> Dictionary:
 	var injured_count := 0
 	var damaged_equip_count := 0
 	var total_repair_cost := 0
+	var total_guard_wages := 0
 	for g in guards:
 		avg_morale += g.morale
 		avg_fatigue += g.fatigue
+		total_guard_wages += g.daily_wage
 		if g.status == GuardData.Status.INJURED_LIGHT or g.status == GuardData.Status.INJURED_HEAVY:
 			injured_count += 1
 		# Equipment state
@@ -127,6 +129,7 @@ func _generate_day_report() -> Dictionary:
 	var gang_strength := 0
 	for gang in GangManager.get_known_gangs():
 		gang_strength += gang.strength
+	var crime_stats := CrimeManager.get_day_stats()
 
 	var district_summary: Array = []
 	for d in DistrictManager.get_all_districts():
@@ -143,11 +146,19 @@ func _generate_day_report() -> Dictionary:
 		"gangs_known": GangManager.get_known_gangs().size(),
 		"active_events": EventManager.active_events.size(),
 		"guard_count": guards.size(),
+		"total_guard_wages": total_guard_wages,
 		"avg_morale": avg_morale,
 		"avg_fatigue": avg_fatigue,
 		"injured_count": injured_count,
 		"damaged_equip_count": damaged_equip_count,
 		"total_repair_cost": total_repair_cost,
 		"gang_total_strength": gang_strength,
+		"crime_stats": crime_stats.duplicate(true),
+		"gold": EconomyManager.gold,
+		"income": EconomyManager.last_day_income,
+		"expenses": EconomyManager.last_day_expenses,
+		"daily_balance": EconomyManager.get_daily_balance(),
+		"overall_reputation": ReputationManager.overall_reputation,
+		"reputation_level": ReputationManager.get_reputation_level(),
 		"districts": district_summary,
 	}

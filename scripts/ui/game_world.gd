@@ -54,6 +54,8 @@ func _start_new_game() -> void:
 	var initial_crimes: Array[CrimeEvent] = crime_generator_node.generate_daily_crimes()
 	for crime: CrimeEvent in initial_crimes:
 		CrimeManager.register_crime(crime)
+	if city_map and city_map.has_method("refresh_from_game_state"):
+		city_map.refresh_from_game_state()
 
 	EventBus.notification_requested.emit("Добро пожаловать, капитан стражи!", "info")
 	EventBus.notification_requested.emit(

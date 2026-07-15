@@ -51,7 +51,7 @@ func _ready() -> void:
 	InvestigationManager.investigation_opened.connect(func(_i): _refresh_active_tab())
 	InvestigationManager.investigation_updated.connect(func(_i): _refresh_active_tab(); if detail_panel.visible: _show_inv_detail(_i.investigation_id))
 	InvestigationManager.investigation_resolved.connect(func(_i, _s): _refresh_active_tab())
-	EventBus.game_loaded.connect(func(_slot): _refresh_all())
+	EventBus.game_loaded.connect(_on_game_loaded)
 	call_deferred("_refresh_all")
 
 func _build_ui_new() -> void:
@@ -302,6 +302,20 @@ func _refresh_active_tab() -> void:
 func _refresh_all() -> void:
 	_refresh_active_tab()
 
+func _on_game_loaded(_slot: int) -> void:
+	hire_candidates.clear()
+	var selected_guard: GuardData = GuardManager.get_guard(selected_guard_id)
+	if selected_guard == null or not selected_guard.is_alive():
+		selected_guard_id = -1
+	if SquadManager.get_squad(selected_squad_id) == null:
+		selected_squad_id = -1
+	if detail_panel:
+		detail_panel.visible = false
+	if detail_content:
+		for child in detail_content.get_children():
+			child.queue_free()
+	_refresh_all()
+
 func _refresh_guard_roster_bar() -> void:
 	var roster := get_tree().root.find_child("GuardRosterBar", true, false)
 	if roster and roster.has_method("refresh_roster"):
@@ -312,7 +326,7 @@ func show_guard_detail_from_roster(guard_id: int) -> void:
 		return
 	if current_category != 0:
 		_switch_category(0)
-	elif current_subtab != 0:
+	if current_subtab != 0:
 		_switch_subtab(0)
 	_show_guard_detail(guard_id)
 

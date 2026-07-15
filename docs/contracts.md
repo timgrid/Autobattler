@@ -18,6 +18,10 @@ This file records stable public contracts that LLM-driven changes should preserv
   - Emits stable gameplay and UI coordination signals.
   - Renaming or removing signals requires explicit review of listeners.
   - `game_loaded(slot)` is the UI refresh boundary after a successful `GameManager.load_saved_game()` call.
+  - UI listeners rebuild presentation only; they must not initialize or mutate manager-owned campaign state during `game_loaded`.
+
+## UI Report Contract
+- `day_report_ready(report)` carries the snapshot used for report summary fields. UI may read managers only for detailed lists, not to replace summary values from the report.
 
 ## Manager Contracts
 - Managers own mutable domain state and should expose retrieval and mutation APIs without hiding extra global state elsewhere.

@@ -72,6 +72,9 @@ Invoke-Godot -SuiteName "main-scene" -Arguments @("--headless", "--path", $proje
 Write-Host "==> Save/load smoke suite"
 Invoke-Godot -SuiteName "save-load" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/smoke_test.tscn")
 
+Write-Host "==> UI load rehydration suite"
+Invoke-Godot -SuiteName "ui-load-rehydration" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/ui_load_rehydration_test.tscn")
+
 Write-Host "==> Autoload contract suite"
 Invoke-Godot -SuiteName "autoload-contract" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/autoload_contract_test.tscn")
 

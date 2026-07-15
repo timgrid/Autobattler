@@ -452,11 +452,14 @@ func _do_save(slot: int) -> void:
 		_save_load_popup = null
 
 func _do_load(slot: int) -> void:
-	GameManager.load_saved_game(slot)
+	if not GameManager.load_saved_game(slot):
+		return
 	if _save_load_popup:
 		_save_load_popup.queue_free()
 		_save_load_popup = null
-	_update_all()
 
-func _on_game_loaded(_slot: int) -> void:
+func _on_game_loaded(slot: int) -> void:
+	if event_log:
+		event_log.clear()
+		_log("Загружено сохранение %d." % (slot + 1), Color.CYAN)
 	_update_all()
