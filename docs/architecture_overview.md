@@ -42,7 +42,7 @@ Keep managers authoritative. Systems should not become hidden state stores.
 
 ## Runtime UI Surfaces
 - `HUD` owns the top status bar, time controls, and event log.
-- `ManagementPanel` owns detailed guard, squad, hiring, shop, investigation, gang, and city tabs.
+- `ManagementPanel` owns detailed guard, squad, hiring, shop, investigation, gang, and city tabs. It remains the navigation/modal shell; adjacent roster/squads, investigations/world, and economy/buildings controllers own category-specific rendering and input.
 - `GuardRosterBar` owns the bottom quick-select guard strip. It reads from `GuardManager`, opens guard details through `ManagementPanel`, and is documented in `docs/ui_guard_roster_bar.md`.
 - `CityMap` owns district, building, road, marker, route, and navigation overlays.
 

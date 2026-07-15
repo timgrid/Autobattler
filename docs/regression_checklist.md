@@ -47,6 +47,7 @@ Use this list after every non-trivial LLM patch.
 - Periphery visuals and gate/wall landmarks still render without collapsing hover or route overlays.
 - Save/load: save a planning state, load it from the HUD, and confirm no duplicate guards, routes, or crimes appear.
 - UI reload: keep a non-default ManagementPanel tab open, load a save, confirm the tab/collapse state remains, its detail modal closes, and HUD/roster/map markers match the save.
+- ManagementPanel tabs: traverse all nine subtabs and open a guard detail from the roster bar; each tab must render and roster selection must return to the guard list.
 - Squad dispatch: send one squad to a crime and one to an investigation; both must show `EN_ROUTE` before arrival.
 - Patrol return: intercept a detected crime from patrol and confirm the squad returns to `ON_DUTY` patrol.
 - Day report: run a full day, review the report, and continue into planning.

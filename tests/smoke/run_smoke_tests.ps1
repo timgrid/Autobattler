@@ -75,6 +75,9 @@ Invoke-Godot -SuiteName "save-load" -Arguments @("--headless", "--path", $projec
 Write-Host "==> UI load rehydration suite"
 Invoke-Godot -SuiteName "ui-load-rehydration" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/ui_load_rehydration_test.tscn")
 
+Write-Host "==> Management panel tabs suite"
+Invoke-Godot -SuiteName "management-panel-tabs" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/management_panel_tabs_test.tscn")
+
 Write-Host "==> Autoload contract suite"
 Invoke-Godot -SuiteName "autoload-contract" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/autoload_contract_test.tscn")
 
