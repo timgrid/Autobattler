@@ -34,7 +34,58 @@ func _run() -> void:
 
 	_assert_condition(_resolved_id == "smoke_dilemma", "Dilemma choice should emit its dilemma id.")
 	_assert_condition(_resolved_choice == 0, "Dilemma choice should emit its selected index.")
+	if popup:
+		await _check_random_dilemma_resume(popup)
+		await _check_manual_pause_is_preserved(popup)
+		await _check_story_dilemma_resume(popup)
+
+	GameManager.state = GameManager.GameState.PLANNING
+	TimeManager.pause_time()
 	_finish_test("DilemmaPopupTest")
+
+func _check_random_dilemma_resume(popup: CanvasLayer) -> void:
+	GameManager.state = GameManager.GameState.SIMULATING
+	TimeManager.resume_time()
+	DilemmaManager._trigger_random_dilemma()
+	await get_tree().process_frame
+
+	_assert_condition(TimeManager.is_paused, "A random dilemma should pause an active simulation.")
+	_assert_condition(popup.visible, "A random dilemma should open DilemmaPopup.")
+	popup._on_choice_pressed(0)
+	_assert_condition(not TimeManager.is_paused, "Resolving a random dilemma should resume an active simulation.")
+
+func _check_manual_pause_is_preserved(popup: CanvasLayer) -> void:
+	GameManager.state = GameManager.GameState.SIMULATING
+	TimeManager.pause_time()
+	DilemmaManager._trigger_random_dilemma()
+	await get_tree().process_frame
+
+	popup._on_choice_pressed(0)
+	_assert_condition(TimeManager.is_paused, "Resolving a dilemma must not override a pre-existing manual pause.")
+
+func _check_story_dilemma_resume(popup: CanvasLayer) -> void:
+	var chain: Dictionary = StoryManager._chains[0]
+	chain.triggered = true
+	chain.current_step = 0
+	GameManager.state = GameManager.GameState.SIMULATING
+	TimeManager.resume_time()
+	StoryManager._trigger_step(chain)
+	await get_tree().process_frame
+
+	_assert_condition(TimeManager.is_paused, "A story dilemma should pause an active simulation.")
+	_assert_condition(popup.visible, "A story dilemma should open DilemmaPopup.")
+	popup._on_choice_pressed(0)
+	_assert_condition(not TimeManager.is_paused, "Resolving a story dilemma should resume an active simulation.")
+	_assert_condition(chain.current_step == 1, "Resolving a story dilemma should advance its story chain.")
+
+	TimeManager.resume_time()
+	StoryManager._trigger_step(chain)
+	await get_tree().process_frame
+	popup._on_choice_pressed(0)
+	_assert_condition(not TimeManager.is_paused, "Resolving a later story step should resume an active simulation.")
+	_assert_condition(chain.current_step == 2, "Resolving a later story dilemma should advance its story chain.")
+	chain.triggered = false
+	chain.current_step = 0
 
 func _on_dilemma_resolved(dilemma_id: String, choice_index: int) -> void:
 	_resolved_id = dilemma_id

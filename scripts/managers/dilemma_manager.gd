@@ -3,6 +3,8 @@ extends Node
 
 const DILEMMA_CHANCE_PER_DAY: float = 0.08  # 8% per day
 
+var _active_dilemma_id: String = ""
+var _resume_after_resolution: bool = false
 var _templates: Array[Dictionary] = [
 	{
 		"id": "bribe_merchant",
@@ -223,10 +225,15 @@ func _trigger_random_dilemma() -> void:
 		else:
 			choice["disabled"] = false
 
+	_active_dilemma_id = template.get("id", "")
+	_resume_after_resolution = GameManager.state == GameManager.GameState.SIMULATING and not TimeManager.is_paused
 	TimeManager.pause_time()
 	EventBus.dilemma_triggered.emit(template)
 
 func _on_dilemma_resolved(dilemma_id: String, choice_index: int) -> void:
+	if dilemma_id != _active_dilemma_id:
+		return
+
 	var template: Dictionary = {}
 	for t in _templates:
 		if t.id == dilemma_id:
@@ -241,6 +248,14 @@ func _on_dilemma_resolved(dilemma_id: String, choice_index: int) -> void:
 
 	var effects: Dictionary = choices[choice_index].get("effects", {})
 	_apply_effects(effects)
+	_finish_active_dilemma()
+
+func _finish_active_dilemma() -> void:
+	var should_resume := _resume_after_resolution
+	_active_dilemma_id = ""
+	_resume_after_resolution = false
+	if should_resume:
+		GameManager.resume_simulation()
 
 func _apply_effects(effects: Dictionary) -> void:
 	# Gold
