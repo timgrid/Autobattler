@@ -351,6 +351,11 @@ func serialize_all() -> Dictionary:
 
 func deserialize_all(data: Dictionary) -> void:
 	_completed_ids.clear()
+	_active_dilemma_id = ""
+	_resume_after_resolution = false
+	for chain in _chains:
+		chain.triggered = false
+		chain.current_step = 0
 	for cid in data.get("completed", []):
 		_completed_ids.append(cid)
 	for saved in data.get("chains", []):

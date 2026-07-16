@@ -38,6 +38,7 @@ func _run() -> void:
 		await _check_random_dilemma_resume(popup)
 		await _check_manual_pause_is_preserved(popup)
 		await _check_story_dilemma_resume(popup)
+		await _check_story_state_serialization()
 
 	GameManager.state = GameManager.GameState.PLANNING
 	TimeManager.pause_time()
@@ -86,6 +87,28 @@ func _check_story_dilemma_resume(popup: CanvasLayer) -> void:
 	_assert_condition(chain.current_step == 2, "Resolving a later story dilemma should advance its story chain.")
 	chain.triggered = false
 	chain.current_step = 0
+
+func _check_story_state_serialization() -> void:
+	var chain: Dictionary = StoryManager._chains[0]
+	chain.triggered = true
+	chain.current_step = 2
+	StoryManager._completed_ids.append("story_state_smoke")
+	var saved_state := StoryManager.serialize_all()
+
+	chain.triggered = false
+	chain.current_step = 0
+	StoryManager._completed_ids.clear()
+	StoryManager.deserialize_all(saved_state)
+	_assert_condition(chain.triggered, "Story serialization should restore an active chain.")
+	_assert_condition(chain.current_step == 2, "Story serialization should restore the active step.")
+	_assert_condition("story_state_smoke" in StoryManager._completed_ids, "Story serialization should restore completed IDs.")
+
+	GameManager.start_new_game()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_assert_condition(not chain.triggered, "A new campaign should reset active story chains.")
+	_assert_condition(chain.current_step == 0, "A new campaign should reset story steps.")
+	_assert_condition(StoryManager._completed_ids.is_empty(), "A new campaign should clear completed story IDs.")
 
 func _on_dilemma_resolved(dilemma_id: String, choice_index: int) -> void:
 	_resolved_id = dilemma_id
