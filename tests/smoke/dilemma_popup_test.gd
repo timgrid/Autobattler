@@ -37,6 +37,7 @@ func _run() -> void:
 	if popup:
 		await _check_random_dilemma_resume(popup)
 		await _check_manual_pause_is_preserved(popup)
+		await _check_load_dismisses_active_dilemma(popup)
 		await _check_story_dilemma_resume(popup)
 		await _check_story_state_serialization()
 
@@ -63,6 +64,18 @@ func _check_manual_pause_is_preserved(popup: CanvasLayer) -> void:
 
 	popup._on_choice_pressed(0)
 	_assert_condition(TimeManager.is_paused, "Resolving a dilemma must not override a pre-existing manual pause.")
+
+func _check_load_dismisses_active_dilemma(popup: CanvasLayer) -> void:
+	GameManager.state = GameManager.GameState.SIMULATING
+	TimeManager.resume_time()
+	DilemmaManager._trigger_random_dilemma()
+	EventBus.game_loaded.emit(97)
+	await get_tree().process_frame
+
+	_assert_condition(not popup.visible, "A load should dismiss a queued dilemma popup.")
+	_assert_condition(popup.current_dilemma_id.is_empty(), "A load should clear the popup dilemma ID.")
+	_assert_condition(DilemmaManager._active_dilemma_id.is_empty(), "A load should clear the manager's active dilemma ID.")
+	_assert_condition(TimeManager.is_paused, "A load should not resume time while dismissing a dilemma.")
 
 func _check_story_dilemma_resume(popup: CanvasLayer) -> void:
 	var chain: Dictionary = StoryManager._chains[0]

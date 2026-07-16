@@ -208,6 +208,11 @@ var _templates: Array[Dictionary] = [
 func _ready() -> void:
 	EventBus.day_started.connect(_on_day_started)
 	EventBus.dilemma_resolved.connect(_on_dilemma_resolved)
+	EventBus.new_game_requested.connect(_clear_active_dilemma)
+	EventBus.game_loaded.connect(_on_game_loaded)
+
+func _on_game_loaded(_slot: int) -> void:
+	_clear_active_dilemma()
 
 func _on_day_started(day: int) -> void:
 	if day < 5:
@@ -252,10 +257,13 @@ func _on_dilemma_resolved(dilemma_id: String, choice_index: int) -> void:
 
 func _finish_active_dilemma() -> void:
 	var should_resume := _resume_after_resolution
-	_active_dilemma_id = ""
-	_resume_after_resolution = false
+	_clear_active_dilemma()
 	if should_resume:
 		GameManager.resume_simulation()
+
+func _clear_active_dilemma() -> void:
+	_active_dilemma_id = ""
+	_resume_after_resolution = false
 
 func _apply_effects(effects: Dictionary) -> void:
 	# Gold
