@@ -68,6 +68,9 @@ This file records stable public contracts that LLM-driven changes should preserv
   - Patrol-coverage gain should stay route-aware:
     - trunk-heavy routes increase broad district coverage
     - local/hotspot/alley-heavy routes increase deeper local coverage in dangerous districts
+- `CrimeGenerator`
+  - `generate_daily_crimes()` remains stochastic for normal day progression.
+  - `generate_initial_crimes()` must return at least one active crime whenever the initialized city has a district, so a new campaign has an actionable incident.
 - `TrainingSystem`
   - Owns active eight-hour training slots, including the target skill and remaining hours.
   - `serialize_all()` and `deserialize_all(data)` are the persistence boundary for those slots; guard status alone is not enough to resume training.

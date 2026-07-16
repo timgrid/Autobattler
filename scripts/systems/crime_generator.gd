@@ -74,6 +74,20 @@ func generate_daily_crimes() -> Array[CrimeEvent]:
 		all_crimes.append_array(_generate_for_district(district))
 	return all_crimes
 
+func generate_initial_crimes() -> Array[CrimeEvent]:
+	## A fresh campaign must provide at least one actionable crime when districts exist.
+	var initial_crimes := generate_daily_crimes()
+	if not initial_crimes.is_empty():
+		return initial_crimes
+
+	var districts := DistrictManager.get_all_districts()
+	if districts.is_empty():
+		return initial_crimes
+
+	var fallback_district: DistrictData = districts.pick_random()
+	initial_crimes.append(_create_crime(CrimeEvent.CrimeType.THEFT, fallback_district))
+	return initial_crimes
+
 func _generate_for_district(district: DistrictData) -> Array[CrimeEvent]:
 	var crimes: Array[CrimeEvent] = []
 	var expected: float = district.current_crime_rate * (district.population / 200.0)

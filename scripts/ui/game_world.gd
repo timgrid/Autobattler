@@ -51,7 +51,7 @@ func _start_new_game() -> void:
 				break
 	RouteManager.set_covered_districts(route.id, covered_district_ids)
 
-	var initial_crimes: Array[CrimeEvent] = crime_generator_node.generate_daily_crimes()
+	var initial_crimes: Array[CrimeEvent] = crime_generator_node.generate_initial_crimes()
 	for crime: CrimeEvent in initial_crimes:
 		CrimeManager.register_crime(crime)
 	if city_map and city_map.has_method("refresh_from_game_state"):
