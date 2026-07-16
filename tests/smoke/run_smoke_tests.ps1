@@ -90,6 +90,9 @@ Invoke-Godot -SuiteName "full-day-report" -Arguments @("--headless", "--path", $
 Write-Host "==> Systems smoke suite"
 Invoke-Godot -SuiteName "systems" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/systems_smoke_test.tscn")
 
+Write-Host "==> Personnel systems suite"
+Invoke-Godot -SuiteName "personnel-systems" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/personnel_systems_test.tscn")
+
 if (Test-Path (Join-Path $projectRoot "tests\smoke\dilemma_popup_test.tscn")) {
 	Write-Host "==> Dilemma popup suite"
 	Invoke-Godot -SuiteName "dilemma-popup" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/dilemma_popup_test.tscn")

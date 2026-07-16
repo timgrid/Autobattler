@@ -53,6 +53,7 @@ Use this list after every non-trivial LLM patch.
 - Day report: run a full day, review the report, and continue into planning.
 - Dilemma: trigger a dilemma, choose an option, and confirm the popup closes with the selected effect applied.
 - Roster selection: select a guard from the roster bar, open its detail view, and switch tabs without a stale selection.
+- Personnel systems: verify day/night squad schedules, patrol fatigue and rest, a full eight-hour training cycle, and squad morale equipment bonus.
 
 ## Verification Command
 Run:
