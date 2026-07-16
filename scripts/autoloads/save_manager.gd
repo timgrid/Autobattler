@@ -21,6 +21,7 @@ func save_game(slot: int = 0) -> bool:
 			"reputation": ReputationManager.overall_reputation,
 		},
 		"guards": GuardManager.serialize_all(),
+		"training": TrainingSystem.serialize_all(),
 		"squads": SquadManager.serialize_all(),
 		"routes": RouteManager.serialize_all(),
 		"districts": DistrictManager.serialize_all(),
@@ -84,6 +85,11 @@ func load_game(slot: int = 0) -> bool:
 
 	# All managers
 	GuardManager.deserialize_all(data.get("guards", []))
+	var training_data: Dictionary = {}
+	var saved_training = data.get("training", {})
+	if saved_training is Dictionary:
+		training_data = saved_training
+	TrainingSystem.deserialize_all(training_data)
 	SquadManager.deserialize_all(data.get("squads", []))
 	RouteManager.deserialize_all(data.get("routes", []))
 	DistrictManager.deserialize_all(data.get("districts", []))

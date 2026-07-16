@@ -46,6 +46,7 @@ Use this list after every non-trivial LLM patch.
 - Generator preview still renders district access markers after regeneration.
 - Periphery visuals and gate/wall landmarks still render without collapsing hover or route overlays.
 - Save/load: save a planning state, load it from the HUD, and confirm no duplicate guards, routes, or crimes appear.
+- Training save/load: save with an active training session, load it, confirm the skill and remaining hours resume, then confirm a new campaign clears the session.
 - UI reload: keep a non-default ManagementPanel tab open, load a save, confirm the tab/collapse state remains, its detail modal closes, and HUD/roster/map markers match the save.
 - ManagementPanel tabs: traverse all nine subtabs and open a guard detail from the roster bar; each tab must render and roster selection must return to the guard list.
 - Squad dispatch: send one squad to a crime and one to an investigation; both must show `EN_ROUTE` before arrival.

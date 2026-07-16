@@ -26,6 +26,7 @@ func reset_campaign_state() -> void:
 	## Lifecycle boundary used by the world bootstrap before a fresh campaign.
 	DistrictManager.setup_default_districts()
 	GuardManager.deserialize_all([])
+	TrainingSystem.deserialize_all({})
 	SquadManager.deserialize_all([])
 	RouteManager.deserialize_all([])
 	CrimeManager.deserialize_all([])

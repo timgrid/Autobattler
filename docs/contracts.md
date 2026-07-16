@@ -14,6 +14,8 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `SaveManager`
   - Owns save/load entry points and backward-compatible defaults.
   - Save schema changes require `docs/templates/save_packet.md`.
+  - Active training is saved as an optional `training.slots` array with `guard_id`, `skill`, and `hours_remaining` fields.
+  - A missing or invalid training block must not leave a guard permanently in `TRAINING`.
 - `EventBus`
   - Emits stable gameplay and UI coordination signals.
   - Renaming or removing signals requires explicit review of listeners.
@@ -66,6 +68,11 @@ This file records stable public contracts that LLM-driven changes should preserv
   - Patrol-coverage gain should stay route-aware:
     - trunk-heavy routes increase broad district coverage
     - local/hotspot/alley-heavy routes increase deeper local coverage in dangerous districts
+- `TrainingSystem`
+  - Owns active eight-hour training slots, including the target skill and remaining hours.
+  - `serialize_all()` and `deserialize_all(data)` are the persistence boundary for those slots; guard status alone is not enough to resume training.
+  - A valid restored slot sets its guard to `TRAINING`; missing, malformed, or orphaned slots normalize prior `TRAINING` status to `HEALTHY`.
+  - Starting a new campaign clears all active training slots.
 
 ## State-Machine Contracts
 Use named states for multi-step flows. At minimum, document:
