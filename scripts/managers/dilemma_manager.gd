@@ -4,6 +4,8 @@ extends Node
 const DILEMMA_CHANCE_PER_DAY: float = 0.08  # 8% per day
 
 var _active_dilemma_id: String = ""
+var _active_dilemma: Dictionary = {}
+var _queued_dilemmas: Array[Dictionary] = []
 var _resume_after_resolution: bool = false
 var _templates: Array[Dictionary] = [
 	{
@@ -221,7 +223,7 @@ func _on_day_started(day: int) -> void:
 		_trigger_random_dilemma()
 
 func _trigger_random_dilemma() -> void:
-	var template: Dictionary = _templates.pick_random()
+	var template: Dictionary = _templates.pick_random().duplicate(true)
 	# Check gold requirements
 	for choice in template.get("choices", []):
 		var gold_cost: int = choice.get("effects", {}).get("gold", 0)
@@ -230,13 +232,44 @@ func _trigger_random_dilemma() -> void:
 		else:
 			choice["disabled"] = false
 
-	_active_dilemma_id = template.get("id", "")
+	request_dilemma(template)
+
+func request_dilemma(dilemma: Dictionary) -> bool:
+	## Serializes every runtime dilemma into one presentation flow.
+	var dilemma_id := String(dilemma.get("id", ""))
+	var choices: Array = dilemma.get("choices", [])
+	if dilemma_id.is_empty() or choices.is_empty() or _has_dilemma_id(dilemma_id):
+		return false
+
+	var queued_dilemma: Dictionary = dilemma.duplicate(true)
+	if not _active_dilemma_id.is_empty() or not _queued_dilemmas.is_empty():
+		_queued_dilemmas.append(queued_dilemma)
+		return true
+
 	_resume_after_resolution = GameManager.state == GameManager.GameState.SIMULATING and not TimeManager.is_paused
 	TimeManager.pause_time()
-	EventBus.dilemma_triggered.emit(template)
+	_present_dilemma(queued_dilemma)
+	return true
+
+func _has_dilemma_id(dilemma_id: String) -> bool:
+	if dilemma_id == _active_dilemma_id:
+		return true
+	for queued_dilemma in _queued_dilemmas:
+		if String(queued_dilemma.get("id", "")) == dilemma_id:
+			return true
+	return false
+
+func _present_dilemma(dilemma: Dictionary) -> void:
+	_active_dilemma = dilemma
+	_active_dilemma_id = String(dilemma.get("id", ""))
+	EventBus.dilemma_triggered.emit(dilemma)
 
 func _on_dilemma_resolved(dilemma_id: String, choice_index: int) -> void:
 	if dilemma_id != _active_dilemma_id:
+		return
+
+	var choices: Array = _active_dilemma.get("choices", [])
+	if choice_index < 0 or choice_index >= choices.size():
 		return
 
 	var template: Dictionary = {}
@@ -244,25 +277,34 @@ func _on_dilemma_resolved(dilemma_id: String, choice_index: int) -> void:
 		if t.id == dilemma_id:
 			template = t
 			break
-	if template.is_empty():
-		return
-
-	var choices: Array = template.get("choices", [])
-	if choice_index < 0 or choice_index >= choices.size():
-		return
-
-	var effects: Dictionary = choices[choice_index].get("effects", {})
-	_apply_effects(effects)
+	if not template.is_empty():
+		var template_choices: Array = template.get("choices", [])
+		var effects: Dictionary = template_choices[choice_index].get("effects", {})
+		_apply_effects(effects)
 	_finish_active_dilemma()
 
 func _finish_active_dilemma() -> void:
+	_active_dilemma_id = ""
+	_active_dilemma.clear()
+	if not _queued_dilemmas.is_empty():
+		# Let every owner process dilemma_resolved before the next popup is emitted.
+		call_deferred("_present_next_queued_dilemma")
+		return
+
 	var should_resume := _resume_after_resolution
-	_clear_active_dilemma()
+	_resume_after_resolution = false
 	if should_resume:
 		GameManager.resume_simulation()
 
+func _present_next_queued_dilemma() -> void:
+	if not _active_dilemma_id.is_empty() or _queued_dilemmas.is_empty():
+		return
+	_present_dilemma(_queued_dilemmas.pop_front())
+
 func _clear_active_dilemma() -> void:
 	_active_dilemma_id = ""
+	_active_dilemma.clear()
+	_queued_dilemmas.clear()
 	_resume_after_resolution = false
 
 func _apply_effects(effects: Dictionary) -> void:

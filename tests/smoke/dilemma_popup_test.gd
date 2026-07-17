@@ -16,14 +16,14 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	EventBus.dilemma_resolved.connect(_on_dilemma_resolved)
-	EventBus.dilemma_triggered.emit({
+	_assert_condition(DilemmaManager.request_dilemma({
 		"id": "smoke_dilemma",
 		"title": "Smoke dilemma",
 		"description": "Verify popup signal flow.",
 		"choices": [
 			{"text": "Resolve", "effects": {}},
 		],
-	})
+	}), "DilemmaManager should accept a runtime dilemma.")
 	await get_tree().process_frame
 
 	var popup = game_world.get_node_or_null("DilemmaPopup")
@@ -39,6 +39,7 @@ func _run() -> void:
 		await _check_manual_pause_is_preserved(popup)
 		await _check_load_dismisses_active_dilemma(popup)
 		await _check_story_dilemma_resume(popup)
+		await _check_simultaneous_dilemmas_are_queued(popup)
 		await _check_story_state_serialization()
 
 	GameManager.state = GameManager.GameState.PLANNING
@@ -101,6 +102,35 @@ func _check_story_dilemma_resume(popup: CanvasLayer) -> void:
 	chain.triggered = false
 	chain.current_step = 0
 
+func _check_simultaneous_dilemmas_are_queued(popup: CanvasLayer) -> void:
+	var chain: Dictionary = StoryManager._chains[0]
+	chain.triggered = true
+	chain.current_step = 0
+	GameManager.state = GameManager.GameState.SIMULATING
+	TimeManager.resume_time()
+
+	DilemmaManager._trigger_random_dilemma()
+	var random_dilemma_id := DilemmaManager._active_dilemma_id
+	StoryManager._trigger_step(chain)
+	await _wait_for_frames(2)
+
+	_assert_condition(not random_dilemma_id.is_empty(), "Random dilemma should become the active queue item.")
+	_assert_condition(DilemmaManager._queued_dilemmas.size() == 1, "Story dilemma should queue behind the active random dilemma.")
+	_assert_condition(popup.visible and popup.current_dilemma_id == random_dilemma_id, "The first queued dilemma should stay visible until resolved.")
+	popup._on_choice_pressed(0)
+	await _wait_for_frames(2)
+
+	var story_dilemma_id := "%s_step_%d" % [chain.id, 0]
+	_assert_condition(TimeManager.is_paused, "Time should stay paused while a queued dilemma is presented.")
+	_assert_condition(popup.visible and popup.current_dilemma_id == story_dilemma_id, "The queued story dilemma should be shown after the random dilemma resolves.")
+	popup._on_choice_pressed(0)
+
+	_assert_condition(not TimeManager.is_paused, "Resolving the final queued dilemma should resume the active simulation.")
+	_assert_condition(chain.current_step == 1, "Queued story dilemma should still advance its story chain.")
+	_assert_condition(DilemmaManager._active_dilemma_id.is_empty() and DilemmaManager._queued_dilemmas.is_empty(), "Dilemma queue should drain after both choices resolve.")
+	chain.triggered = false
+	chain.current_step = 0
+
 func _check_story_state_serialization() -> void:
 	var chain: Dictionary = StoryManager._chains[0]
 	chain.triggered = true
@@ -126,6 +156,10 @@ func _check_story_state_serialization() -> void:
 func _on_dilemma_resolved(dilemma_id: String, choice_index: int) -> void:
 	_resolved_id = dilemma_id
 	_resolved_choice = choice_index
+
+func _wait_for_frames(frame_count: int) -> void:
+	for _frame in range(frame_count):
+		await get_tree().process_frame
 
 func _assert_condition(condition: bool, message: String) -> void:
 	_record_assertion(condition, message)

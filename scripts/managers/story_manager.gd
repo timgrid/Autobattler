@@ -4,7 +4,6 @@ extends Node
 var _chains: Array[Dictionary] = []
 var _completed_ids: Array[String] = []
 var _active_dilemma_id: String = ""
-var _resume_after_resolution: bool = false
 
 func _ready() -> void:
 	EventBus.day_started.connect(_on_day_started)
@@ -266,6 +265,8 @@ func _on_day_started(day: int) -> void:
 				return
 
 func _trigger_step(chain: Dictionary) -> void:
+	if not _active_dilemma_id.is_empty():
+		return
 	var step_idx: int = chain.current_step
 	if step_idx >= chain.steps.size():
 		return
@@ -280,9 +281,8 @@ func _trigger_step(chain: Dictionary) -> void:
 	if not EventBus.dilemma_resolved.is_connected(_on_story_resolved):
 		EventBus.dilemma_resolved.connect(_on_story_resolved)
 	_active_dilemma_id = dilemma.id
-	_resume_after_resolution = GameManager.state == GameManager.GameState.SIMULATING and not TimeManager.is_paused
-	TimeManager.pause_time()
-	EventBus.dilemma_triggered.emit(dilemma)
+	if not DilemmaManager.request_dilemma(dilemma):
+		_active_dilemma_id = ""
 
 func _on_story_resolved(dilemma_id: String, choice_index: int) -> void:
 	if dilemma_id != _active_dilemma_id:
@@ -307,15 +307,8 @@ func _on_story_resolved(dilemma_id: String, choice_index: int) -> void:
 			EventBus.notification_requested.emit(
 				"✅ Сюжетная цепочка завершена: %s" % chain.title, "success"
 			)
-		_finish_active_dilemma()
+		_active_dilemma_id = ""
 		return
-
-func _finish_active_dilemma() -> void:
-	var should_resume := _resume_after_resolution
-	_active_dilemma_id = ""
-	_resume_after_resolution = false
-	if should_resume:
-		GameManager.resume_simulation()
 
 func _apply_story_effects(effects: Dictionary) -> void:
 	var gold_change: int = int(effects.get("gold", 0))
@@ -352,7 +345,6 @@ func serialize_all() -> Dictionary:
 func deserialize_all(data: Dictionary) -> void:
 	_completed_ids.clear()
 	_active_dilemma_id = ""
-	_resume_after_resolution = false
 	for chain in _chains:
 		chain.triggered = false
 		chain.current_step = 0
