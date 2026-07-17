@@ -8,6 +8,26 @@ Describe the player-facing outcome and the main technical change.
 Packet type:
 ```
 
+## Agent Coordination Packet
+
+```text
+Task ID:
+Milestone:
+Lane:
+Owner:
+Branch:
+Base SHA:
+Depends on:
+Owned files:
+Exclusive files:
+Do not change:
+Contracts/signals checked:
+Save impact:
+Acceptance criteria:
+Verification:
+Handoff commit:
+```
+
 ## Feature Packet
 
 ```text

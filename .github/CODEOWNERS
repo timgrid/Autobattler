@@ -1,0 +1,10 @@
+# Core campaign state and integration require maintainer review.
+/project.godot @timgrid
+/scenes/main/game_world.tscn @timgrid
+/scripts/autoloads/ @timgrid
+/scripts/autoloads/save_manager.gd @timgrid
+/scripts/ui/game_world.gd @timgrid
+/docs/contracts.md @timgrid
+/scripts/ci/ @timgrid
+/tests/smoke/run_smoke_tests.ps1 @timgrid
+/generated/city_layouts/default_city_layout.tres @timgrid

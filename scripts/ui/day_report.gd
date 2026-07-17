@@ -9,7 +9,15 @@ func _ready() -> void:
 	layer = 10
 	visible = false
 	EventBus.day_report_ready.connect(_show_report)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	_build_ui()
+
+func _on_game_loaded(_slot: int) -> void:
+	visible = false
+	is_visible = false
+	if content:
+		for child in content.get_children():
+			child.queue_free()
 
 func _build_ui() -> void:
 	# Dimming overlay
@@ -57,7 +65,7 @@ func _build_ui() -> void:
 
 func _show_report(report: Dictionary) -> void:
 	# Defer to next frame so UI can update
-	call_deferred("_show_report_deferred", report)
+	call_deferred("_show_report_deferred", report.duplicate(true))
 
 func _show_report_deferred(report: Dictionary) -> void:
 	for child in content.get_children():
@@ -79,24 +87,17 @@ func _show_report_deferred(report: Dictionary) -> void:
 
 	# === Guard stats ===
 	_add_section("👤 Стража")
-	var guards := GuardManager.get_alive_guards()
-	_add_stat("Стражников на службе", str(guards.size()))
-	var total_wages: int = 0
-	for g: GuardData in guards:
-		total_wages += g.daily_wage
-	_add_stat("Общий фонд зарплат", "%d💰/день" % total_wages)
-
-	var injured: int = 0
-	for g2: GuardData in guards:
-		if g2.status == GuardData.Status.INJURED_LIGHT or g2.status == GuardData.Status.INJURED_HEAVY:
-			injured += 1
-	if injured > 0:
-		_add_stat("Раненых", str(injured), Color.ORANGE)
-	_add_stat("Боевых потерь (всего)", str(GameManager.total_guards_lost), Color.RED if GameManager.total_guards_lost > 0 else Color.WHITE)
+	_add_stat("Стражников на службе", str(report.get("guard_count", 0)))
+	_add_stat("Общий фонд зарплат", "%d💰/день" % report.get("total_guard_wages", 0))
+	var injured_count: int = report.get("injured_count", 0)
+	if injured_count > 0:
+		_add_stat("Раненых", str(injured_count), Color.ORANGE)
+	var guards_lost: int = report.get("total_guards_lost", 0)
+	_add_stat("Боевых потерь (всего)", str(guards_lost), Color.RED if guards_lost > 0 else Color.WHITE)
 
 	# === Crime stats ===
 	_add_section("⚔ Преступность")
-	var crime_stats: Dictionary = CrimeManager.get_day_stats()
+	var crime_stats: Dictionary = report.get("crime_stats", {})
 	_add_stat("Произошло сегодня", str(crime_stats.get("occurred", 0)))
 	_add_stat("Раскрыто (всего)", str(crime_stats.get("resolved", 0)), Color.GREEN)
 	_add_stat("Нераскрытых дел", str(crime_stats.get("active", 0)), Color.YELLOW if crime_stats.get("active", 0) > 0 else Color.WHITE)
@@ -109,10 +110,10 @@ func _show_report_deferred(report: Dictionary) -> void:
 
 	# === Economy ===
 	_add_section("💰 Экономика")
-	_add_stat("Золото", str(EconomyManager.gold))
-	_add_stat("Доход за день", "+%d" % EconomyManager.last_day_income, Color.GREEN)
-	_add_stat("Расход за день", "-%d" % EconomyManager.last_day_expenses, Color.ORANGE_RED)
-	var balance: int = EconomyManager.get_daily_balance()
+	_add_stat("Золото", str(report.get("gold", 0)))
+	_add_stat("Доход за день", "+%d" % report.get("income", 0), Color.GREEN)
+	_add_stat("Расход за день", "-%d" % report.get("expenses", 0), Color.ORANGE_RED)
+	var balance: int = report.get("daily_balance", 0)
 	var balance_color: Color = Color.GREEN if balance >= 0 else Color.RED
 	_add_stat("Баланс", "%+d" % balance, balance_color)
 
@@ -125,8 +126,8 @@ func _show_report_deferred(report: Dictionary) -> void:
 	_add_stat("Средняя мораль", "%.0f%%" % morale_val, morale_color)
 	_add_stat("Средняя усталость", "%.0f%%" % (fatigue_val * 100), fatigue_color)
 	if report.get("damaged_equip_count", 0) > 0:
-		_add_stat("Повреждённое снаряжение", "%d стражников" % report.damaged_equip_count, Color.ORANGE)
-		_add_stat("Стоимость ремонта", "%d💰" % report.total_repair_cost, Color.ORANGE)
+		_add_stat("Повреждённое снаряжение", "%d стражников" % report.get("damaged_equip_count", 0), Color.ORANGE)
+		_add_stat("Стоимость ремонта", "%d💰" % report.get("total_repair_cost", 0), Color.ORANGE)
 
 	# === Investigations ===
 	if report.get("active_investigations", 0) > 0:
@@ -155,8 +156,8 @@ func _show_report_deferred(report: Dictionary) -> void:
 
 	# === Reputation ===
 	_add_section("⭐ Репутация")
-	_add_stat("Общая", "%.0f%%" % ReputationManager.overall_reputation)
-	_add_stat("Уровень", _translate_reputation(ReputationManager.get_reputation_level()))
+	_add_stat("Общая", "%.0f%%" % report.get("overall_reputation", 0.0))
+	_add_stat("Уровень", _translate_reputation(report.get("reputation_level", "average")))
 
 	# === Factions ===
 	_add_section("🏛 Фракции")

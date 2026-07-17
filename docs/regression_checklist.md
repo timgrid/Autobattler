@@ -31,6 +31,8 @@ Use this list after every non-trivial LLM patch.
 ## Persistence
 - Save succeeds after a fresh boot.
 - Load restores day, guard count, route count, and crime count.
+- Loading through the HUD returns to `PLANNING`, pauses time, and refreshes HUD, map, roster, management panel, and day-report state.
+- After load, CityMap only rebuilds visuals: district, faction, building, route, crime, and investigation counts must not change after two frames.
 - New serialized fields have safe defaults when absent.
 - Squad travel fields (`current_node_id`, travel path/progress, target ids) restore safely when absent.
 
@@ -43,6 +45,17 @@ Use this list after every non-trivial LLM patch.
 - Runtime debug overlay still toggles without breaking map interaction.
 - Generator preview still renders district access markers after regeneration.
 - Periphery visuals and gate/wall landmarks still render without collapsing hover or route overlays.
+- Save/load: save a planning state, load it from the HUD, and confirm no duplicate guards, routes, or crimes appear.
+- Training save/load: save with an active training session, load it, confirm the skill and remaining hours resume, then confirm a new campaign clears the session.
+- UI reload: keep a non-default ManagementPanel tab open, load a save, confirm the tab/collapse state remains, its detail modal closes, and HUD/roster/map markers match the save.
+- ManagementPanel tabs: traverse all nine subtabs and open a guard detail from the roster bar; each tab must render and roster selection must return to the guard list.
+- Squad dispatch: send one squad to a crime and one to an investigation; both must show `EN_ROUTE` before arrival.
+- Patrol return: intercept a detected crime from patrol and confirm the squad returns to `ON_DUTY` patrol.
+- Day report: run a full day, review the report, and continue into planning.
+- Dilemma: trigger random and story dilemmas, including both in the same day tick; confirm they are shown one by one, each selected effect applies, the queue resumes an active simulation without overriding a manual pause, and load/new campaign dismisses stale popup state.
+- Story reset: advance a story step, start a new campaign, and confirm no prior chain or completed-story state carries over.
+- Roster selection: select a guard from the roster bar, open its detail view, and switch tabs without a stale selection.
+- Personnel systems: verify day/night squad schedules, patrol fatigue and rest, a full eight-hour training cycle, and squad morale equipment bonus.
 
 ## Verification Command
 Run:

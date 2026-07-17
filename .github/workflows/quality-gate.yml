@@ -21,6 +21,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Validate push commit messages
         if: github.event_name == 'push'
@@ -48,6 +49,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Validate push LLM policy
         if: github.event_name == 'push'
@@ -77,6 +79,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Validate push idioms
         if: github.event_name == 'push'
@@ -95,25 +98,59 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: .\scripts\ci\validate_idioms.ps1 -Range "origin/${{ github.base_ref }}..HEAD" -EventName "pull_request" -PullRequestBody $env:PR_BODY
 
+  agent-coordination:
+    name: Agent Coordination
+    needs: commit-messages
+    runs-on: windows-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Validate push coordination metadata
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: .\scripts\ci\validate_agent_coordination.ps1 -Range "${{ github.event.before }}..${{ github.sha }}" -EventName "push"
+
+      - name: Fetch PR base branch
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        run: git fetch origin "${{ github.base_ref }}"
+
+      - name: Validate PR coordination metadata
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: .\scripts\ci\validate_agent_coordination.ps1 -Range "origin/${{ github.base_ref }}..HEAD" -EventName "pull_request" -PullRequestBody $env:PR_BODY
+
   smoke-tests:
     name: Smoke Tests
     needs:
       - commit-messages
       - llm-policy
       - idioms
+      - agent-coordination
     runs-on: windows-latest
     timeout-minutes: 30
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Install Godot 4.6.1
         shell: pwsh
         run: |
           $godotVersion = "4.6.1"
           $godotZipName = "Godot_v4.6.1-stable_win64.exe.zip"
-          $godotExeName = "Godot_v4.6.1-stable_win64.exe"
+          $godotExeName = "Godot_v4.6.1-stable_win64_console.exe"
           $installRoot = Join-Path $env:RUNNER_TEMP "godot"
           $zipPath = Join-Path $env:RUNNER_TEMP $godotZipName
           $extractPath = Join-Path $installRoot "4.6.1"
@@ -137,6 +174,9 @@ jobs:
         shell: pwsh
         run: |
           & $env:GODOT_PATH --headless --path . --import
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
 
       - name: Run quality gate
         shell: pwsh

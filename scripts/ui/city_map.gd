@@ -60,13 +60,14 @@ var _debug_overlay_node: Node2D = null
 
 func _ready() -> void:
 	_ensure_generated_nodes()
-	_build_map()
+	refresh_from_game_state()
 	EventBus.squad_dispatched.connect(_on_squad_changed)
 	EventBus.squad_returned.connect(_on_squad_changed)
 	EventBus.crime_occurred.connect(_on_crime_occurred)
 	EventBus.crime_resolved.connect(_on_crime_resolved)
 	InvestigationManager.investigation_opened.connect(_on_investigation_opened)
 	InvestigationManager.investigation_resolved.connect(_on_investigation_resolved)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	call_deferred("_find_tooltip")
 
 func _ensure_generated_nodes() -> void:
@@ -96,20 +97,17 @@ func _find_tooltip() -> void:
 func _on_squad_changed(_squad: SquadData) -> void:
 	_update_routes_and_markers()
 
-func _build_map() -> void:
-	if DistrictManager.get_all_districts().is_empty():
-		DistrictManager.setup_default_districts()
-	if FactionManager.get_all_factions().is_empty():
-		FactionManager.setup_default_factions()
-	if BuildingManager.get_all_buildings().is_empty():
-		BuildingManager.setup_default_buildings()
+func _on_game_loaded(_slot: int) -> void:
+	refresh_from_game_state()
 
+func refresh_from_game_state() -> void:
+	## Rendering must follow manager state; it must never initialize it.
+	_build_map()
+
+func _build_map() -> void:
 	_clear_map_visuals()
 
 	var layout = DistrictManager.get_current_layout()
-	if layout == null:
-		DistrictManager.setup_default_districts()
-		layout = DistrictManager.get_current_layout()
 	if layout == null:
 		return
 
@@ -137,6 +135,7 @@ func _build_map() -> void:
 	refresh_layout_annotations()
 	_refresh_debug_overlay()
 	_update_routes_and_markers()
+	_rebuild_incident_markers()
 
 func _clear_map_visuals() -> void:
 	for node in [_water_node, _roads_node, _focal_space_node, _enclosure_node, _annotation_node, _secondary_districts_node, _periphery_districts_node, _district_overlay_node, _generic_buildings_node, _landmarks_node]:
@@ -150,6 +149,20 @@ func _clear_map_visuals() -> void:
 	_landmark_nodes.clear()
 	_hovered_district_id = -1
 	_hovered_landmark_key = ""
+	for line in _route_lines:
+		if is_instance_valid(line):
+			line.queue_free()
+	_route_lines.clear()
+	for marker in _squad_markers.values():
+		if is_instance_valid(marker):
+			marker.queue_free()
+	_squad_markers.clear()
+	var crime_markers_node := get_node_or_null("CrimeMarkers") as Node2D
+	if crime_markers_node:
+		for child in crime_markers_node.get_children():
+			child.queue_free()
+	_crime_markers_map.clear()
+	_inv_markers_map.clear()
 	_refresh_debug_overlay()
 
 func _create_secondary_district_visual(layout) -> void:
@@ -893,6 +906,12 @@ func _update_routes_and_markers() -> void:
 		if squad.assignment_type == SquadData.AssignmentType.PATROL and route and (route.path_positions.size() >= 2 or route.waypoints.size() >= 2):
 			_draw_route(route)
 		_create_squad_marker(squad)
+
+func _rebuild_incident_markers() -> void:
+	for crime: CrimeEvent in CrimeManager.get_active_crimes():
+		_on_crime_occurred(crime)
+	for investigation: InvestigationData in InvestigationManager.active_investigations:
+		_on_investigation_opened(investigation)
 
 func _draw_route(route: PatrolRoute) -> void:
 	var line := Line2D.new()

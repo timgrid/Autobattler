@@ -25,6 +25,7 @@ func _ready() -> void:
 	EventBus.guard_injured.connect(_on_guard_injured)
 	EventBus.guard_leveled_up.connect(_on_guard_leveled_up)
 	EventBus.notification_requested.connect(_on_notification)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	call_deferred("_update_all")
 
 func _build_ui() -> void:
@@ -451,8 +452,14 @@ func _do_save(slot: int) -> void:
 		_save_load_popup = null
 
 func _do_load(slot: int) -> void:
-	SaveManager.load_game(slot)
+	if not GameManager.load_saved_game(slot):
+		return
 	if _save_load_popup:
 		_save_load_popup.queue_free()
 		_save_load_popup = null
+
+func _on_game_loaded(slot: int) -> void:
+	if event_log:
+		event_log.clear()
+		_log("Загружено сохранение %d." % (slot + 1), Color.CYAN)
 	_update_all()

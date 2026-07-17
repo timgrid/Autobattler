@@ -220,6 +220,7 @@ func generate(seed: int, settings: Dictionary):
 	var road_records := _build_roads(layout.city_size, anchors, layout.district_layouts, preset, arterial_skeleton, density_field)
 	road_records = _repair_road_records(road_records)
 	road_records = _smooth_road_records(road_records)
+	road_records = _repair_road_records(road_records)
 	road_records = _apply_bridge_hierarchy(road_records, layout.water_polygons)
 	layout.road_paths = _extract_road_paths(road_records)
 	var graph_data := _build_road_graph(road_records)
@@ -1012,7 +1013,37 @@ func _build_palisade_ring(layout, density_field: Dictionary, focal_space: Dictio
 	ring_points = _repair_boundary_points(ring_points)
 	if ring_points.size() >= 3:
 		ring_points = _resolve_ring_water_conflicts(ring_points, layout.water_polygons, center)
+		if layout.water_archetype in ["coast", "estuary"]:
+			ring_points = _ensure_enclosure_water_access(ring_points, layout.water_polygons)
 	return ring_points
+
+func _ensure_enclosure_water_access(ring_points: Array[Vector2], water_polygons: Array[PackedVector2Array]) -> Array[Vector2]:
+	if ring_points.is_empty() or water_polygons.is_empty():
+		return ring_points
+
+	var closest_ring_index := -1
+	var closest_water_point := Vector2.INF
+	var closest_distance := INF
+	for ring_index in range(ring_points.size()):
+		var ring_point: Vector2 = ring_points[ring_index]
+		for water_polygon in water_polygons:
+			for point_index in range(water_polygon.size()):
+				var next_index := (point_index + 1) % water_polygon.size()
+				var water_point := Geometry2D.get_closest_point_to_segment(ring_point, water_polygon[point_index], water_polygon[next_index])
+				var distance := ring_point.distance_to(water_point)
+				if distance < closest_distance:
+					closest_distance = distance
+					closest_ring_index = ring_index
+					closest_water_point = water_point
+	if closest_ring_index < 0 or closest_distance <= 64.0:
+		return ring_points
+
+	var direction := (ring_points[closest_ring_index] - closest_water_point).normalized()
+	if direction == Vector2.ZERO:
+		return ring_points
+	var adjusted := ring_points.duplicate()
+	adjusted[closest_ring_index] = closest_water_point + direction * 48.0
+	return _repair_boundary_points(adjusted)
 
 func _extract_enclosure_gates(layout) -> Array[Vector2]:
 	if layout.enclosure_points.size() < 3:
@@ -1088,6 +1119,22 @@ func _extract_enclosure_watergates(layout) -> Array[Vector2]:
 		result.append(candidate_point)
 		if result.size() >= candidate_limit:
 			break
+	if result.is_empty() and layout.water_archetype in ["coast", "estuary"]:
+		var nearest_point := Vector2.INF
+		var nearest_distance := INF
+		for ring_point in layout.enclosure_points:
+			if _point_in_any_polygon(ring_point, layout.water_polygons):
+				continue
+			for water_polygon in layout.water_polygons:
+				var polygon_points: Array[Vector2] = []
+				for point in water_polygon:
+					polygon_points.append(point)
+				var distance := _distance_to_polygon_edges(ring_point, polygon_points)
+				if distance < nearest_distance:
+					nearest_distance = distance
+					nearest_point = ring_point
+		if nearest_point != Vector2.INF and nearest_distance <= 96.0:
+			result.append(nearest_point)
 	return result
 
 func _classify_enclosure_watergates(layout, watergate_positions: Array[Vector2]) -> Array[String]:
@@ -1460,6 +1507,8 @@ func _repair_road_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
 		var new_record := road_record.duplicate(true)
 		var road_class: String = new_record.get("road_class", "street")
 		var points: PackedVector2Array = _dedupe_path_points(new_record.get("points", PackedVector2Array()))
+		if road_class != "arterial":
+			points = _simplify_short_minor_segments(points)
 		if points.size() < 2:
 			continue
 		if road_class != "arterial" and points[0].distance_to(points[-1]) < GRID_STEP * 0.45:
@@ -1479,6 +1528,20 @@ func _repair_road_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
 		new_record["points"] = points
 		repaired.append(new_record)
 	return _repair_crossing_role_records(repaired)
+
+func _simplify_short_minor_segments(points: PackedVector2Array) -> PackedVector2Array:
+	if points.size() < 3:
+		return points
+
+	var simplified := PackedVector2Array([points[0]])
+	for index in range(1, points.size()):
+		var point: Vector2 = points[index]
+		if point.distance_to(simplified[-1]) >= 24.0:
+			simplified.append(point)
+			continue
+		if index == points.size() - 1 and simplified.size() >= 2:
+			simplified[-1] = point
+	return _dedupe_path_points(simplified)
 
 func _repair_crossing_role_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
 	var repaired: Array[Dictionary] = []
@@ -1712,7 +1775,30 @@ func _build_buildings(layout, building_density: float, road_clearance: float, de
 				occupied_rects.append(building.get_bounds())
 		occupied_by_district[periphery_layout.district_id] = occupied_rects
 
-	return buildings
+	return _remove_overlapping_buildings(buildings)
+
+func _remove_overlapping_buildings(buildings: Array) -> Array:
+	var result: Array = []
+	var occupied_rects: Array[Rect2] = []
+	for landmark_pass in [true, false]:
+		for building in buildings:
+			if building.is_landmark != landmark_pass:
+				continue
+			var bounds: Rect2 = building.get_bounds().grow(2.0)
+			if building.building_id.begins_with("gatehouse_") or building.building_id.begins_with("wall_segment_") or building.building_id.begins_with("dock_gate_") or building.building_id.begins_with("waterfront_gate_"):
+				result.append(building)
+				occupied_rects.append(bounds)
+				continue
+			var overlaps := false
+			for occupied_rect in occupied_rects:
+				if occupied_rect.intersects(bounds):
+					overlaps = true
+					break
+			if overlaps:
+				continue
+			result.append(building)
+			occupied_rects.append(bounds)
+	return result
 
 func _get_fragment_building_density_mult(fragment_mode: String, district_type: DistrictData.DistrictType, is_periphery: bool) -> float:
 	match fragment_mode:
@@ -1755,6 +1841,7 @@ func _build_periphery_gate_landmarks(layout, road_clearance: float, occupied_by_
 					gate_point
 				)
 				if gatehouse:
+					_set_building_position(gatehouse, gate_point, Vector2(30, 22))
 					gatehouse.access_node_id = _find_nearest_road_node_id(layout.road_nodes, gatehouse.position)
 					result.append(gatehouse)
 					gate_occupied_rects.append(gatehouse.get_bounds())
@@ -1777,6 +1864,7 @@ func _build_periphery_gate_landmarks(layout, road_clearance: float, occupied_by_
 						wall_target
 					)
 					if wall_segment:
+						_set_building_position(wall_segment, wall_target, Vector2(22, 14))
 						wall_segment.access_node_id = _find_nearest_road_node_id(layout.road_nodes, wall_segment.position)
 						result.append(wall_segment)
 						gate_occupied_rects.append(wall_segment.get_bounds())
@@ -1797,6 +1885,7 @@ func _build_periphery_gate_landmarks(layout, road_clearance: float, occupied_by_
 					watergate_point
 				)
 				if watergate:
+					_set_building_position(watergate, watergate_point, Vector2(30, 18) if watergate_type == "dock_gate" else Vector2(24, 18))
 					watergate.access_node_id = _find_nearest_road_node_id(layout.road_nodes, watergate.position)
 					result.append(watergate)
 					gate_occupied_rects.append(watergate.get_bounds())
@@ -2315,16 +2404,13 @@ func _smooth_road_records(road_records: Array[Dictionary]) -> Array[Dictionary]:
 	for road_record in road_records:
 		var new_record := road_record.duplicate(true)
 		var road_class: String = new_record.get("road_class", "street")
+		var road_role: String = new_record.get("role", "local")
 		var iterations := 0
 		match road_class:
 			"arterial":
 				iterations = 2
-			"street":
-				iterations = 1
-			"alley":
-				iterations = 0
-			"trail":
-				iterations = 1
+		if _is_crossing_cleanup_role(road_role):
+			iterations = 0
 		var points: PackedVector2Array = new_record.get("points", PackedVector2Array())
 		for _i in range(iterations):
 			points = _chaikin_smooth(points)
@@ -2725,6 +2811,10 @@ func _build_building_in_district(building_id: String, building_name: String, dis
 	building.footprint = _make_building_footprint(position, size)
 	building.is_landmark = false
 	return building
+
+func _set_building_position(building, position: Vector2, size: Vector2) -> void:
+	building.position = position
+	building.footprint = _make_building_footprint(position, size)
 
 func _build_boundary_from_cells(cells: Array, fallback_center: Vector2, district_inset: float) -> Array[Vector2]:
 	if cells.is_empty():

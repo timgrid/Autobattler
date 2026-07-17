@@ -3,6 +3,7 @@ extends Node
 
 var _chains: Array[Dictionary] = []
 var _completed_ids: Array[String] = []
+var _active_dilemma_id: String = ""
 
 func _ready() -> void:
 	EventBus.day_started.connect(_on_day_started)
@@ -264,6 +265,8 @@ func _on_day_started(day: int) -> void:
 				return
 
 func _trigger_step(chain: Dictionary) -> void:
+	if not _active_dilemma_id.is_empty():
+		return
 	var step_idx: int = chain.current_step
 	if step_idx >= chain.steps.size():
 		return
@@ -277,10 +280,14 @@ func _trigger_step(chain: Dictionary) -> void:
 	# Listen for resolution
 	if not EventBus.dilemma_resolved.is_connected(_on_story_resolved):
 		EventBus.dilemma_resolved.connect(_on_story_resolved)
-	TimeManager.pause_time()
-	EventBus.dilemma_triggered.emit(dilemma)
+	_active_dilemma_id = dilemma.id
+	if not DilemmaManager.request_dilemma(dilemma):
+		_active_dilemma_id = ""
 
 func _on_story_resolved(dilemma_id: String, choice_index: int) -> void:
+	if dilemma_id != _active_dilemma_id:
+		return
+
 	for chain in _chains:
 		if not chain.triggered:
 			continue
@@ -300,6 +307,7 @@ func _on_story_resolved(dilemma_id: String, choice_index: int) -> void:
 			EventBus.notification_requested.emit(
 				"✅ Сюжетная цепочка завершена: %s" % chain.title, "success"
 			)
+		_active_dilemma_id = ""
 		return
 
 func _apply_story_effects(effects: Dictionary) -> void:
@@ -336,6 +344,10 @@ func serialize_all() -> Dictionary:
 
 func deserialize_all(data: Dictionary) -> void:
 	_completed_ids.clear()
+	_active_dilemma_id = ""
+	for chain in _chains:
+		chain.triggered = false
+		chain.current_step = 0
 	for cid in data.get("completed", []):
 		_completed_ids.append(cid)
 	for saved in data.get("chains", []):

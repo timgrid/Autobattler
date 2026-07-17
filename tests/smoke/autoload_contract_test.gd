@@ -17,7 +17,9 @@ func _run() -> void:
 
 	_assert_condition(EventBus.has_signal("day_started"), "EventBus should expose day_started.")
 	_assert_condition(EventBus.has_signal("crime_resolved"), "EventBus should expose crime_resolved.")
+	_assert_condition(EventBus.has_signal("game_loaded"), "EventBus should expose game_loaded.")
 	_assert_condition(GameManager.has_method("start_new_game"), "GameManager should expose start_new_game().")
+	_assert_condition(GameManager.has_method("load_saved_game"), "GameManager should expose load_saved_game().")
 	_assert_condition(GameManager.has_method("run_full_day"), "GameManager should expose run_full_day().")
 	_assert_condition(TimeManager.has_method("advance_full_day"), "TimeManager should expose advance_full_day().")
 	_assert_condition(SaveManager.has_method("save_game"), "SaveManager should expose save_game().")

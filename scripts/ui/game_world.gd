@@ -8,6 +8,7 @@ var combat_resolver_node: Node
 var crime_generator_node: Node
 var guard_generator_node: Node
 var patrol_simulator_node: Node
+var _bootstrap_pending: bool = false
 
 func _ready() -> void:
 	combat_resolver_node = _add_system("res://scripts/systems/combat_resolver.gd", "CombatResolver")
@@ -19,8 +20,12 @@ func _ready() -> void:
 	EventBus.hour_passed.connect(_on_hour_passed)
 	EventBus.crime_detected.connect(_on_crime_detected)
 	EventBus.day_started.connect(_on_day_started)
+	EventBus.new_game_requested.connect(_on_new_game_requested)
 
-	call_deferred("_start_new_game")
+	call_deferred("_request_initial_campaign")
+
+func _request_initial_campaign() -> void:
+	GameManager.start_new_game()
 
 func _add_system(script_path: String, system_name: String) -> Node:
 	var node := Node.new()
@@ -30,6 +35,8 @@ func _add_system(script_path: String, system_name: String) -> Node:
 	return node
 
 func _start_new_game() -> void:
+	_bootstrap_pending = false
+	GameManager.reset_campaign_state()
 	for _i in range(Constants.STARTING_GUARDS):
 		var guard: GuardData = guard_generator_node.generate_guard(1.0)
 		GuardManager.hire_guard(guard)
@@ -38,17 +45,17 @@ func _start_new_game() -> void:
 	var route := RouteManager.create_graph_route("Центральный маршрут", route_node_ids, true)
 	var covered_district_ids: Array[int] = []
 	for district in DistrictManager.get_all_districts():
-		for waypoint in route.waypoints:
-			if district.contains_point(waypoint):
+		for path_position in route.path_positions:
+			if district.contains_point(path_position):
 				covered_district_ids.append(district.id)
 				break
 	RouteManager.set_covered_districts(route.id, covered_district_ids)
 
-	var initial_crimes: Array[CrimeEvent] = crime_generator_node.generate_daily_crimes()
+	var initial_crimes: Array[CrimeEvent] = crime_generator_node.generate_initial_crimes()
 	for crime: CrimeEvent in initial_crimes:
 		CrimeManager.register_crime(crime)
-
-	GameManager.start_new_game()
+	if city_map and city_map.has_method("refresh_from_game_state"):
+		city_map.refresh_from_game_state()
 
 	EventBus.notification_requested.emit("Добро пожаловать, капитан стражи!", "info")
 	EventBus.notification_requested.emit(
@@ -61,6 +68,12 @@ func _start_new_game() -> void:
 		DistrictManager.get_all_districts().size(),
 		CrimeManager.get_active_crimes().size()
 	])
+
+func _on_new_game_requested() -> void:
+	if _bootstrap_pending:
+		return
+	_bootstrap_pending = true
+	call_deferred("_start_new_game")
 
 func _build_default_route_node_ids() -> Array[int]:
 	var ordered_types: Array[DistrictData.DistrictType] = [

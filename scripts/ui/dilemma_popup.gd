@@ -4,12 +4,18 @@ extends CanvasLayer
 var panel: PanelContainer
 var content: VBoxContainer
 var current_dilemma_id: String = ""
+var _presentation_generation: int = 0
 
 func _ready() -> void:
 	layer = 15
 	visible = false
 	EventBus.dilemma_triggered.connect(_show_dilemma)
+	EventBus.new_game_requested.connect(_dismiss)
+	EventBus.game_loaded.connect(_on_game_loaded)
 	_build_ui()
+
+func _on_game_loaded(_slot: int) -> void:
+	_dismiss()
 
 func _build_ui() -> void:
 	# Dimming overlay
@@ -55,9 +61,12 @@ func _build_ui() -> void:
 	scroll.add_child(content)
 
 func _show_dilemma(dilemma: Dictionary) -> void:
-	call_deferred("_show_dilemma_deferred", dilemma)
+	_presentation_generation += 1
+	call_deferred("_show_dilemma_deferred", dilemma, _presentation_generation)
 
-func _show_dilemma_deferred(dilemma: Dictionary) -> void:
+func _show_dilemma_deferred(dilemma: Dictionary, generation: int) -> void:
+	if generation != _presentation_generation:
+		return
 	for child in content.get_children():
 		child.queue_free()
 
@@ -156,3 +165,11 @@ func _on_choice_pressed(choice_index: int) -> void:
 	visible = false
 	EventBus.dilemma_resolved.emit(current_dilemma_id, choice_index)
 	current_dilemma_id = ""
+
+func _dismiss() -> void:
+	_presentation_generation += 1
+	visible = false
+	current_dilemma_id = ""
+	if content:
+		for child in content.get_children():
+			child.queue_free()

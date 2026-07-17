@@ -32,6 +32,10 @@ func _run() -> void:
 	_assert_condition(TimeManager.current_day == initial_day + 1, "run_full_day() should advance the day by exactly 1.")
 	_assert_condition(_last_report.get("day", 0) == TimeManager.current_day, "Day report should describe the current day.")
 	_assert_condition(_last_report.has("guard_count"), "Day report should include guard_count.")
+	_assert_condition(_last_report.has("total_guard_wages"), "Day report should include wage summary.")
+	_assert_condition(_last_report.has("crime_stats"), "Day report should include crime summary.")
+	_assert_condition(_last_report.has("gold") and _last_report.has("daily_balance"), "Day report should include economy summary.")
+	_assert_condition(_last_report.has("overall_reputation") and _last_report.has("reputation_level"), "Day report should include reputation summary.")
 	_assert_condition(_last_report.has("districts"), "Day report should include district summaries.")
 	_assert_condition(_last_report.get("districts", []).size() >= 6, "Day report should include all default districts.")
 

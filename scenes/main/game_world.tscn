@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://cum3i8d7e7ub" path="res://scripts/ui/day_report.gd" id="6_ex20u"]
 [ext_resource type="Script" uid="uid://foi77pvroe0" path="res://scripts/ui/map_tooltip.gd" id="8_u04jg"]
 [ext_resource type="Script" uid="uid://cqf1nks0hqyfi" path="res://scripts/ui/guard_roster_bar.gd" id="9_jf6yf"]
+[ext_resource type="Script" path="res://scripts/ui/dilemma_popup.gd" id="10_dilemma"]
 
 [node name="GameWorld" type="Node2D" unique_id=2144256503]
 script = ExtResource("1_m065x")
@@ -47,3 +48,6 @@ script = ExtResource("6_ex20u")
 
 [node name="MapTooltip" type="CanvasLayer" parent="." unique_id=1567075816]
 script = ExtResource("8_u04jg")
+
+[node name="DilemmaPopup" type="CanvasLayer" parent="."]
+script = ExtResource("10_dilemma")

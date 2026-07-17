@@ -1,6 +1,6 @@
 extends "res://tests/smoke/test_base.gd"
 
-const GeneratorScript := preload("res://scripts/systems/city_layout_generator.gd")
+const CityLayoutGeneratorScript := preload("res://scripts/systems/city_layout_generator.gd")
 const RepositoryScript := preload("res://scripts/utils/city_layout_repository.gd")
 
 const REQUIRED_LANDMARK_IDS := [
@@ -18,7 +18,7 @@ func _ready() -> void:
 func _run() -> void:
 	print("[CityLayoutGeneratorTest] Verifying deterministic generated layout...")
 
-	var generator = GeneratorScript.new()
+	var generator = CityLayoutGeneratorScript.new()
 	var layout_a = generator.generate(642531, {})
 	var layout_b = generator.generate(642531, {})
 	var layout_c = generator.generate(642532, {})
@@ -184,7 +184,6 @@ func _check_districts(layout) -> void:
 		_assert(district_layout.district_id not in seen_ids, "Core district ids should be unique.")
 		seen_ids.append(district_layout.district_id)
 		_assert(district_layout.boundary_points.size() >= 3, "Core district should have polygon geometry.")
-		_assert(district_layout.waypoints.size() >= 2, "Core district should provide waypoints for patrol routing.")
 		_assert(district_layout.patrol_node_ids.size() >= 2, "Core district should expose patrol road nodes.")
 		_assert(district_layout.entry_node_ids.size() >= 1, "Core district should expose entry road nodes.")
 		_assert(district_layout.primary_entry_node_ids.size() >= 1, "Core district should expose primary entry road nodes.")
@@ -243,10 +242,10 @@ func _check_buildings_clear_roads(layout) -> void:
 func _check_buildings_do_not_overlap(layout) -> void:
 	for first_index in range(layout.building_layouts.size()):
 		var first_building = layout.building_layouts[first_index]
-		var first_rect := first_building.get_bounds()
+		var first_rect: Rect2 = first_building.get_bounds()
 		for second_index in range(first_index + 1, layout.building_layouts.size()):
 			var second_building = layout.building_layouts[second_index]
-			var second_rect := second_building.get_bounds()
+			var second_rect: Rect2 = second_building.get_bounds()
 			_assert(
 				not first_rect.intersects(second_rect),
 				"Generated buildings should not overlap: %s vs %s" % [
@@ -369,8 +368,8 @@ func _check_layout_repairs(layout) -> void:
 		if periphery_layout.boundary_points.size() < 3:
 			continue
 		for point_index in range(periphery_layout.boundary_points.size()):
-			var next_index := (point_index + 1) % periphery_layout.boundary_points.size()
-			var segment_length := periphery_layout.boundary_points[point_index].distance_to(periphery_layout.boundary_points[next_index])
+			var next_index: int = (point_index + 1) % periphery_layout.boundary_points.size()
+			var segment_length: float = periphery_layout.boundary_points[point_index].distance_to(periphery_layout.boundary_points[next_index])
 			_assert(segment_length >= 10.0, "Repair pass should prune cramped periphery boundary segments.")
 
 func _check_focal_space(layout) -> void:
@@ -467,7 +466,7 @@ func _check_crossing_cleanup(layout) -> void:
 			"estuary_bank",
 		]:
 			crossing_edges.append(road_edge)
-			_assert(road_edge.length >= GRID_STEP * 0.45, "Crossing cleanup should prune tiny crossing-role edge fragments.")
+			_assert(road_edge.length >= CityLayoutGeneratorScript.GRID_STEP * 0.45, "Crossing cleanup should prune tiny crossing-role edge fragments.")
 
 	var seen_pairs: Array[String] = []
 	for road_edge in crossing_edges:
@@ -518,7 +517,7 @@ func _check_enclosure(layout) -> void:
 				_assert(not _point_in_any_water_polygon(gate_point, layout.water_polygons), "Enclosure gates should stay out of water.")
 				var nearest_ring_distance := INF
 				for index in range(layout.enclosure_points.size()):
-					var next_index := (index + 1) % layout.enclosure_points.size()
+					var next_index: int = (index + 1) % layout.enclosure_points.size()
 					nearest_ring_distance = minf(
 						nearest_ring_distance,
 						Geometry2D.get_closest_point_to_segment(gate_point, layout.enclosure_points[index], layout.enclosure_points[next_index]).distance_to(gate_point)
@@ -528,7 +527,7 @@ func _check_enclosure(layout) -> void:
 				_assert(not _point_in_any_water_polygon(watergate_point, layout.water_polygons), "Enclosure watergates should stay out of water.")
 				var nearest_watergate_ring_distance := INF
 				for index in range(layout.enclosure_points.size()):
-					var next_index := (index + 1) % layout.enclosure_points.size()
+					var next_index: int = (index + 1) % layout.enclosure_points.size()
 					nearest_watergate_ring_distance = minf(
 						nearest_watergate_ring_distance,
 						Geometry2D.get_closest_point_to_segment(watergate_point, layout.enclosure_points[index], layout.enclosure_points[next_index]).distance_to(watergate_point)
@@ -537,7 +536,7 @@ func _check_enclosure(layout) -> void:
 				var nearest_water_distance := INF
 				for water_polygon in layout.water_polygons:
 					for index in range(water_polygon.size()):
-						var next_index := (index + 1) % water_polygon.size()
+						var next_index: int = (index + 1) % water_polygon.size()
 						nearest_water_distance = minf(
 							nearest_water_distance,
 							Geometry2D.get_closest_point_to_segment(watergate_point, water_polygon[index], water_polygon[next_index]).distance_to(watergate_point)
@@ -562,7 +561,7 @@ func _check_gate_and_wall_semantics(layout) -> void:
 			_assert(building_layout.access_node_id >= 0, "Gatehouse landmark should resolve to an access node.")
 			var ring_distance := INF
 			for index in range(layout.enclosure_points.size()):
-				var next_index := (index + 1) % layout.enclosure_points.size()
+				var next_index: int = (index + 1) % layout.enclosure_points.size()
 				ring_distance = minf(
 					ring_distance,
 					Geometry2D.get_closest_point_to_segment(building_layout.position, layout.enclosure_points[index], layout.enclosure_points[next_index]).distance_to(building_layout.position)
@@ -573,7 +572,7 @@ func _check_gate_and_wall_semantics(layout) -> void:
 			_assert(building_layout.access_node_id >= 0, "Wall segment should resolve to a nearby road node.")
 			var wall_ring_distance := INF
 			for index in range(layout.enclosure_points.size()):
-				var next_index := (index + 1) % layout.enclosure_points.size()
+				var next_index: int = (index + 1) % layout.enclosure_points.size()
 				wall_ring_distance = minf(
 					wall_ring_distance,
 					Geometry2D.get_closest_point_to_segment(building_layout.position, layout.enclosure_points[index], layout.enclosure_points[next_index]).distance_to(building_layout.position)

@@ -5,7 +5,8 @@ This file records stable public contracts that LLM-driven changes should preserv
 ## Autoload Contracts
 - `GameManager`
   - Owns top-level game state transitions.
-  - Public flow methods include `start_new_game()` and `run_full_day()`.
+  - Public flow methods include `start_new_game()`, `load_saved_game(slot) -> bool`, `reset_campaign_state()`, and `run_full_day()`.
+  - A successful load always ends in `PLANNING` with time paused and emits `EventBus.game_loaded(slot)`.
   - Changes here require state-flow review and smoke coverage.
 - `TimeManager`
   - Owns day/time advancement and pause state.
@@ -13,9 +14,20 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `SaveManager`
   - Owns save/load entry points and backward-compatible defaults.
   - Save schema changes require `docs/templates/save_packet.md`.
+  - Active training is saved as an optional `training.slots` array with `guard_id`, `skill`, and `hours_remaining` fields.
+  - A missing or invalid training block must not leave a guard permanently in `TRAINING`.
 - `EventBus`
   - Emits stable gameplay and UI coordination signals.
   - Renaming or removing signals requires explicit review of listeners.
+  - `game_loaded(slot)` is the UI refresh boundary after a successful `GameManager.load_saved_game()` call.
+  - UI listeners rebuild presentation only; they must not initialize or mutate manager-owned campaign state during `game_loaded`.
+- `DilemmaManager`
+  - Owns the FIFO presentation flow for runtime dilemmas.
+  - Runtime producers must call `request_dilemma(dilemma)` rather than emitting `dilemma_triggered` directly.
+  - It pauses an active simulation once, presents queued dilemmas in order, and resumes only after the queue drains.
+
+## UI Report Contract
+- `day_report_ready(report)` carries the snapshot used for report summary fields. UI may read managers only for detailed lists, not to replace summary values from the report.
 
 ## Manager Contracts
 - Managers own mutable domain state and should expose retrieval and mutation APIs without hiding extra global state elsewhere.
@@ -60,6 +72,14 @@ This file records stable public contracts that LLM-driven changes should preserv
   - Patrol-coverage gain should stay route-aware:
     - trunk-heavy routes increase broad district coverage
     - local/hotspot/alley-heavy routes increase deeper local coverage in dangerous districts
+- `CrimeGenerator`
+  - `generate_daily_crimes()` remains stochastic for normal day progression.
+  - `generate_initial_crimes()` must return at least one active crime whenever the initialized city has a district, so a new campaign has an actionable incident.
+- `TrainingSystem`
+  - Owns active eight-hour training slots, including the target skill and remaining hours.
+  - `serialize_all()` and `deserialize_all(data)` are the persistence boundary for those slots; guard status alone is not enough to resume training.
+  - A valid restored slot sets its guard to `TRAINING`; missing, malformed, or orphaned slots normalize prior `TRAINING` status to `HEALTHY`.
+  - Starting a new campaign clears all active training slots.
 
 ## State-Machine Contracts
 Use named states for multi-step flows. At minimum, document:

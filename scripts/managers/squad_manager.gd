@@ -374,7 +374,10 @@ func _finalize_travel_arrival(squad: SquadData) -> void:
 	var assignment_type := squad.assignment_type
 	var target_investigation_id := squad.target_investigation_id
 	var target_crime_id := squad.target_crime_id
+	var resume_patrol_after_response := squad.resume_patrol_after_response
 	_clear_travel_state(squad)
+	# Crime resolution needs this flag to restore the patrol assignment after combat.
+	squad.resume_patrol_after_response = resume_patrol_after_response
 	squad.current_status = SquadData.SquadStatus.ON_DUTY
 
 	if assignment_type == SquadData.AssignmentType.INVESTIGATE and target_investigation_id >= 0:

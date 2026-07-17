@@ -42,7 +42,7 @@ Keep managers authoritative. Systems should not become hidden state stores.
 
 ## Runtime UI Surfaces
 - `HUD` owns the top status bar, time controls, and event log.
-- `ManagementPanel` owns detailed guard, squad, hiring, shop, investigation, gang, and city tabs.
+- `ManagementPanel` owns detailed guard, squad, hiring, shop, investigation, gang, and city tabs. It remains the navigation/modal shell; adjacent roster/squads, investigations/world, and economy/buildings controllers own category-specific rendering and input.
 - `GuardRosterBar` owns the bottom quick-select guard strip. It reads from `GuardManager`, opens guard details through `ManagementPanel`, and is documented in `docs/ui_guard_roster_bar.md`.
 - `CityMap` owns district, building, road, marker, route, and navigation overlays.
 
@@ -72,7 +72,7 @@ Keep managers authoritative. Systems should not become hidden state stores.
   - `A` for alley/probe nodes pulled into the effective patrol plan
 
 ## Persistence
-`SaveManager` serializes the main manager state into JSON under `user://saves/`. Save changes should preserve compatibility for missing keys and default values.
+`SaveManager` serializes the main manager state and active system state into JSON under `user://saves/`. `TrainingSystem` persists active sessions as `training.slots`; a guard's `TRAINING` status alone cannot resume a session because the skill and remaining hours are separate state. Missing or invalid training data normalizes that status to `HEALTHY`. Smoke suites pass an explicit test-only save root under `.test-runs/`; production saves never use that path. Save changes should preserve compatibility for missing keys and default values.
 
 ## Testing Boundary
 Smoke tests should assert invariants at the manager/autoload boundary: game boot, default districts, generated guards, patrol routes, crimes, and save/load roundtrips.

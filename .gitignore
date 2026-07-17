@@ -1,5 +1,7 @@
 # Godot-specific ignores
 .godot/
+# Isolated smoke-test saves; production saves remain in Godot user://saves/.
+.test-runs/
 *.import
 export.cfg
 export_presets.cfg
