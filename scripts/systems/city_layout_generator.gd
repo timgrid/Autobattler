@@ -8,6 +8,7 @@ const CityBuildingLayoutDataScript := preload("res://scripts/data/city_building_
 const CityRoadNodeDataScript := preload("res://scripts/data/city_road_node_data.gd")
 const CityRoadEdgeDataScript := preload("res://scripts/data/city_road_edge_data.gd")
 const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
+const CityRoadTopologyScript := preload("res://scripts/utils/city_road_topology.gd")
 
 const PRESET_ORDER := [
 	"compact_port_city",
@@ -190,7 +191,7 @@ func generate(seed: int, settings: Dictionary):
 	_rng.seed = seed
 	var layout = CityLayoutDataScript.new()
 	layout.seed = seed
-	layout.generator_version = 21
+	layout.generator_version = 22
 	var preset_id: String = settings.get("preset_id", PRESET_ORDER[0])
 	var preset: Dictionary = PRESET_SPECS.get(preset_id, PRESET_SPECS[PRESET_ORDER[0]])
 	layout.preset_id = preset_id
@@ -222,10 +223,12 @@ func generate(seed: int, settings: Dictionary):
 	road_records = _smooth_road_records(road_records)
 	road_records = _repair_road_records(road_records)
 	road_records = _apply_bridge_hierarchy(road_records, layout.water_polygons)
+	road_records = CityRoadTopologyScript.split_at_grade_intersections(road_records)
 	layout.road_paths = _extract_road_paths(road_records)
 	var graph_data := _build_road_graph(road_records)
 	layout.road_nodes = graph_data.get("nodes", [])
 	layout.road_edges = graph_data.get("edges", [])
+	CityRoadTopologyScript.classify_intersections(layout.road_nodes, layout.road_edges)
 	_attach_navigation_references(layout)
 	layout.secondary_district_layouts = _build_secondary_district_layouts(layout.district_layouts)
 	layout.periphery_layouts = _build_periphery_layouts(layout)

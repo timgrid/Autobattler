@@ -2,6 +2,8 @@ class_name CityNavigation
 extends RefCounted
 ## Graph navigation helpers for generated city layouts.
 
+const CityRoadNodeDataScript := preload("res://scripts/data/city_road_node_data.gd")
+
 static func get_nearest_node_id(layout, point: Vector2, max_distance: float = INF) -> int:
 	if layout == null:
 		return -1
@@ -142,6 +144,14 @@ static func get_node_primary_road_class(layout, node_id: int) -> String:
 			best_class = road_edge.road_class
 	return best_class
 
+static func get_node_intersection_kind(layout, node_id: int) -> int:
+	if layout == null:
+		return CityRoadNodeDataScript.IntersectionKind.NONE
+	var road_node = layout.get_road_node(node_id)
+	if road_node == null:
+		return CityRoadNodeDataScript.IntersectionKind.NONE
+	return road_node.intersection_kind
+
 static func _build_adjacency(layout) -> Dictionary:
 	var adjacency := {}
 	for road_edge in layout.road_edges:
@@ -166,7 +176,10 @@ static func _is_structural_node(layout, node_id: int) -> bool:
 	var road_node = layout.get_road_node(node_id)
 	if road_node == null:
 		return false
-	return road_node.connected_edge_ids.size() != 2
+	var intersection_kind := get_node_intersection_kind(layout, node_id)
+	if intersection_kind == CityRoadNodeDataScript.IntersectionKind.NONE:
+		return road_node.connected_edge_ids.size() != 2
+	return intersection_kind != CityRoadNodeDataScript.IntersectionKind.STRAIGHT
 
 static func _dedupe_node_ids(node_ids: Array[int]) -> Array[int]:
 	var result: Array[int] = []

@@ -1,6 +1,9 @@
 extends Node2D
 ## Renders the procedural city layout, routes, active incidents, and hover highlights.
 
+const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
+const CityRoadNodeDataScript := preload("res://scripts/data/city_road_node_data.gd")
+
 const DISTRICT_COLORS := {
 	DistrictData.DistrictType.RESIDENTIAL: Color("6b8f71"),
 	DistrictData.DistrictType.COMMERCIAL: Color("9d7f4f"),
@@ -26,6 +29,7 @@ const DEBUG_PRIMARY_COLOR := Color(0.35, 0.86, 1.0, 0.96)
 const DEBUG_SECONDARY_COLOR := Color(0.42, 0.62, 1.0, 0.92)
 const DEBUG_HOTSPOT_COLOR := Color(1.0, 0.78, 0.28, 0.96)
 const DEBUG_PROBE_COLOR := Color(0.94, 0.46, 1.0, 0.96)
+const DEBUG_INTERSECTION_COLOR := Color(0.40, 1.0, 0.58, 0.96)
 
 @onready var districts_node: Node2D = $Districts
 @onready var buildings_node: Node2D = $Buildings
@@ -1027,6 +1031,7 @@ func _refresh_debug_overlay() -> void:
 
 	for district: DistrictData in DistrictManager.get_all_districts():
 		_add_debug_nodes_for_district(district)
+	_add_debug_intersection_nodes()
 
 func _add_debug_nodes_for_district(district: DistrictData) -> void:
 	var added_probe_nodes: Array[int] = []
@@ -1046,6 +1051,31 @@ func _add_debug_nodes_for_district(district: DistrictData) -> void:
 			continue
 		added_probe_nodes.append(node_id)
 		_create_debug_marker(node_id, DEBUG_PROBE_COLOR, "A")
+
+func _add_debug_intersection_nodes() -> void:
+	var layout = DistrictManager.get_current_layout()
+	if layout == null:
+		return
+	for road_node in layout.road_nodes:
+		if road_node == null:
+			continue
+		var text := _get_intersection_debug_label(CityNavigationScript.get_node_intersection_kind(layout, road_node.node_id))
+		if not text.is_empty():
+			_create_debug_marker(road_node.node_id, DEBUG_INTERSECTION_COLOR, text)
+
+func _get_intersection_debug_label(intersection_kind: int) -> String:
+	match intersection_kind:
+		CityRoadNodeDataScript.IntersectionKind.END:
+			return "E"
+		CityRoadNodeDataScript.IntersectionKind.BEND:
+			return "B"
+		CityRoadNodeDataScript.IntersectionKind.T_JUNCTION:
+			return "T"
+		CityRoadNodeDataScript.IntersectionKind.CROSSROAD:
+			return "X"
+		CityRoadNodeDataScript.IntersectionKind.MULTIWAY:
+			return "M"
+	return ""
 
 func _create_debug_marker(node_id: int, color: Color, text: String) -> void:
 	var layout = DistrictManager.get_current_layout()

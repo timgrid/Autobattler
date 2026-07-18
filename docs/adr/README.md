@@ -18,6 +18,7 @@ Use ADRs when a decision changes:
   - `0006-street-hierarchy-and-patrol-access.md`
   - `0007-canonical-seeded-city-layouts.md`
   - `0008-road-graph-patrol-and-pursuit-flow.md`
+  - `0011-at-grade-road-intersection-semantics.md`
 
 ## Status Values
 - `Proposed`

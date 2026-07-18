@@ -2,6 +2,10 @@ extends "res://tests/smoke/test_base.gd"
 
 const CityLayoutGeneratorScript := preload("res://scripts/systems/city_layout_generator.gd")
 const RepositoryScript := preload("res://scripts/utils/city_layout_repository.gd")
+const CityLayoutDataScript := preload("res://scripts/data/city_layout_data.gd")
+const CityRoadNodeDataScript := preload("res://scripts/data/city_road_node_data.gd")
+const CityRoadTopologyScript := preload("res://scripts/utils/city_road_topology.gd")
+const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
 
 const REQUIRED_LANDMARK_IDS := [
 	"barracks",
@@ -95,6 +99,7 @@ func _run() -> void:
 
 	_check_districts(layout_a)
 	_check_road_graph(layout_a)
+	_check_at_grade_intersection_semantics()
 	_check_landmarks(layout_a)
 	_check_no_core_overlap(layout_a)
 	_check_arterial_backbone(layout_a)
@@ -208,6 +213,94 @@ func _check_road_graph(layout) -> void:
 	for required_class in ["arterial", "street", "alley"]:
 		_assert(required_class in seen_road_classes, "Generated layout should include road class '%s'." % required_class)
 	_assert(arterial_count >= 8, "Generated layout should expose a meaningful arterial backbone.")
+
+func _check_at_grade_intersection_semantics() -> void:
+	var cross_layout = _build_topology_test_layout([
+		_make_test_road(Vector2(0, 50), Vector2(100, 50)),
+		_make_test_road(Vector2(50, 0), Vector2(50, 100)),
+	])
+	var cross_node = _find_node_at(cross_layout, Vector2(50, 50))
+	_assert(cross_node != null, "At-grade X crossing should insert a shared road node.")
+	if cross_node:
+		_assert(cross_node.intersection_kind == CityRoadNodeDataScript.IntersectionKind.CROSSROAD, "At-grade X crossing should classify as CROSSROAD.")
+		_assert(cross_node.connected_edge_ids.size() == 4, "At-grade X crossing should expose four incident edges.")
+	var left_node = _find_node_at(cross_layout, Vector2(0, 50))
+	var top_node = _find_node_at(cross_layout, Vector2(50, 0))
+	if left_node and top_node and cross_node:
+		var cross_path: Array[int] = CityNavigationScript.find_path_node_ids(cross_layout, left_node.node_id, top_node.node_id)
+		_assert(cross_node.node_id in cross_path, "Navigation should traverse the shared X-crossing node.")
+	_assert_topology_edges(cross_layout)
+
+	var tee_layout = _build_topology_test_layout([
+		_make_test_road(Vector2(0, 50), Vector2(100, 50)),
+		_make_test_road(Vector2(50, 50), Vector2(50, 0)),
+	])
+	var tee_node = _find_node_at(tee_layout, Vector2(50, 50))
+	_assert(tee_node != null, "Road endpoint touching a segment should become a shared node.")
+	if tee_node:
+		_assert(tee_node.intersection_kind == CityRoadNodeDataScript.IntersectionKind.T_JUNCTION, "Endpoint-on-segment crossing should classify as T_JUNCTION.")
+		_assert(tee_node.connected_edge_ids.size() == 3, "T junction should expose three incident edges.")
+	_assert_topology_edges(tee_layout)
+
+	var bend_layout = _build_topology_test_layout([
+		{
+			"points": PackedVector2Array([Vector2(0, 0), Vector2(50, 0), Vector2(50, 50)]),
+			"road_class": "street",
+			"role": "test",
+		},
+	])
+	var bend_node = _find_node_at(bend_layout, Vector2(50, 0))
+	var end_node = _find_node_at(bend_layout, Vector2(0, 0))
+	_assert(bend_node != null and bend_node.intersection_kind == CityRoadNodeDataScript.IntersectionKind.BEND, "Sharp degree-two turn should classify as BEND.")
+	_assert(end_node != null and end_node.intersection_kind == CityRoadNodeDataScript.IntersectionKind.END, "Degree-one road node should classify as END.")
+
+	var bridge_layout = _build_topology_test_layout([
+		_make_test_road(Vector2(0, 50), Vector2(100, 50)),
+		{
+			"points": PackedVector2Array([Vector2(50, 0), Vector2(50, 100)]),
+			"road_class": "arterial",
+			"role": "test_bridge",
+			"is_bridge": true,
+			"bridge_tier": "major",
+		},
+	])
+	_assert(_find_node_at(bridge_layout, Vector2(50, 50)) == null, "Bridge-over-road crossing should not create an at-grade node.")
+	var bridge_left = _find_node_at(bridge_layout, Vector2(0, 50))
+	var bridge_top = _find_node_at(bridge_layout, Vector2(50, 0))
+	if bridge_left and bridge_top:
+		_assert(CityNavigationScript.find_path_node_ids(bridge_layout, bridge_left.node_id, bridge_top.node_id).is_empty(), "Bridge-over-road crossing should remain disconnected in the graph.")
+	_assert_topology_edges(bridge_layout)
+
+func _build_topology_test_layout(records: Array[Dictionary]):
+	var normalized_records := CityRoadTopologyScript.split_at_grade_intersections(records)
+	var generator := CityLayoutGeneratorScript.new()
+	var graph_data := generator._build_road_graph(normalized_records)
+	var layout = CityLayoutDataScript.new()
+	layout.road_nodes = graph_data.get("nodes", [])
+	layout.road_edges = graph_data.get("edges", [])
+	CityRoadTopologyScript.classify_intersections(layout.road_nodes, layout.road_edges)
+	return layout
+
+func _make_test_road(start: Vector2, end: Vector2) -> Dictionary:
+	return {
+		"points": PackedVector2Array([start, end]),
+		"road_class": "street",
+		"role": "test",
+	}
+
+func _find_node_at(layout, position: Vector2, tolerance: float = 0.1):
+	for road_node in layout.road_nodes:
+		if road_node and road_node.position.distance_to(position) <= tolerance:
+			return road_node
+	return null
+
+func _assert_topology_edges(layout) -> void:
+	var seen_pairs: Array[String] = []
+	for road_edge in layout.road_edges:
+		_assert(road_edge.length > 0.0, "Topology normalization should not create zero-length edges.")
+		var pair_key := _ordered_edge_pair_key(road_edge.from_node_id, road_edge.to_node_id)
+		_assert(pair_key not in seen_pairs, "Topology normalization should not create duplicate endpoint pairs.")
+		seen_pairs.append(pair_key)
 
 func _check_landmarks(layout) -> void:
 	var landmark_ids: Array[String] = []
@@ -334,6 +427,7 @@ func _check_periphery_character(layout) -> void:
 		_assert(slum_periphery_count >= 2, "Slum-heavy preset should expose multiple outer slum pockets.")
 
 func _check_canonical_layout_resource(layout) -> void:
+	_assert(layout.generator_version >= RepositoryScript.MIN_LAYOUT_VERSION, "Canonical layout should persist the current topology generator version.")
 	_assert(layout.preset_id == "compact_port_city", "Canonical layout should remain aligned with the default compact_port_city preset.")
 	_assert(layout.water_archetype == "coast", "Canonical layout should persist the default compact port water archetype.")
 	_assert(layout.density_profile == "waterfront_pressure", "Canonical layout should persist the default compact port density profile.")
@@ -362,7 +456,13 @@ func _check_canonical_layout_resource(layout) -> void:
 func _check_layout_repairs(layout) -> void:
 	for road_edge in layout.road_edges:
 		if road_edge.road_class in ["street", "alley", "trail"]:
-			_assert(road_edge.length >= 24.0, "Repair pass should prune degenerate short minor roads.")
+			var from_node = layout.get_road_node(road_edge.from_node_id)
+			var to_node = layout.get_road_node(road_edge.to_node_id)
+			var touches_intersection: bool = (
+				from_node != null and from_node.connected_edge_ids.size() >= 3
+				or to_node != null and to_node.connected_edge_ids.size() >= 3
+			)
+			_assert(road_edge.length >= 24.0 or touches_intersection, "Minor roads may be short only when split by a real intersection.")
 
 	for periphery_layout in layout.periphery_layouts:
 		if periphery_layout.boundary_points.size() < 3:

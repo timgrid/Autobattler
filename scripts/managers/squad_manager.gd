@@ -316,6 +316,151 @@ func deserialize_all(data: Array) -> void:
 		if s.id >= _next_id:
 			_next_id = s.id + 1
 
+func reconcile_graph_state(migrate_graph: bool) -> void:
+	var layout = DistrictManager.get_current_layout()
+	if layout == null:
+		return
+
+	for squad: SquadData in _squads.values():
+		_reconcile_squad_graph_state(squad, layout, migrate_graph)
+	_reconcile_incident_assignments()
+
+func _reconcile_squad_graph_state(squad: SquadData, layout, migrate_graph: bool) -> void:
+	if squad.current_status == SquadData.SquadStatus.IDLE:
+		return
+
+	if squad.current_status == SquadData.SquadStatus.EN_ROUTE:
+		if migrate_graph or not _has_valid_travel_graph(squad, layout):
+			if not _rebuild_travel_graph(squad, layout):
+				_release_invalid_travel_assignment(squad, layout)
+		return
+
+	if squad.assignment_type == SquadData.AssignmentType.PATROL:
+		var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
+		if route == null or route.path_node_ids.is_empty():
+			_set_squad_idle(squad)
+			return
+		if migrate_graph or layout.get_road_node(squad.current_node_id) == null:
+			var patrol_position := _get_saved_world_position(squad)
+			if patrol_position == Vector2.ZERO:
+				patrol_position = route.get_position_at(squad.patrol_progress)
+			var nearest_node_id := CityNavigationScript.get_nearest_node_id(layout, patrol_position)
+			if nearest_node_id >= 0:
+				squad.current_node_id = nearest_node_id
+				squad.current_world_position = layout.get_road_node_position(nearest_node_id)
+			squad.patrol_progress = route.get_progress_for_position(patrol_position)
+		return
+
+	if migrate_graph or layout.get_road_node(squad.current_node_id) == null:
+		var nearest_node_id := CityNavigationScript.get_nearest_node_id(layout, _get_saved_world_position(squad))
+		if nearest_node_id >= 0:
+			squad.current_node_id = nearest_node_id
+			squad.current_world_position = layout.get_road_node_position(nearest_node_id)
+
+func _has_valid_travel_graph(squad: SquadData, layout) -> bool:
+	if squad.travel_node_ids.size() < 2:
+		return false
+	for node_id in squad.travel_node_ids:
+		if layout.get_road_node(node_id) == null:
+			return false
+	return squad.travel_path_positions.size() >= 2
+
+func _rebuild_travel_graph(squad: SquadData, layout) -> bool:
+	var start_position := _get_saved_world_position(squad)
+	var destination := _get_travel_destination(squad)
+	if start_position == Vector2.ZERO or destination == Vector2.ZERO:
+		return false
+
+	var start_node_id := CityNavigationScript.get_nearest_node_id(layout, start_position)
+	var destination_node_id := CityNavigationScript.get_nearest_node_id(layout, destination)
+	if start_node_id < 0 or destination_node_id < 0:
+		return false
+
+	var node_ids: Array[int] = CityNavigationScript.find_path_node_ids(layout, start_node_id, destination_node_id)
+	if node_ids.is_empty():
+		return false
+
+	squad.current_node_id = start_node_id
+	squad.current_world_position = layout.get_road_node_position(start_node_id)
+	squad.travel_node_ids = node_ids
+	squad.travel_path_positions = CityNavigationScript.build_positions_for_node_ids(layout, node_ids)
+	squad.travel_progress = 0.0
+	return squad.travel_path_positions.size() >= 1
+
+func _get_travel_destination(squad: SquadData) -> Vector2:
+	if squad.target_investigation_id >= 0:
+		var investigation: InvestigationData = InvestigationManager.get_investigation(squad.target_investigation_id)
+		if investigation:
+			return investigation.location
+	if squad.target_crime_id >= 0:
+		var crime: CrimeEvent = CrimeManager.get_crime(squad.target_crime_id)
+		if crime:
+			return crime.location
+	if squad.resume_patrol_after_response and squad.patrol_route_id >= 0:
+		var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
+		if route:
+			return route.get_position_at(squad.patrol_progress)
+	return Vector2.ZERO
+
+func _get_saved_world_position(squad: SquadData) -> Vector2:
+	if squad.current_world_position != Vector2.ZERO:
+		return squad.current_world_position
+	if not squad.travel_path_positions.is_empty():
+		return squad.get_travel_position()
+	return Vector2.ZERO
+
+func _release_invalid_travel_assignment(squad: SquadData, layout) -> void:
+	if squad.target_investigation_id >= 0:
+		InvestigationManager.on_squad_recalled(squad.id)
+	elif squad.target_crime_id >= 0:
+		CrimeManager.on_squad_recalled(squad.id)
+
+	if squad.resume_patrol_after_response and squad.patrol_route_id >= 0:
+		var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
+		if route and not route.path_node_ids.is_empty():
+			squad.assignment_type = SquadData.AssignmentType.PATROL
+			squad.current_status = SquadData.SquadStatus.ON_DUTY
+			squad.patrol_progress = route.get_progress_for_position(squad.current_world_position)
+			var nearest_node_id := CityNavigationScript.get_nearest_node_id(layout, squad.current_world_position)
+			if nearest_node_id >= 0:
+				squad.current_node_id = nearest_node_id
+				squad.current_world_position = layout.get_road_node_position(nearest_node_id)
+			_clear_travel_state(squad)
+			return
+
+	_set_squad_idle(squad)
+
+func _set_squad_idle(squad: SquadData) -> void:
+	squad.assignment_type = SquadData.AssignmentType.IDLE
+	squad.current_status = SquadData.SquadStatus.IDLE
+	squad.patrol_route_id = -1
+	squad.patrol_progress = 0.0
+	squad.current_node_id = -1
+	squad.current_world_position = Vector2.ZERO
+	_clear_travel_state(squad)
+
+func _reconcile_incident_assignments() -> void:
+	for crime: CrimeEvent in CrimeManager.get_all_crimes():
+		if crime.responding_squad_id < 0:
+			continue
+		var crime_squad: SquadData = get_squad(crime.responding_squad_id)
+		if crime_squad == null or (
+			crime_squad.target_crime_id != crime.id
+			and not (crime_squad.assignment_type == SquadData.AssignmentType.RAID and crime_squad.current_status == SquadData.SquadStatus.EN_ROUTE)
+		):
+			crime.responding_squad_id = -1
+			if crime.status == CrimeEvent.CrimeStatus.IN_PROGRESS:
+				crime.status = CrimeEvent.CrimeStatus.DETECTED
+
+	for investigation: InvestigationData in InvestigationManager.active_investigations:
+		if investigation.assigned_squad_id < 0:
+			continue
+		var investigation_squad: SquadData = get_squad(investigation.assigned_squad_id)
+		if investigation_squad == null or investigation_squad.assignment_type != SquadData.AssignmentType.INVESTIGATE:
+			investigation.assigned_squad_id = -1
+			if investigation.current_phase == InvestigationData.InvestigationPhase.GATHERING_CLUES:
+				investigation.current_phase = InvestigationData.InvestigationPhase.OPENED
+
 func _clear_travel_state(squad: SquadData) -> void:
 	squad.travel_node_ids.clear()
 	squad.travel_path_positions.clear()

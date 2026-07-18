@@ -43,14 +43,17 @@ Use this list after every non-trivial LLM patch.
 - `EN_ROUTE` squads render on the map without falling back to off-road positions.
 - Crime and investigation overlays do not offer duplicate dispatch while a squad is already assigned.
 - Runtime debug overlay still toggles without breaking map interaction.
+	- F3 shows `E`/`B`/`T`/`X`/`M` only for graph semantic nodes; ordinary straight-through nodes remain unmarked.
 - Generator preview still renders district access markers after regeneration.
 - Periphery visuals and gate/wall landmarks still render without collapsing hover or route overlays.
 - Save/load: save a planning state, load it from the HUD, and confirm no duplicate guards, routes, or crimes appear.
 - Training save/load: save with an active training session, load it, confirm the skill and remaining hours resume, then confirm a new campaign clears the session.
 - Legacy save fixture: run the static `legacy_v1_missing_optional_fields.json` suite; confirm missing training/story/trait/equipment/schedule/travel fields use safe defaults, then re-save and reload it.
+	- Topology save fixture: run `legacy_v21_graph_topology.json`; confirm routes and EN_ROUTE crime/investigation squads migrate to current graph IDs, preserve target ownership, and stay stable after re-save/reload.
 - UI reload: keep a non-default ManagementPanel tab open, load a save, confirm the tab/collapse state remains, its detail modal closes, and HUD/roster/map markers match the save.
 - ManagementPanel tabs: traverse all nine subtabs and open a guard detail from the roster bar; each tab must render and roster selection must return to the guard list.
 - Squad dispatch: send one squad to a crime and one to an investigation; both must show `EN_ROUTE` before arrival.
+	- Road topology: verify synthetic X and T crossings route through a shared node, while a bridge-over-road crossing remains disconnected.
 - Patrol return: intercept a detected crime from patrol and confirm the squad returns to `ON_DUTY` patrol.
 - Day report: run a full day, review the report, and continue into planning.
 - Dilemma: trigger random and story dilemmas, including both in the same day tick; confirm they are shown one by one, each selected effect applies, the queue resumes an active simulation without overriding a manual pause, and load/new campaign dismisses stale popup state.
