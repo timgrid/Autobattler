@@ -4,6 +4,10 @@ var gangs: Array[GangData] = []
 
 func _ready():
 	EventBus.day_started.connect(_on_day_started)
+	setup_default_gangs()
+
+func setup_default_gangs() -> void:
+	gangs.clear()
 	_generate_starting_gangs()
 
 func _generate_starting_gangs():

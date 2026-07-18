@@ -1,0 +1,96 @@
+{
+	"version": "0.9",
+	"save_date": "2026-04-01T00:00:00",
+	"game_state": {
+		"current_day": 7,
+		"current_hour": 14,
+		"total_crimes_resolved": 3,
+		"total_guards_lost": 0,
+		"reputation": 45.0
+	},
+	"guards": [
+		{
+			"id": 1,
+			"guard_name": "Legacy Captain",
+			"strength": 7,
+			"perception": 6,
+			"endurance": 6,
+			"current_hp": 100,
+			"max_hp": 100,
+			"fatigue": 0.2,
+			"morale": 70.0,
+			"status": 6,
+			"daily_wage": 4,
+			"squad_id": 1
+		},
+		{
+			"id": 2,
+			"guard_name": "Legacy Patrol",
+			"strength": 5,
+			"perception": 7,
+			"endurance": 5,
+			"current_hp": 100,
+			"max_hp": 100,
+			"fatigue": 0.1,
+			"morale": 68.0,
+			"status": 0,
+			"daily_wage": 3,
+			"squad_id": 1
+		}
+	],
+	"squads": [
+		{
+			"id": 1,
+			"squad_name": "Legacy Watch",
+			"commander_id": 1,
+			"member_ids": [1, 2],
+			"assignment_type": 0,
+			"patrol_route_id": 1,
+			"current_status": 0,
+			"patrol_progress": 0.0,
+			"patrol_direction": 1
+		}
+	],
+	"routes": [
+		{
+			"id": 1,
+			"route_name": "Legacy Foot Patrol",
+			"waypoints": [
+				{"x": 100.0, "y": 100.0},
+				{"x": 200.0, "y": 180.0}
+			],
+			"is_loop": true,
+			"covered_district_ids": [0]
+		}
+	],
+	"districts": [
+		{
+			"id": 0,
+			"district_name": "Legacy Ward",
+			"district_type": 0,
+			"base_crime_rate": 0.3,
+			"current_crime_rate": 0.25,
+			"population": 500,
+			"wealth_level": 3,
+			"patrol_coverage": 0.2,
+			"reputation": 48.0,
+			"map_pos_x": 50.0,
+			"map_pos_y": 50.0,
+			"map_size_x": 250.0,
+			"map_size_y": 200.0,
+			"waypoints": [
+				{"x": 150.0, "y": 120.0}
+			]
+		}
+	],
+	"crimes": [],
+	"investigations": {},
+	"gangs": [],
+	"events": [],
+	"economy": {
+		"gold": 120
+	},
+	"stats": {},
+	"factions": [],
+	"buildings": []
+}

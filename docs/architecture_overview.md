@@ -74,6 +74,10 @@ Keep managers authoritative. Systems should not become hidden state stores.
 ## Persistence
 `SaveManager` serializes the main manager state and active system state into JSON under `user://saves/`. `TrainingSystem` persists active sessions as `training.slots`; a guard's `TRAINING` status alone cannot resume a session because the skill and remaining hours are separate state. Missing or invalid training data normalizes that status to `HEALTHY`. Smoke suites pass an explicit test-only save root under `.test-runs/`; production saves never use that path. Save changes should preserve compatibility for missing keys and default values.
 
+Personnel data is part of that persistence boundary: traits, hidden traits, equipment, fatigue, morale, squad schedules, and graph-travel fields restore defensively. The shipped `pious` trait doubles the high-standing Church blessing, and the crossbow uses the `crossbow` ability id so it trains archery. A fresh campaign resets old serializable state before recreating default factions, buildings, and gangs; loading a save never performs that bootstrap.
+
+Narrative state is split deliberately: factions, gangs, global events, and story-chain progress serialize with the campaign, while the currently displayed dilemma and its FIFO queue are transient UI state. A load or new campaign dismisses the popup and leaves the simulation in paused planning.
+
 ## Testing Boundary
 Smoke tests should assert invariants at the manager/autoload boundary: game boot, default districts, generated guards, patrol routes, crimes, and save/load roundtrips.
 

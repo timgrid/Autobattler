@@ -1,3 +1,7 @@
+# Статус: исторический снимок, не backlog
+
+Этот аудит фиксирует состояние Sprint 7 на 1 апреля 2026 года. Для текущих контрактов, архитектуры, release-проверок и планов используйте `docs/contracts.md`, `docs/architecture_overview.md`, `docs/regression_checklist.md` и `docs/post_m5_backlog.md`.
+
 # City Guard Manager — Полный аудит проекта
 **Дата:** 1 апреля 2026  
 **Версия:** Sprint 7 завершён  

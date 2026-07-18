@@ -210,9 +210,17 @@ func _apply_daily_effects(day: int) -> void:
 	# Church morale bonus every 3 days
 	var church := get_faction("church")
 	if church and church.standing >= 70 and day % 3 == 0:
+		var pious_count := 0
 		for guard in GuardManager.get_alive_guards():
-			guard.morale = minf(guard.morale + 5.0, 100.0)
-		EventBus.notification_requested.emit("⛪ Церковь благословляет стражу: +5 мораль", "success")
+			var morale_bonus := 5.0
+			if "pious" in guard.traits:
+				morale_bonus *= 2.0
+				pious_count += 1
+			guard.morale = minf(guard.morale + morale_bonus, 100.0)
+		var notification := "⛪ Церковь благословляет стражу: +5 мораль"
+		if pious_count > 0:
+			notification += " (набожные: +10)"
+		EventBus.notification_requested.emit(notification, "success")
 
 	# Church penalty
 	if church and church.standing < 30:
