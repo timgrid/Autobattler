@@ -80,6 +80,19 @@ This file records stable public contracts that LLM-driven changes should preserv
   - `serialize_all()` and `deserialize_all(data)` are the persistence boundary for those slots; guard status alone is not enough to resume training.
   - A valid restored slot sets its guard to `TRAINING`; missing, malformed, or orphaned slots normalize prior `TRAINING` status to `HEALTHY`.
   - Starting a new campaign clears all active training slots.
+- `GangManager`
+  - A fresh campaign recreates the default gangs after clearing old serialized state.
+  - Loading a saved campaign restores only the saved gang list; `game_loaded` must not create extra gangs.
+- `StoryManager`
+  - Story chains persist their trigger and current-step state; faction, gang, event, and story data must round-trip together through `SaveManager`.
+  - A story step must set its active dilemma id for every presentation, even after the `dilemma_resolved` listener was previously connected.
+  - Runtime dilemma presentation is intentionally transient: load/new game clears the popup and queue rather than restoring a stale choice.
+
+## Personnel Contracts
+- Every trait and non-empty `EquipmentData.special_ability` exposed by shipped presets must have a runtime effect and deterministic smoke coverage.
+- `pious` doubles the morale gained from the existing high-standing Church blessing: +10 total instead of the standard +5.
+- `EquipmentPresets.crossbow()` uses the existing `crossbow` ability id, so combat and skill resolution award `archery` XP.
+- Guard traits, hidden traits, equipment, fatigue, morale, squad schedule, and graph-travel fields remain backward-compatible during deserialization when older saves omit them.
 
 ## State-Machine Contracts
 Use named states for multi-step flows. At minimum, document:

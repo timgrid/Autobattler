@@ -28,6 +28,7 @@ func _run() -> void:
 	_assert_condition(CrimeManager.has_method("get_active_crimes"), "CrimeManager should expose get_active_crimes().")
 	_assert_condition(DistrictManager.has_method("get_all_districts"), "DistrictManager should expose get_all_districts().")
 	_assert_condition(FactionManager.has_method("get_all_factions"), "FactionManager should expose get_all_factions().")
+	_assert_condition(GangManager.has_method("setup_default_gangs"), "GangManager should expose setup_default_gangs().")
 	_assert_condition(BuildingManager.has_method("get_all_buildings"), "BuildingManager should expose get_all_buildings().")
 
 	_assert_condition(GameManager.state == GameManager.GameState.PLANNING, "Fresh boot should leave GameManager in PLANNING.")

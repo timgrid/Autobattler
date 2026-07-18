@@ -54,6 +54,7 @@ static func crossbow() -> EquipmentData:
 	item.perception_bonus = 2
 	item.is_lethal = true
 	item.speed_modifier = 0.85
+	item.special_ability = "crossbow"
 	return item
 
 # --- Armor presets ---
@@ -173,4 +174,3 @@ static func get_shop_armor() -> Array[EquipmentData]:
 
 static func get_shop_accessories() -> Array[EquipmentData]:
 	return [lantern(), whistle(), handcuffs(), healing_potion(), spyglass(), holy_symbol()]
-

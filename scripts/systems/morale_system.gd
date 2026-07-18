@@ -82,13 +82,17 @@ func daily_check(day: int) -> void:
 				EventBus.notification_requested.emit("💰 %s украл 5 золотых!" % guard.guard_name, "warning")
 
 		if guard.morale < 15.0:
-			var desert_chance = (15.0 - guard.morale) * 0.005 # 7.5% max
-			
-			if "loyal" in guard.traits:
-				desert_chance *= 0.1
-				
-			if randf() < desert_chance:
+			if randf() < _get_desertion_chance(guard):
 				_desert(guard)
+
+func _get_desertion_chance(guard: GuardData) -> float:
+	if guard == null or guard.morale >= 15.0:
+		return 0.0
+
+	var desert_chance := (15.0 - guard.morale) * 0.005 # 7.5% max
+	if "loyal" in guard.traits:
+		desert_chance *= 0.1
+	return desert_chance
 
 func _check_desertion(guard: GuardData) -> void:
 	if guard.morale < 10.0 and randf() < 0.2:

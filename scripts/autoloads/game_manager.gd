@@ -32,6 +32,7 @@ func reset_campaign_state() -> void:
 	CrimeManager.deserialize_all([])
 	InvestigationManager.deserialize_all({})
 	GangManager.deserialize_all([])
+	GangManager.setup_default_gangs()
 	EventManager.deserialize_all([])
 	EconomyManager.deserialize_all({})
 	StatsTracker.deserialize_all({})

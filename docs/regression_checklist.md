@@ -47,6 +47,7 @@ Use this list after every non-trivial LLM patch.
 - Periphery visuals and gate/wall landmarks still render without collapsing hover or route overlays.
 - Save/load: save a planning state, load it from the HUD, and confirm no duplicate guards, routes, or crimes appear.
 - Training save/load: save with an active training session, load it, confirm the skill and remaining hours resume, then confirm a new campaign clears the session.
+- Legacy save fixture: run the static `legacy_v1_missing_optional_fields.json` suite; confirm missing training/story/trait/equipment/schedule/travel fields use safe defaults, then re-save and reload it.
 - UI reload: keep a non-default ManagementPanel tab open, load a save, confirm the tab/collapse state remains, its detail modal closes, and HUD/roster/map markers match the save.
 - ManagementPanel tabs: traverse all nine subtabs and open a guard detail from the roster bar; each tab must render and roster selection must return to the guard list.
 - Squad dispatch: send one squad to a crime and one to an investigation; both must show `EN_ROUTE` before arrival.
@@ -56,6 +57,9 @@ Use this list after every non-trivial LLM patch.
 - Story reset: advance a story step, start a new campaign, and confirm no prior chain or completed-story state carries over.
 - Roster selection: select a guard from the roster bar, open its detail view, and switch tabs without a stale selection.
 - Personnel systems: verify day/night squad schedules, patrol fatigue and rest, a full eight-hour training cycle, and squad morale equipment bonus.
+- Personnel effects: verify all shipped traits and equipment abilities, including the doubled pious Church blessing and crossbow archery XP.
+- Narrative persistence: resolve a story choice that affects gold, faction standing, reputation, morale, and gang intel; save/load it with an active event and a pending next story step.
+- Release candidate: follow `docs/release/rc1_30_day_playthrough.md` on desktop; do not substitute the automated 30-day suite for its manual evidence.
 
 ## Verification Command
 Run:
