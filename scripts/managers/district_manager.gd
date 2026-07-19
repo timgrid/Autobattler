@@ -37,6 +37,28 @@ func get_all_districts() -> Array[DistrictData]:
 func get_current_layout():
 	return _current_layout
 
+func get_layout_identity() -> Dictionary:
+	if _current_layout == null:
+		return {}
+	return {
+		"generator_version": int(_current_layout.generator_version),
+		"seed": int(_current_layout.seed),
+		"preset_id": String(_current_layout.preset_id),
+		"water_archetype": String(_current_layout.water_archetype),
+		"density_profile": String(_current_layout.density_profile),
+		"fragment_mode": String(_current_layout.fragment_mode),
+		"enclosure_mode": String(_current_layout.enclosure_mode),
+	}
+
+func matches_layout_identity(saved_identity: Dictionary) -> bool:
+	if saved_identity.is_empty() or _current_layout == null:
+		return false
+	var current_identity := get_layout_identity()
+	for key in current_identity:
+		if not saved_identity.has(key) or saved_identity[key] != current_identity[key]:
+			return false
+	return true
+
 func get_layout_annotation_state():
 	return _layout_annotation_state
 

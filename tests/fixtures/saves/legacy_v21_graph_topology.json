@@ -1,0 +1,101 @@
+{
+	"version": "1.0",
+	"save_date": "2026-07-01T12:00:00",
+	"layout_identity": {
+		"generator_version": 21,
+		"seed": 642531,
+		"preset_id": "compact_port_city",
+		"water_archetype": "coast",
+		"density_profile": "waterfront_pressure",
+		"fragment_mode": "none",
+		"enclosure_mode": "none"
+	},
+	"game_state": {
+		"current_day": 15,
+		"current_hour": 9,
+		"total_crimes_resolved": 4,
+		"total_guards_lost": 0,
+		"reputation": 52.0
+	},
+	"guards": [
+		{"id": 1, "guard_name": "Topology Captain", "strength": 7, "perception": 6, "endurance": 6, "current_hp": 100, "max_hp": 100, "fatigue": 0.1, "morale": 72.0, "status": 0, "daily_wage": 4, "squad_id": 1},
+		{"id": 2, "guard_name": "Topology Patrol", "strength": 6, "perception": 6, "endurance": 5, "current_hp": 100, "max_hp": 100, "fatigue": 0.2, "morale": 70.0, "status": 0, "daily_wage": 3, "squad_id": 1},
+		{"id": 3, "guard_name": "Topology Investigator", "strength": 5, "perception": 8, "endurance": 5, "current_hp": 100, "max_hp": 100, "fatigue": 0.1, "morale": 73.0, "status": 0, "daily_wage": 3, "squad_id": 2},
+		{"id": 4, "guard_name": "Topology Scout", "strength": 5, "perception": 7, "endurance": 6, "current_hp": 100, "max_hp": 100, "fatigue": 0.1, "morale": 71.0, "status": 0, "daily_wage": 3, "squad_id": 2}
+	],
+	"squads": [
+		{
+			"id": 1,
+			"squad_name": "Legacy Intercept",
+			"commander_id": 1,
+			"member_ids": [1, 2],
+			"assignment_type": 5,
+			"patrol_route_id": 1,
+			"schedule": 0,
+			"current_status": 1,
+			"patrol_progress": 0.35,
+			"patrol_direction": 1,
+			"current_node_id": 901,
+			"current_world_position_x": 503.80896,
+			"current_world_position_y": 123.28247,
+			"travel_node_ids": [901, 902, 903],
+			"travel_path_positions": [{"x": 503.80896, "y": 123.28247}, {"x": 636.10376, "y": 237.79234}],
+			"travel_progress": 0.35,
+			"target_investigation_id": -1,
+			"target_crime_id": 42,
+			"resume_patrol_after_response": true
+		},
+		{
+			"id": 2,
+			"squad_name": "Legacy Investigation",
+			"commander_id": 3,
+			"member_ids": [3, 4],
+			"assignment_type": 3,
+			"patrol_route_id": -1,
+			"schedule": 0,
+			"current_status": 1,
+			"patrol_progress": 0.0,
+			"patrol_direction": 1,
+			"current_node_id": 904,
+			"current_world_position_x": 503.80896,
+			"current_world_position_y": 123.28247,
+			"travel_node_ids": [904, 905, 906],
+			"travel_path_positions": [{"x": 503.80896, "y": 123.28247}, {"x": 554.8311, "y": 390.53772}],
+			"travel_progress": 0.2,
+			"target_investigation_id": 43,
+			"target_crime_id": -1,
+			"resume_patrol_after_response": false
+		}
+	],
+	"routes": [
+		{
+			"id": 1,
+			"route_name": "Legacy Graph Patrol",
+			"node_ids": [701, 702, 703],
+			"path_node_ids": [701, 702, 703],
+			"waypoints": [{"x": 503.80896, "y": 123.28247}, {"x": 636.10376, "y": 237.79234}, {"x": 554.8311, "y": 390.53772}],
+			"path_positions": [{"x": 503.80896, "y": 123.28247}, {"x": 636.10376, "y": 237.79234}, {"x": 554.8311, "y": 390.53772}],
+			"is_loop": true,
+			"covered_district_ids": [0]
+		}
+	],
+	"districts": [
+		{"id": 0, "district_name": "Legacy Topology Ward", "district_type": 0, "base_crime_rate": 0.3, "current_crime_rate": 0.25, "population": 500, "wealth_level": 3, "patrol_coverage": 0.2, "reputation": 48.0, "map_pos_x": 50.0, "map_pos_y": 50.0, "map_size_x": 250.0, "map_size_y": 200.0, "waypoints": [{"x": 500.0, "y": 150.0}]}
+	],
+	"crimes": [
+		{"id": 42, "crime_type": 0, "severity": 0, "status": 2, "district_id": 0, "location_x": 636.10376, "location_y": 237.79234, "day_occurred": 15, "hour_occurred": 8, "responding_squad_id": 1, "detection_difficulty": 0.5, "combat_difficulty": 0.3, "perpetrator_strength": 2, "perpetrator_count": 1, "reward_gold": 10, "reward_reputation": 5.0, "reward_xp": 15, "days_until_cold": -1, "days_active": 0}
+	],
+	"investigations": {
+		"active": [
+			{"investigation_id": 43, "title": "Legacy Crossing Inquiry", "description": "Migrated graph travel", "crime_type": "murder", "district": "Legacy Topology Ward", "location_x": 554.8311, "location_y": 390.53772, "current_phase": 0, "clues_required": 3, "clues_found": 0, "clue_descriptions": [], "day_opened": 15, "days_limit": 14, "days_elapsed": 0, "assigned_squad_id": 2}
+		],
+		"closed": []
+	},
+	"gangs": [],
+	"events": [],
+	"economy": {"gold": 180},
+	"stats": {},
+	"factions": [],
+	"buildings": [],
+	"stories": {}
+}

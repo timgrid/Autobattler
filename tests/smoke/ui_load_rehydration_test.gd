@@ -138,6 +138,13 @@ func _assert_map_rehydrated(game_world: Node, snapshot: Dictionary) -> void:
 	_assert_condition(patrol_routes.get_child_count() >= snapshot.active_squads, "CityMap should rebuild active squad markers after load.")
 	var expected_incident_markers: int = snapshot.crimes + snapshot.investigations
 	_assert_condition(crime_markers.get_child_count() == expected_incident_markers, "CityMap should rebuild crime and investigation markers after load.")
+	city_map.set("debug_overlay_enabled", true)
+	city_map.call("_refresh_debug_overlay")
+	var debug_overlay: Node = city_map.get_node("Districts/DebugOverlay")
+	_assert_condition(debug_overlay.get_child_count() > 0, "F3 debug overlay should render graph semantics after load.")
+	_assert_condition(_node_contains_one_of(debug_overlay, ["E", "B", "T", "X", "M"]), "F3 debug overlay should expose an intersection semantic label.")
+	city_map.set("debug_overlay_enabled", false)
+	city_map.call("_refresh_debug_overlay")
 
 func _assert_hud_and_roster_rehydrated(game_world: Node, snapshot: Dictionary) -> void:
 	var hud: Node = game_world.get_node("HUD")
@@ -197,6 +204,14 @@ func _node_contains_text(node: Node, expected_text: String) -> bool:
 		return true
 	for child in node.get_children():
 		if _node_contains_text(child, expected_text):
+			return true
+	return false
+
+func _node_contains_one_of(node: Node, expected_texts: Array[String]) -> bool:
+	if node is Label and (node as Label).text in expected_texts:
+		return true
+	for child in node.get_children():
+		if _node_contains_one_of(child, expected_texts):
 			return true
 	return false
 

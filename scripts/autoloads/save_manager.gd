@@ -2,7 +2,7 @@ extends Node
 ## Manages saving and loading game state to JSON files.
 
 const SAVE_DIR = "user://saves/"
-const SAVE_VERSION = "1.0"
+const SAVE_VERSION = "1.1"
 const AUTO_SAVE_SLOT = 99
 const AUTO_SAVE_INTERVAL = 3  # Auto-save every N days
 
@@ -13,6 +13,7 @@ func save_game(slot: int = 0) -> bool:
 	var data := {
 		"version": SAVE_VERSION,
 		"save_date": Time.get_datetime_string_from_system(),
+		"layout_identity": DistrictManager.get_layout_identity(),
 		"game_state": {
 			"current_day": TimeManager.current_day,
 			"current_hour": TimeManager.current_hour,
@@ -83,6 +84,15 @@ func load_game(slot: int = 0) -> bool:
 	GameManager.state = GameManager.GameState.PLANNING
 	ReputationManager.overall_reputation = gs.get("reputation", 50.0)
 
+	var saved_layout_identity: Dictionary = {}
+	var raw_layout_identity = data.get("layout_identity", {})
+	if raw_layout_identity is Dictionary:
+		saved_layout_identity = raw_layout_identity
+
+	# Layout must be available before graph-backed managers deserialize.
+	DistrictManager.deserialize_all(data.get("districts", []))
+	var migrate_graph := not DistrictManager.matches_layout_identity(saved_layout_identity)
+
 	# All managers
 	GuardManager.deserialize_all(data.get("guards", []))
 	var training_data: Dictionary = {}
@@ -90,11 +100,11 @@ func load_game(slot: int = 0) -> bool:
 	if saved_training is Dictionary:
 		training_data = saved_training
 	TrainingSystem.deserialize_all(training_data)
-	SquadManager.deserialize_all(data.get("squads", []))
-	RouteManager.deserialize_all(data.get("routes", []))
-	DistrictManager.deserialize_all(data.get("districts", []))
 	CrimeManager.deserialize_all(data.get("crimes", []))
 	InvestigationManager.deserialize_all(data.get("investigations", {}))
+	RouteManager.deserialize_all(data.get("routes", []), migrate_graph)
+	SquadManager.deserialize_all(data.get("squads", []))
+	SquadManager.reconcile_graph_state(migrate_graph)
 	GangManager.deserialize_all(data.get("gangs", []))
 	EventManager.deserialize_all(data.get("events", []))
 	EconomyManager.deserialize_all(data.get("economy", {}))

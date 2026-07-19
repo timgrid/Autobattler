@@ -14,6 +14,7 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `SaveManager`
   - Owns save/load entry points and backward-compatible defaults.
   - Save schema changes require `docs/templates/save_packet.md`.
+  - Save schema `1.1` persists `layout_identity`; when it differs from the current canonical layout, graph-backed routes and in-flight squads must be rebuilt from saved world positions before UI rehydration.
   - Active training is saved as an optional `training.slots` array with `guard_id`, `skill`, and `hours_remaining` fields.
   - A missing or invalid training block must not leave a guard permanently in `TRAINING`.
 - `EventBus`
@@ -39,6 +40,7 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `RouteManager`
   - Owns patrol-route creation and persistence.
   - Graph-backed routes must preserve `node_ids` as the authority and rebuild `path_positions` from layout data.
+  - A layout migration may replace stale serialized node IDs, but must retain the route id, name, loop flag, covered districts, and a valid graph path when saved positions resolve.
 - `DistrictManager`
   - Owns runtime district state plus patrol-access interpretation of the generated layout.
   - Public patrol helpers must keep district access metadata consistent:
@@ -52,6 +54,7 @@ This file records stable public contracts that LLM-driven changes should preserv
     - `IDLE` when available
     - `EN_ROUTE` while travelling on the road graph
     - `ON_DUTY` only after reaching the assigned patrol/investigation/crime target
+  - Layout migration must preserve a valid squad assignment and target when possible; it must not leave orphan crime or investigation squad IDs.
 - `CrimeManager`
   - Owns crime lifecycle and responding squad ownership.
   - If a crime has `responding_squad_id`, status must reflect that (`IN_PROGRESS` until arrival or recall).
@@ -107,6 +110,8 @@ The day loop already depends on explicit game states and should remain the refer
 - The city road graph is the movement source of truth.
 - District polygons remain authoritative for territory, UI, and balancing, not for free-form movement.
 - Landmark/building interactions may use world positions for display, but travel and ETA logic must resolve through nearest graph nodes.
+- At-grade non-collinear road intersections, including endpoint-on-segment contact, are shared graph nodes. Bridge segments do not gain new interior connections from visual crossings.
+- `CityRoadNodeData.intersection_kind` is the topology semantic: `END`, `STRAIGHT`, `BEND`, `T_JUNCTION`, `CROSSROAD`, or `MULTIWAY`; gameplay currently reads it only for navigation simplification and debug presentation.
 - Lightweight periphery geometry may add non-core gate, wall, and watchtower landmarks:
   - they are layout-level structures, not standalone manager-owned gameplay districts
   - each such landmark should still resolve to a valid `access_node_id`

@@ -13,6 +13,9 @@
 ## City Navigation Model
 - District identity stays polygon-based, but movement is road-graph-based.
 - `CityLayoutData` owns both render geometry (`road_paths`, district boundaries, building footprints) and navigation geometry (`road_nodes`, `road_edges`).
+  - road polylines are normalized at every at-grade X/T crossing before the graph is built
+  - bridge segments remain grade-separated even when their render geometry crosses another road
+  - each graph node records `END`, `STRAIGHT`, `BEND`, `T_JUNCTION`, `CROSSROAD`, or `MULTIWAY` semantics
 - The generator also exposes a lightweight periphery shell around the core city:
   - approach roads extend to the map edge
   - periphery polygons provide visual outskirts without becoming full gameplay districts
@@ -70,9 +73,10 @@ Keep managers authoritative. Systems should not become hidden state stores.
   - `S` for secondary entries
   - `H` for patrol hotspots
   - `A` for alley/probe nodes pulled into the effective patrol plan
+  - `E`, `B`, `T`, `X`, and `M` for end, bend, T-junction, crossroad, and multiway graph semantics
 
 ## Persistence
-`SaveManager` serializes the main manager state and active system state into JSON under `user://saves/`. `TrainingSystem` persists active sessions as `training.slots`; a guard's `TRAINING` status alone cannot resume a session because the skill and remaining hours are separate state. Missing or invalid training data normalizes that status to `HEALTHY`. Smoke suites pass an explicit test-only save root under `.test-runs/`; production saves never use that path. Save changes should preserve compatibility for missing keys and default values.
+`SaveManager` serializes the main manager state and active system state into JSON under `user://saves/`. Save schema 1.1 also stores a canonical layout identity. If a legacy or mismatched layout identity is loaded, routes and in-flight squad travel are rebuilt from saved world positions on the current graph before presentation rehydrates. `TrainingSystem` persists active sessions as `training.slots`; a guard's `TRAINING` status alone cannot resume a session because the skill and remaining hours are separate state. Missing or invalid training data normalizes that status to `HEALTHY`. Smoke suites pass an explicit test-only save root under `.test-runs/`; production saves never use that path. Save changes should preserve compatibility for missing keys and default values.
 
 Personnel data is part of that persistence boundary: traits, hidden traits, equipment, fatigue, morale, squad schedules, and graph-travel fields restore defensively. The shipped `pious` trait doubles the high-standing Church blessing, and the crossbow uses the `crossbow` ability id so it trains archery. A fresh campaign resets old serializable state before recreating default factions, buildings, and gangs; loading a save never performs that bootstrap.
 

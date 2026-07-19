@@ -75,6 +75,9 @@ Invoke-Godot -SuiteName "save-load" -Arguments @("--headless", "--path", $projec
 Write-Host "==> Legacy save compatibility suite"
 Invoke-Godot -SuiteName "legacy-save-compatibility" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/legacy_save_compatibility_test.tscn")
 
+Write-Host "==> Topology save migration suite"
+Invoke-Godot -SuiteName "topology-save-migration" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/topology_save_migration_test.tscn")
+
 Write-Host "==> UI load rehydration suite"
 Invoke-Godot -SuiteName "ui-load-rehydration" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/ui_load_rehydration_test.tscn")
 

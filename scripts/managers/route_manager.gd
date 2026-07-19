@@ -67,13 +67,51 @@ func serialize_all() -> Array:
 		result.append(r.to_dict())
 	return result
 
-func deserialize_all(data: Array) -> void:
+func deserialize_all(data: Array, migrate_graph: bool = false) -> void:
 	_routes.clear()
 	_next_id = 1
 	var layout = DistrictManager.get_current_layout()
 	for d in data:
 		var r := PatrolRoute.from_dict(d)
-		r.rebuild_cached_path(layout)
+		if migrate_graph:
+			_migrate_route_graph(r, layout)
+		else:
+			r.rebuild_cached_path(layout)
 		_routes[r.id] = r
 		if r.id >= _next_id:
 			_next_id = r.id + 1
+
+func _migrate_route_graph(route: PatrolRoute, layout) -> bool:
+	if layout == null:
+		return false
+
+	var source_positions: Array[Vector2] = route.path_positions.duplicate()
+	if source_positions.is_empty():
+		source_positions = route.waypoints.duplicate()
+
+	var control_node_ids: Array[int] = []
+	for position in source_positions:
+		var node_id := CityNavigationScript.get_nearest_node_id(layout, position)
+		if node_id >= 0 and (control_node_ids.is_empty() or control_node_ids[-1] != node_id):
+			control_node_ids.append(node_id)
+
+	if control_node_ids.is_empty():
+		for node_id in route.node_ids:
+			if layout.get_road_node(node_id) != null and (control_node_ids.is_empty() or control_node_ids[-1] != node_id):
+				control_node_ids.append(node_id)
+
+	if control_node_ids.is_empty():
+		route.node_ids.clear()
+		route.path_node_ids.clear()
+		route.path_positions.clear()
+		route.waypoints = source_positions
+		return false
+
+	route.path_node_ids = CityNavigationScript.build_route_node_ids(layout, control_node_ids, route.is_loop)
+	if route.path_node_ids.is_empty():
+		route.path_node_ids = control_node_ids.duplicate()
+	route.node_ids = CityNavigationScript.simplify_path_node_ids(layout, route.path_node_ids, 96.0, route.is_loop)
+	if route.node_ids.is_empty():
+		route.node_ids = control_node_ids.duplicate()
+	route.rebuild_cached_path(layout)
+	return not route.path_node_ids.is_empty()

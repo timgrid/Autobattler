@@ -17,6 +17,9 @@ func _ready():
 	EventBus.hour_passed.connect(_on_hour_passed)
 	EventBus.day_started.connect(_on_day_started)
 
+func get_investigation(inv_id: int) -> InvestigationData:
+	return _get_investigation(inv_id)
+
 # === Создание расследования ===
 
 func open_investigation(crime_type: String, district: String, 
