@@ -30,8 +30,9 @@ func _run() -> void:
 	_assert_campaign_state(snapshot)
 	_assert_map_rehydrated(game_world, snapshot)
 	_assert_hud_and_roster_rehydrated(game_world, snapshot)
-	_assert_management_panel_rehydrated(game_world, fixture)
+	_assert_map_first_ui_rehydrated(game_world)
 	await _assert_day_report_snapshot(game_world)
+	await _assert_new_campaign_clears_transient_ui(game_world)
 
 	SaveManager.delete_save(TEST_SAVE_SLOT)
 	_finish_test("UiLoadRehydrationTest")
@@ -85,6 +86,8 @@ func _create_squad_with_guards(squad_name: String, guard_offset: int) -> SquadDa
 	return squad
 
 func _prepare_ui_state(game_world: Node, fixture: Dictionary) -> void:
+	var hud: Node = game_world.get_node("HUD")
+	hud.call("select_entity", &"guard", fixture.guard_id)
 	var roster: Node = game_world.get_node("GuardRosterBar")
 	roster.set("selected_guard_id", 99999)
 	var panel: Node = game_world.get_node("ManagementPanel")
@@ -94,6 +97,13 @@ func _prepare_ui_state(game_world: Node, fixture: Dictionary) -> void:
 	panel.call("_toggle_collapse")
 	var detail_panel: Control = panel.get("detail_panel")
 	detail_panel.visible = true
+	panel.call("open", &"garrison", fixture.guard_id)
+	var editor: Node = game_world.get_node("CityMap/RouteEditor")
+	editor.call("start_editing")
+	var tooltip: Node = game_world.get_node("MapTooltip")
+	tooltip.call("show_district_info", DistrictManager.get_all_districts()[0], Vector2(80, 80))
+	var modal_host: Node = game_world.get_node("ModalHost")
+	modal_host.call("show_confirmation", "Smoke", "Transient UI should close on load.", Callable())
 
 func _snapshot_campaign_state() -> Dictionary:
 	return {
@@ -160,14 +170,24 @@ func _assert_hud_and_roster_rehydrated(game_world: Node, snapshot: Dictionary) -
 	_assert_condition(guard_cards.size() == snapshot.guards, "Roster should rebuild saved guard cards.")
 	_assert_condition(roster.get("selected_guard_id") == -1, "Roster should clear a stale guard selection after load.")
 
-func _assert_management_panel_rehydrated(game_world: Node, fixture: Dictionary) -> void:
+func _assert_map_first_ui_rehydrated(game_world: Node) -> void:
+	var hud: Node = game_world.get_node("HUD")
+	_assert_condition(hud.get("selected_kind") == &"", "Map-first HUD should clear a stale selection after load.")
+	var drawer: Control = hud.get("drawer_panel")
+	_assert_condition(not drawer.visible, "Map-first HUD should close the context drawer after load.")
 	var panel: Node = game_world.get_node("ManagementPanel")
 	var detail_panel: Control = panel.get("detail_panel")
-	_assert_condition(panel.get("current_category") == 1, "ManagementPanel should keep the active category after load.")
-	_assert_condition(panel.get("is_collapsed"), "ManagementPanel should keep its collapsed state after load.")
-	_assert_condition(panel.get("selected_guard_id") == fixture.guard_id, "ManagementPanel should keep a valid selected guard id.")
-	_assert_condition(panel.get("selected_squad_id") == fixture.patrol_id, "ManagementPanel should keep a valid selected squad id.")
-	_assert_condition(not detail_panel.visible, "ManagementPanel should close stale detail modal after load.")
+	_assert_condition(not panel.visible, "Management screen should close after load.")
+	_assert_condition(not detail_panel.visible, "Management screen should close stale detail content after load.")
+	var route_editor: Node = game_world.get_node("CityMap/RouteEditor")
+	_assert_condition(not route_editor.call("is_active"), "Load should cancel RouteEditor and return map controls to idle.")
+	var tooltip: Node = game_world.get_node("MapTooltip")
+	var tooltip_panel: Control = tooltip.get("tooltip_panel")
+	_assert_condition(not tooltip_panel.visible, "Load should close a stale map tooltip.")
+	var modal_host: Node = game_world.get_node("ModalHost")
+	_assert_condition(not modal_host.call("is_open"), "Load should dismiss a blocking confirmation.")
+	var flow: Node = hud.get("flow")
+	_assert_condition(flow.mode == 0 and not flow.has_blocker(), "Load should leave the UI coordinator in an unblocked MAP mode.")
 
 func _assert_day_report_snapshot(game_world: Node) -> void:
 	var day_report: Node = game_world.get_node("DayReport")
@@ -198,6 +218,28 @@ func _assert_day_report_snapshot(game_world: Node) -> void:
 	await _wait_for_frames(2)
 	_assert_condition(day_report.get("visible"), "DayReport should open when a report is emitted.")
 	_assert_condition(_node_contains_text(day_report, "777"), "DayReport should render the report snapshot instead of mutated manager gold.")
+
+func _assert_new_campaign_clears_transient_ui(game_world: Node) -> void:
+	var hud: Node = game_world.get_node("HUD")
+	var guard: GuardData = GuardManager.get_alive_guards()[0]
+	hud.call("select_entity", &"guard", guard.id)
+	var panel: Node = game_world.get_node("ManagementPanel")
+	panel.call("open", &"garrison", guard.id)
+	var editor: Node = game_world.get_node("CityMap/RouteEditor")
+	editor.call("start_editing")
+	var tooltip: Node = game_world.get_node("MapTooltip")
+	tooltip.call("show_district_info", DistrictManager.get_all_districts()[0], Vector2(80, 80))
+	var modal_host: Node = game_world.get_node("ModalHost")
+	modal_host.call("show_confirmation", "Smoke", "Transient UI should close on new campaign.", Callable())
+	GameManager.start_new_game()
+	await _wait_for_frames(2)
+	_assert_condition(GameManager.state == GameManager.GameState.PLANNING and TimeManager.is_paused, "New campaign should return to paused planning.")
+	_assert_condition(hud.get("selected_kind") == &"", "New campaign should clear map-first selection.")
+	_assert_condition(not panel.visible, "New campaign should close ManagementScreen.")
+	_assert_condition(not editor.call("is_active"), "New campaign should cancel RouteEditor.")
+	_assert_condition(not (tooltip.get("tooltip_panel") as Control).visible, "New campaign should hide map tooltip.")
+	_assert_condition(not modal_host.call("is_open"), "New campaign should dismiss confirmation UI.")
+	_assert_condition(not (game_world.get_node("DayReport") as CanvasLayer).visible, "New campaign should dismiss an open day report.")
 
 func _node_contains_text(node: Node, expected_text: String) -> bool:
 	if node is Label and (node as Label).text.contains(expected_text):

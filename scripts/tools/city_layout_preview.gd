@@ -76,12 +76,12 @@ func _draw_polygon(points: Array[Vector2], fill_color: Color, offset: Vector2, s
 	draw_colored_polygon(polygon, fill_color)
 
 func _get_transform_data() -> Dictionary:
-	var margin := 20.0
-	var drawable := size - Vector2.ONE * margin * 2.0
-	var scale := minf(drawable.x / layout.city_size.x, drawable.y / layout.city_size.y)
+	var margin: float = 20.0
+	var drawable: Vector2 = size - Vector2.ONE * margin * 2.0
+	var scale: float = minf(drawable.x / layout.city_size.x, drawable.y / layout.city_size.y)
 	scale = maxf(scale, 0.1)
-	var scaled_size := layout.city_size * scale
-	var offset := (size - scaled_size) / 2.0
+	var scaled_size: Vector2 = layout.city_size * scale
+	var offset: Vector2 = (size - scaled_size) / 2.0
 	return {"offset": offset, "scale": scale}
 
 func _get_color(district_type: DistrictData.DistrictType, alpha: float) -> Color:

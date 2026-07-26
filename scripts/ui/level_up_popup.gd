@@ -2,9 +2,12 @@ class_name LevelUpPopup
 extends PanelContainer
 
 signal skill_points_distributed(guard: GuardData)
+signal distribution_deferred(guard_id: int)
 
 var guard: GuardData
 var remaining_points: int = 0
+var _original_skills: Dictionary = {}
+var _original_skill_points: int = 0
 
 var _name_label: Label
 var _level_label: Label
@@ -76,9 +79,17 @@ func _init():
 	_confirm_button.pressed.connect(_on_confirm_pressed)
 	vbox.add_child(_confirm_button)
 
+	var defer_button := Button.new()
+	defer_button.text = "Позже"
+	defer_button.custom_minimum_size = Vector2(0, 36)
+	defer_button.pressed.connect(_defer_distribution)
+	vbox.add_child(defer_button)
+
 func setup(g: GuardData) -> void:
 	guard = g
 	remaining_points = g.skill_points
+	_original_skills = g.skills.duplicate(true)
+	_original_skill_points = g.skill_points
 	
 	_name_label.text = "🎉 %s повысил уровень!" % g.guard_name
 	_level_label.text = "Текущий уровень: %d" % g.level
@@ -117,3 +128,15 @@ func _on_confirm_pressed() -> void:
 	guard.skill_points = remaining_points
 	skill_points_distributed.emit(guard)
 	queue_free()
+
+func _defer_distribution() -> void:
+	if guard:
+		guard.skills = _original_skills.duplicate(true)
+		guard.skill_points = _original_skill_points
+		distribution_deferred.emit(guard.id)
+	queue_free()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_defer_distribution()
+		get_viewport().set_input_as_handled()

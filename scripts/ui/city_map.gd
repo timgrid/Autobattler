@@ -1,6 +1,9 @@
 extends Node2D
 ## Renders the procedural city layout, routes, active incidents, and hover highlights.
 
+signal entity_selected(kind: StringName, entity_id: Variant)
+signal selection_cleared
+
 const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
 const CityRoadNodeDataScript := preload("res://scripts/data/city_road_node_data.gd")
 
@@ -25,6 +28,10 @@ const BASE_DISTRICT_ALPHA := 0.62
 const HOVER_DISTRICT_ALPHA := 0.82
 const BASE_LANDMARK_SCALE := 1.35
 const HOVER_LANDMARK_SCALE := 1.5
+const DETAIL_LABEL_ZOOM := 0.95
+const SQUAD_MARKER_SCALE := 1.2
+const INCIDENT_MARKER_SCALE := 1.2
+const INVESTIGATION_MARKER_SCALE := 1.3
 const DEBUG_PRIMARY_COLOR := Color(0.35, 0.86, 1.0, 0.96)
 const DEBUG_SECONDARY_COLOR := Color(0.42, 0.62, 1.0, 0.92)
 const DEBUG_HOTSPOT_COLOR := Color(1.0, 0.78, 0.28, 0.96)
@@ -49,6 +56,17 @@ var _landmark_layouts: Array = []
 var _landmark_nodes: Dictionary = {}
 var _hovered_district_id: int = -1
 var _hovered_landmark_key: String = ""
+var _hovered_squad_id: int = -1
+var _selected_kind: StringName = &""
+var _selected_id: Variant = -1
+var _detail_labels_visible: bool = true
+var _layer_visibility := {
+	&"crimes": true,
+	&"investigations": true,
+	&"squads": true,
+	&"routes": true,
+	&"labels": true,
+}
 
 var _roads_node: Node2D = null
 var _water_node: Node2D = null
@@ -108,6 +126,33 @@ func refresh_from_game_state() -> void:
 	## Rendering must follow manager state; it must never initialize it.
 	_build_map()
 
+func set_layer_visibility(layer_name: StringName, visible: bool) -> void:
+	if not _layer_visibility.has(layer_name):
+		return
+	_layer_visibility[layer_name] = visible
+	match layer_name:
+		&"crimes":
+			for marker: Sprite2D in _crime_markers_map.values():
+				if is_instance_valid(marker):
+					marker.visible = visible
+		&"investigations":
+			for marker: Sprite2D in _inv_markers_map.values():
+				if is_instance_valid(marker):
+					marker.visible = visible
+		&"squads":
+			for marker: Sprite2D in _squad_markers.values():
+				if is_instance_valid(marker):
+					marker.visible = visible
+		&"routes":
+			for line: Line2D in _route_lines:
+				if is_instance_valid(line):
+					line.visible = visible
+		&"labels":
+			_apply_map_label_visibility()
+
+func is_layer_visible(layer_name: StringName) -> bool:
+	return bool(_layer_visibility.get(layer_name, false))
+
 func _build_map() -> void:
 	_clear_map_visuals()
 
@@ -140,6 +185,7 @@ func _build_map() -> void:
 	_refresh_debug_overlay()
 	_update_routes_and_markers()
 	_rebuild_incident_markers()
+	_apply_map_label_visibility()
 
 func _clear_map_visuals() -> void:
 	for node in [_water_node, _roads_node, _focal_space_node, _enclosure_node, _annotation_node, _secondary_districts_node, _periphery_districts_node, _district_overlay_node, _generic_buildings_node, _landmarks_node]:
@@ -153,6 +199,7 @@ func _clear_map_visuals() -> void:
 	_landmark_nodes.clear()
 	_hovered_district_id = -1
 	_hovered_landmark_key = ""
+	_hovered_squad_id = -1
 	for line in _route_lines:
 		if is_instance_valid(line):
 			line.queue_free()
@@ -772,26 +819,37 @@ func _unhandled_input(event: InputEvent) -> void:
 
 			var investigation = _find_investigation_at_point(world_pos)
 			if investigation:
-				EventBus.notification_requested.emit("Расследование: %s" % investigation.title, "info")
+				entity_selected.emit(&"investigation", investigation.investigation_id)
 				return
 
 			var crime := _find_crime_at_point(world_pos)
-			if crime and _tooltip:
-				_tooltip.show_crime_info(crime, screen_pos)
+			if crime:
+				entity_selected.emit(&"crime", crime.id)
+				return
+
+			var squad := _find_squad_at_point(world_pos)
+			if squad:
+				entity_selected.emit(&"squad", squad.id)
 				return
 
 			var building_layout = _find_landmark_at_point(world_pos)
-			if building_layout and _tooltip:
-				_tooltip.show_building_info(building_layout, screen_pos)
+			if building_layout:
+				entity_selected.emit(&"building", _get_landmark_key(building_layout))
+				return
+
+			var route := _find_route_at_point(world_pos)
+			if route:
+				entity_selected.emit(&"route", route.id)
 				return
 
 			var district := _find_district_at_point(world_pos)
-			if district and _tooltip:
-				_tooltip.show_district_info(district, screen_pos)
+			if district:
+				entity_selected.emit(&"district", district.id)
 				return
 
 			if _tooltip:
 				_tooltip.hide_tooltip()
+			selection_cleared.emit()
 	elif event is InputEventKey:
 		var key_event := event as InputEventKey
 		if key_event.pressed and not key_event.echo and key_event.keycode == KEY_F3:
@@ -820,6 +878,28 @@ func _find_crime_at_point(world_pos: Vector2) -> CrimeEvent:
 			return CrimeManager.get_crime(crime_id)
 	return null
 
+func _find_squad_at_point(world_pos: Vector2) -> SquadData:
+	for squad_id in _squad_markers:
+		var marker: Sprite2D = _squad_markers[squad_id]
+		if marker and is_instance_valid(marker) and marker.position.distance_to(world_pos) < 24.0:
+			return SquadManager.get_squad(squad_id)
+	return null
+
+func _find_route_at_point(world_pos: Vector2) -> PatrolRoute:
+	for route: PatrolRoute in RouteManager.get_all_routes():
+		var points: Array[Vector2] = route.path_positions if not route.path_positions.is_empty() else route.waypoints
+		if points.size() < 2:
+			continue
+		for index in range(points.size() - 1):
+			var closest := Geometry2D.get_closest_point_to_segment(world_pos, points[index], points[index + 1])
+			if closest.distance_to(world_pos) <= 9.0:
+				return route
+		if route.is_loop:
+			var loop_closest := Geometry2D.get_closest_point_to_segment(world_pos, points[-1], points[0])
+			if loop_closest.distance_to(world_pos) <= 9.0:
+				return route
+	return null
+
 func _find_landmark_at_point(world_pos: Vector2):
 	for building_layout in _landmark_layouts:
 		if building_layout.get_bounds().grow(10.0).has_point(world_pos):
@@ -834,6 +914,7 @@ func _find_district_at_point(world_pos: Vector2) -> DistrictData:
 
 func _process(_delta: float) -> void:
 	_update_hover_state(get_global_mouse_position())
+	_update_label_detail_level()
 	_update_squad_positions()
 
 func _update_hover_state(world_pos: Vector2) -> void:
@@ -856,6 +937,12 @@ func _update_hover_state(world_pos: Vector2) -> void:
 		_hovered_landmark_key = landmark_key
 		_apply_landmark_hover_state()
 
+	var hovered_squad := _find_squad_at_point(world_pos)
+	var squad_id := hovered_squad.id if hovered_squad else -1
+	if squad_id != _hovered_squad_id:
+		_hovered_squad_id = squad_id
+		_apply_map_label_visibility()
+
 func _apply_district_hover_state() -> void:
 	for district_id in _district_shapes.keys():
 		var district: DistrictData = DistrictManager.get_district(district_id)
@@ -874,6 +961,7 @@ func _apply_district_hover_state() -> void:
 		if danger_label:
 			danger_label.scale = Vector2.ONE * (1.03 if is_hovered else 1.0)
 			danger_label.modulate = Color(1.0, 1.0, 1.0, 1.0 if is_hovered else 0.88)
+	_apply_map_label_visibility()
 
 func _apply_landmark_hover_state() -> void:
 	for landmark_key in _landmark_nodes.keys():
@@ -893,6 +981,7 @@ func _apply_landmark_hover_state() -> void:
 				var label := child as Label
 				label.scale = Vector2.ONE * (1.04 if is_hovered else 1.0)
 				label.modulate = Color(1.0, 1.0, 1.0, 1.0) if is_hovered else Color(1.0, 1.0, 1.0, 0.92)
+	_apply_map_label_visibility()
 
 func _update_routes_and_markers() -> void:
 	for line in _route_lines:
@@ -929,6 +1018,7 @@ func _draw_route(route: PatrolRoute) -> void:
 	if route.is_loop and route_points.size() > 2 and (points.is_empty() or not points[-1].is_equal_approx(route_points[0])):
 		points.append(route_points[0])
 	line.points = points
+	line.visible = is_layer_visible(&"routes")
 	var route_node := get_node_or_null("PatrolRoutes") as Node2D
 	if route_node:
 		route_node.add_child(line)
@@ -937,20 +1027,23 @@ func _draw_route(route: PatrolRoute) -> void:
 func _create_squad_marker(squad: SquadData) -> void:
 	var marker := Sprite2D.new()
 	marker.texture = load(WAYPOINT_MARKER_PATH)
-	marker.scale = Vector2(1.5, 1.5)
+	marker.scale = Vector2.ONE * SQUAD_MARKER_SCALE
 	marker.modulate = Color(0.98, 0.84, 0.34) if squad.current_status == SquadData.SquadStatus.EN_ROUTE else Color(0.2, 1.0, 0.4)
 	marker.position = SquadManager.get_squad_world_position(squad.id)
+	marker.visible = is_layer_visible(&"squads")
 	var route_node := get_node_or_null("PatrolRoutes") as Node2D
 	if route_node:
 		route_node.add_child(marker)
 	_squad_markers[squad.id] = marker
 
 	var label := Label.new()
+	label.name = "Caption"
 	label.text = squad.squad_name
 	label.position = Vector2(-40, -24)
 	label.add_theme_font_size_override("font_size", 10)
 	label.add_theme_color_override("font_color", Color(0.3, 1.0, 0.5))
 	marker.add_child(label)
+	_apply_map_label_visibility()
 
 func _update_squad_positions() -> void:
 	for squad: SquadData in SquadManager.get_active_squads():
@@ -962,7 +1055,8 @@ func _on_crime_occurred(crime: CrimeEvent) -> void:
 	var marker := Sprite2D.new()
 	marker.texture = load(CRIME_MARKER_PATH)
 	marker.position = crime.location
-	marker.scale = Vector2(1.2, 1.2)
+	marker.scale = Vector2.ONE * INCIDENT_MARKER_SCALE
+	marker.visible = is_layer_visible(&"crimes")
 	var crimes_node := get_node_or_null("CrimeMarkers") as Node2D
 	if crimes_node:
 		crimes_node.add_child(marker)
@@ -978,7 +1072,8 @@ func _on_investigation_opened(investigation: InvestigationData) -> void:
 	var marker := Sprite2D.new()
 	marker.texture = load(CRIME_MARKER_PATH)
 	marker.position = investigation.location
-	marker.scale = Vector2(1.5, 1.5)
+	marker.scale = Vector2.ONE * INVESTIGATION_MARKER_SCALE
+	marker.visible = is_layer_visible(&"investigations")
 	var crimes_node := get_node_or_null("CrimeMarkers") as Node2D
 	if crimes_node:
 		crimes_node.add_child(marker)
@@ -996,6 +1091,72 @@ func _on_investigation_opened(investigation: InvestigationData) -> void:
 			marker.modulate = Color(0.8, 0.2, 0.8)
 
 	_inv_markers_map[investigation.investigation_id] = marker
+	_apply_incident_selection_state()
+
+func set_context_selection(kind: StringName, entity_id: Variant) -> void:
+	_selected_kind = kind
+	_selected_id = entity_id
+	_apply_map_label_visibility()
+	_apply_incident_selection_state()
+
+func clear_context_selection() -> void:
+	_selected_kind = &""
+	_selected_id = -1
+	_apply_map_label_visibility()
+	_apply_incident_selection_state()
+
+func _update_label_detail_level() -> void:
+	var camera := get_viewport().get_camera_2d()
+	var should_show_detail := camera != null and camera.zoom.x >= DETAIL_LABEL_ZOOM
+	if should_show_detail == _detail_labels_visible:
+		return
+	_detail_labels_visible = should_show_detail
+	_apply_map_label_visibility()
+
+func _apply_map_label_visibility() -> void:
+	var show_detail_labels: bool = is_layer_visible(&"labels") and _detail_labels_visible
+	for district_id in _district_labels:
+		var is_context: bool = _selected_kind == &"district" and _selected_id == district_id
+		var is_hovered: bool = district_id == _hovered_district_id
+		var label: Label = _district_labels[district_id]
+		if label:
+			label.visible = show_detail_labels or is_context or is_hovered
+		var danger_label: Label = _district_danger_labels.get(district_id)
+		if danger_label:
+			danger_label.visible = is_context or is_hovered
+	for landmark_key in _landmark_nodes:
+		var landmark: Node2D = _landmark_nodes[landmark_key]
+		var show_landmark_label: bool = show_detail_labels or landmark_key == _hovered_landmark_key or (_selected_kind == &"building" and str(_selected_id) == landmark_key)
+		for child in landmark.get_children():
+			if child is Label:
+				(child as Label).visible = show_landmark_label
+	for squad_id in _squad_markers:
+		var marker: Sprite2D = _squad_markers[squad_id]
+		var caption := marker.get_node_or_null("Caption") as Label if marker else null
+		if caption:
+			caption.visible = show_detail_labels or squad_id == _hovered_squad_id or (_selected_kind == &"squad" and _selected_id == squad_id)
+	_set_node_label_visibility(_periphery_districts_node, show_detail_labels)
+
+func _set_node_label_visibility(node: Node, visible: bool) -> void:
+	if node == null:
+		return
+	for child in node.get_children():
+		if child is Label:
+			(child as Label).visible = visible
+		else:
+			_set_node_label_visibility(child, visible)
+
+func _apply_incident_selection_state() -> void:
+	for crime_id in _crime_markers_map:
+		var crime_marker: Sprite2D = _crime_markers_map[crime_id]
+		if crime_marker:
+			var selected: bool = _selected_kind == &"crime" and _selected_id == crime_id
+			crime_marker.scale = Vector2.ONE * (INCIDENT_MARKER_SCALE * 1.2 if selected else INCIDENT_MARKER_SCALE)
+	for investigation_id in _inv_markers_map:
+		var investigation_marker: Sprite2D = _inv_markers_map[investigation_id]
+		if investigation_marker:
+			var selected: bool = _selected_kind == &"investigation" and _selected_id == investigation_id
+			investigation_marker.scale = Vector2.ONE * (INVESTIGATION_MARKER_SCALE * 1.18 if selected else INVESTIGATION_MARKER_SCALE)
 
 func _on_investigation_resolved(investigation: InvestigationData, _success: bool) -> void:
 	var marker: Sprite2D = _inv_markers_map.get(investigation.investigation_id)
@@ -1006,7 +1167,14 @@ func _on_investigation_resolved(investigation: InvestigationData, _success: bool
 func _get_landmark_key(building_layout) -> String:
 	if building_layout == null:
 		return ""
-	return building_layout.building_id if building_layout.building_id != "" else building_layout.building_name
+	if building_layout.building_id != "":
+		return building_layout.building_id
+	return "%d:%s:%d:%d" % [
+		building_layout.district_id,
+		building_layout.building_name,
+		roundi(building_layout.position.x),
+		roundi(building_layout.position.y),
+	]
 
 func _get_landmark_icon_scale(texture: Texture2D, building_layout) -> Vector2:
 	if texture == null:

@@ -84,6 +84,15 @@ Invoke-Godot -SuiteName "ui-load-rehydration" -Arguments @("--headless", "--path
 Write-Host "==> Management panel tabs suite"
 Invoke-Godot -SuiteName "management-panel-tabs" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/management_panel_tabs_test.tscn")
 
+Write-Host "==> Map-first selection suite"
+Invoke-Godot -SuiteName "map-first-selection" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/map_first_selection_test.tscn")
+
+Write-Host "==> Map-first layout suite"
+Invoke-Godot -SuiteName "map-first-layout" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/map_first_layout_test.tscn")
+
+Write-Host "==> Map-first keyboard suite"
+Invoke-Godot -SuiteName "map-first-keyboard" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/map_first_keyboard_test.tscn")
+
 Write-Host "==> Autoload contract suite"
 Invoke-Godot -SuiteName "autoload-contract" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/autoload_contract_test.tscn")
 

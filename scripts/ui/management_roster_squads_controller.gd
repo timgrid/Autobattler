@@ -1,7 +1,19 @@
 extends RefCounted
 ## Category controller for guards, squads, recruiting, and equipment.
 
+const DETAILS_ICON_PATH := "res://assets/icons/ui/details.svg"
+const DISBAND_ICON_PATH := "res://assets/icons/ui/disband.svg"
+const GuardDragPanelScript := preload("res://scripts/ui/guard_drag_panel.gd")
+const GuardAssignmentTargetsScript := preload("res://scripts/ui/guard_assignment_targets.gd")
+
 var _panel: Node
+var _dragging_guard_id: int = -1
+var _detail_was_visible_before_drag: bool = false
+var _detail_guard_before_drag: int = -1
+var _detail_squad_before_drag: int = -1
+var _guard_search_query: String = ""
+var _guard_filter: int = 0
+var _guard_sort: int = 0
 
 var guards_tab:
 	get:
@@ -46,6 +58,22 @@ var hire_candidates:
 func _init(panel: Node) -> void:
 	_panel = panel
 
+func reset_transient_state() -> void:
+	_dragging_guard_id = -1
+	_detail_was_visible_before_drag = false
+	_detail_guard_before_drag = -1
+	_detail_squad_before_drag = -1
+
+func is_guard_assignment_dragging() -> bool:
+	return _dragging_guard_id >= 0
+
+func cancel_guard_assignment_drag() -> void:
+	if _dragging_guard_id < 0:
+		return
+	var guard_id := _dragging_guard_id
+	_get_tree().root.get_viewport().gui_cancel_drag()
+	call_deferred("_finish_guard_assignment_drag", guard_id)
+
 func refresh(subtab: int) -> void:
 	match subtab:
 		0:
@@ -53,8 +81,12 @@ func refresh(subtab: int) -> void:
 		1:
 			_refresh_squads_list()
 		2:
-			_refresh_hire_list()
+			_refresh_routes_list()
 		3:
+			_refresh_training_list()
+		4:
+			_refresh_hire_list()
+		5:
 			_refresh_shop()
 
 func _refresh_active_tab() -> void:
@@ -90,24 +122,118 @@ func _connect_route_editor_refresh(editor: Node) -> void:
 
 func _refresh_guards_list() -> void:
 	for child in guards_tab.get_children():
-		child.queue_free()
+		child.free()
+	_add_guard_roster_tools()
+	var cards := VBoxContainer.new()
+	cards.name = "GuardCards"
+	cards.add_theme_constant_override("separation", 4)
+	guards_tab.add_child(cards)
+	_populate_guard_cards(cards)
 
-	var guards := GuardManager.get_all_guards()
+func _populate_guard_cards(cards: VBoxContainer) -> void:
+	for child in cards.get_children():
+		child.free()
+	var guards: Array[GuardData] = []
+	for guard: GuardData in GuardManager.get_all_guards():
+		if guard.is_alive() and _guard_matches_roster_tools(guard):
+			guards.append(guard)
+	_sort_guards(guards)
 	if guards.is_empty():
 		var empty_label := Label.new()
-		empty_label.text = "Нет стражников"
+		empty_label.text = "Нет стражников по выбранным условиям"
 		empty_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
-		guards_tab.add_child(empty_label)
+		cards.add_child(empty_label)
 		return
 
 	for guard: GuardData in guards:
-		if not guard.is_alive():
-			continue
 		var card := _create_guard_card(guard)
-		guards_tab.add_child(card)
+		cards.add_child(card)
+
+func _add_guard_roster_tools() -> void:
+	var tools := HBoxContainer.new()
+	tools.name = "RosterTools"
+	tools.add_theme_constant_override("separation", 6)
+	guards_tab.add_child(tools)
+
+	var search := LineEdit.new()
+	search.name = "GuardSearch"
+	search.placeholder_text = "Поиск по имени"
+	search.text = _guard_search_query
+	search.clear_button_enabled = true
+	search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	search.custom_minimum_size = Vector2(180, 36)
+	search.text_changed.connect(_on_guard_search_changed)
+	tools.add_child(search)
+
+	var filter := OptionButton.new()
+	filter.name = "GuardFilter"
+	filter.tooltip_text = "Фильтр состава"
+	filter.add_item("Все")
+	filter.add_item("Свободные")
+	filter.add_item("В отрядах")
+	filter.add_item("Требуют внимания")
+	filter.selected = _guard_filter
+	filter.item_selected.connect(_on_guard_filter_changed)
+	tools.add_child(filter)
+
+	var sort := OptionButton.new()
+	sort.name = "GuardSort"
+	sort.tooltip_text = "Сортировка состава"
+	sort.add_item("По имени")
+	sort.add_item("По уровню")
+	sort.add_item("По готовности")
+	sort.selected = _guard_sort
+	sort.item_selected.connect(_on_guard_sort_changed)
+	tools.add_child(sort)
+
+func _on_guard_search_changed(query: String) -> void:
+	_guard_search_query = query.strip_edges().to_lower()
+	_refresh_guard_cards()
+
+func _on_guard_filter_changed(filter_index: int) -> void:
+	_guard_filter = filter_index
+	_refresh_guard_cards()
+
+func _on_guard_sort_changed(sort_index: int) -> void:
+	_guard_sort = sort_index
+	_refresh_guard_cards()
+
+func _refresh_guard_cards() -> void:
+	var cards := guards_tab.get_node_or_null("GuardCards") as VBoxContainer
+	if cards:
+		_populate_guard_cards(cards)
+
+func _guard_matches_roster_tools(guard: GuardData) -> bool:
+	if not _guard_search_query.is_empty() and not guard.guard_name.to_lower().contains(_guard_search_query):
+		return false
+	match _guard_filter:
+		1:
+			return guard.squad_id < 0
+		2:
+			return guard.squad_id >= 0
+		3:
+			return guard.current_hp < guard.max_hp or guard.fatigue >= 0.65 or guard.morale <= 35.0
+	return true
+
+func _sort_guards(guards: Array[GuardData]) -> void:
+	match _guard_sort:
+		1:
+			guards.sort_custom(func(a: GuardData, b: GuardData) -> bool: return a.level > b.level)
+		2:
+			guards.sort_custom(func(a: GuardData, b: GuardData) -> bool: return _guard_readiness(a) > _guard_readiness(b))
+		_:
+			guards.sort_custom(func(a: GuardData, b: GuardData) -> bool: return a.guard_name.naturalnocasecmp_to(b.guard_name) < 0)
+
+func _guard_readiness(guard: GuardData) -> float:
+	var health: float = float(guard.current_hp) / float(maxi(1, guard.max_hp))
+	return health * 0.6 + (1.0 - guard.fatigue) * 0.25 + clampf(guard.morale / 100.0, 0.0, 1.0) * 0.15
 
 func _create_guard_card(guard: GuardData) -> PanelContainer:
-	var card := PanelContainer.new()
+	var card: PanelContainer = GuardDragPanelScript.new()
+	card.set("guard_id", guard.id)
+	card.set("drag_enabled", SquadManager.can_begin_guard_assignment(guard.id))
+	card.connect("assignment_drag_started", _on_guard_drag_started)
+	card.connect("assignment_drag_finished", _on_guard_drag_finished)
 	var card_style := StyleBoxFlat.new()
 	card_style.bg_color = Color(0.18, 0.18, 0.24, 0.8)
 	card_style.corner_radius_top_left = 4
@@ -130,34 +256,22 @@ func _create_guard_card(guard: GuardData) -> PanelContainer:
 
 	# Name + status
 	var name_label := Label.new()
-	var status_icon: String = ""
-	match guard.status:
-		GuardData.Status.HEALTHY: status_icon = "🟢"
-		GuardData.Status.INJURED_LIGHT: status_icon = "🩹"
-		GuardData.Status.INJURED_HEAVY: status_icon = "🏥"
-		GuardData.Status.DEAD: status_icon = "💀"
-		GuardData.Status.DESERTED: status_icon = "🚪"
-		GuardData.Status.EXHAUSTED: status_icon = "😴"
-		GuardData.Status.TRAINING: status_icon = "🏋️"
-
-	# Morale icon
-	var morale_icon := ""
-	if guard.morale > 70.0: morale_icon = "😊"
-	elif guard.morale > 40.0: morale_icon = "😐"
-	elif guard.morale > 15.0: morale_icon = "😟"
-	else: morale_icon = "😡"
-
-	name_label.text = "%s %s %s (ур. %d)" % [status_icon, morale_icon, guard.guard_name, guard.level]
+	name_label.text = "%s · ур. %d" % [guard.guard_name, guard.level]
 	name_label.add_theme_font_size_override("font_size", 14)
 	name_label.add_theme_color_override("font_color", Color(0.9, 0.9, 0.95))
 	info_vbox.add_child(name_label)
+	var status_label := Label.new()
+	status_label.text = "%s · мораль: %s" % [_translate_guard_status(guard.status), _guard_morale_label(guard.morale)]
+	status_label.add_theme_font_size_override("font_size", 11)
+	status_label.add_theme_color_override("font_color", Color(0.68, 0.74, 0.84))
+	info_vbox.add_child(status_label)
 
 	# Condition (HP and Fatigue)
 	var cond_label := Label.new()
 	var hp_percent = float(guard.current_hp) / float(max(1, guard.max_hp))
 	var fatigue_percent = guard.fatigue
 
-	cond_label.text = "❤️ %d/%d  💤 %d%%" % [guard.current_hp, guard.max_hp, int(fatigue_percent * 100)]
+	cond_label.text = "Здоровье %d/%d · усталость %d%%" % [guard.current_hp, guard.max_hp, int(fatigue_percent * 100)]
 	cond_label.add_theme_font_size_override("font_size", 11)
 	if hp_percent < 0.3 or fatigue_percent > 0.8:
 		cond_label.add_theme_color_override("font_color", Color(0.9, 0.3, 0.3))
@@ -167,7 +281,7 @@ func _create_guard_card(guard: GuardData) -> PanelContainer:
 
 	# Stats
 	var stats_label := Label.new()
-	stats_label.text = "⚔%d 👁%d 🛡%d  💰%d/д" % [guard.strength, guard.perception, guard.endurance, guard.daily_wage]
+	stats_label.text = "Сила %d · внимание %d · стойкость %d · %d зол./д." % [guard.strength, guard.perception, guard.endurance, guard.daily_wage]
 	stats_label.add_theme_font_size_override("font_size", 11)
 	stats_label.add_theme_color_override("font_color", Color(0.6, 0.6, 0.7))
 	info_vbox.add_child(stats_label)
@@ -176,22 +290,109 @@ func _create_guard_card(guard: GuardData) -> PanelContainer:
 	var assign_label := Label.new()
 	if guard.squad_id >= 0:
 		var squad: SquadData = SquadManager.get_squad(guard.squad_id)
-		assign_label.text = "📋 " + (squad.squad_name if squad else "???")
+		assign_label.text = "Отряд: " + (squad.squad_name if squad else "не найден")
 		assign_label.add_theme_color_override("font_color", Color(0.5, 0.8, 0.5))
 	else:
-		assign_label.text = "📋 Свободен"
+		assign_label.text = "Назначение: резерв"
 		assign_label.add_theme_color_override("font_color", Color(0.8, 0.7, 0.4))
 	assign_label.add_theme_font_size_override("font_size", 11)
 	info_vbox.add_child(assign_label)
 
 	# Detail button
 	var btn := Button.new()
-	btn.text = "ℹ"
-	btn.custom_minimum_size = Vector2(32, 32)
+	btn.icon = load(DETAILS_ICON_PATH)
+	btn.tooltip_text = "Открыть карточку стражника"
+	btn.custom_minimum_size = Vector2(36, 36)
 	btn.pressed.connect(_show_guard_detail.bind(guard.id))
 	hbox.add_child(btn)
 
 	return card
+
+func _guard_morale_label(morale: float) -> String:
+	if morale > 70.0:
+		return "высокая"
+	if morale > 40.0:
+		return "стабильная"
+	if morale > 15.0:
+		return "низкая"
+	return "критическая"
+
+func _on_guard_drag_started(guard_id: int) -> void:
+	if not SquadManager.can_begin_guard_assignment(guard_id):
+		return
+	_dragging_guard_id = guard_id
+	_detail_was_visible_before_drag = detail_panel.visible
+	_detail_guard_before_drag = selected_guard_id
+	_detail_squad_before_drag = selected_squad_id
+	_show_assignment_targets(guard_id)
+
+func _show_assignment_targets(guard_id: int) -> void:
+	for child in detail_content.get_children():
+		child.queue_free()
+	detail_panel.visible = true
+	var header := Label.new()
+	header.text = "НАЗНАЧИТЬ В ОТРЯД"
+	header.add_theme_font_size_override("font_size", 18)
+	header.add_theme_color_override("font_color", Color("e4d3a1"))
+	detail_content.add_child(header)
+	var guard: GuardData = GuardManager.get_guard(guard_id)
+	var description := Label.new()
+	description.text = "Перетащите %s на доступный отряд или в резерв." % (guard.guard_name if guard else "стражника")
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size", 12)
+	description.add_theme_color_override("font_color", Color("b9c2d2"))
+	detail_content.add_child(description)
+	var cancel := Button.new()
+	cancel.text = "ОТМЕНА"
+	cancel.custom_minimum_size.y = 36
+	cancel.pressed.connect(_finish_guard_assignment_drag.bind(guard_id))
+	detail_content.add_child(cancel)
+	var targets: Control = GuardAssignmentTargetsScript.new()
+	targets.name = "GuardAssignmentTargets"
+	targets.call("show_for_guard", guard_id)
+	targets.connect("assignment_applied", _on_guard_assignment_applied)
+	targets.connect("assignment_rejected", _on_guard_assignment_rejected)
+	detail_content.add_child(targets)
+
+func _on_guard_assignment_applied(guard_id: int, _previous_squad_id: int, _next_squad_id: int) -> void:
+	if guard_id != _dragging_guard_id:
+		return
+	# Drop signals run while the source Control is locked by the GUI drag loop.
+	# Defer list rebuilding and detail restoration until that loop unwinds.
+	call_deferred("_complete_guard_assignment", guard_id)
+
+func _complete_guard_assignment(guard_id: int) -> void:
+	if guard_id != _dragging_guard_id:
+		return
+	_refresh_active_tab()
+	_refresh_guard_roster_bar()
+	_finish_guard_assignment_drag(guard_id)
+
+func _on_guard_assignment_rejected(guard_id: int, reason: String) -> void:
+	if guard_id != _dragging_guard_id:
+		return
+	EventBus.notification_requested.emit(reason, "danger")
+	_show_assignment_targets(guard_id)
+
+func _on_guard_drag_finished(guard_id: int) -> void:
+	call_deferred("_finish_guard_assignment_drag", guard_id)
+
+func _finish_guard_assignment_drag(guard_id: int) -> void:
+	if guard_id != _dragging_guard_id:
+		return
+	_dragging_guard_id = -1
+	if _detail_was_visible_before_drag:
+		if _detail_guard_before_drag >= 0 and GuardManager.get_guard(_detail_guard_before_drag):
+			_show_guard_detail(_detail_guard_before_drag)
+		elif _detail_squad_before_drag >= 0 and SquadManager.get_squad(_detail_squad_before_drag):
+			_show_squad_detail(_detail_squad_before_drag)
+		else:
+			detail_panel.visible = false
+	else:
+		detail_panel.visible = false
+	_detail_was_visible_before_drag = false
+	_detail_guard_before_drag = -1
+	_detail_squad_before_drag = -1
 
 # ====================== SQUADS TAB ======================
 
@@ -205,37 +406,6 @@ func _refresh_squads_list() -> void:
 	new_btn.pressed.connect(_create_new_squad)
 	squads_tab.add_child(new_btn)
 
-	# "New Route" button
-	var route_btn := Button.new()
-	route_btn.text = "🗺 Новый маршрут"
-	route_btn.pressed.connect(_start_route_editor)
-	squads_tab.add_child(route_btn)
-
-	# Existing routes list
-	var routes := RouteManager.get_all_routes()
-	if not routes.is_empty():
-		var routes_header := Label.new()
-		routes_header.text = "📍 Маршруты: " + str(routes.size())
-		routes_header.add_theme_font_size_override("font_size", 12)
-		routes_header.add_theme_color_override("font_color", Color(0.6, 0.7, 0.8))
-		squads_tab.add_child(routes_header)
-		for route: PatrolRoute in routes:
-			var route_row := HBoxContainer.new()
-			route_row.add_theme_constant_override("separation", 4)
-			squads_tab.add_child(route_row)
-			var rlabel := Label.new()
-			var point_count := route.node_ids.size() if not route.node_ids.is_empty() else route.waypoints.size()
-			rlabel.text = "  • " + route.route_name + " (" + str(point_count) + " узлов)"
-			rlabel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			rlabel.add_theme_font_size_override("font_size", 11)
-			rlabel.add_theme_color_override("font_color", Color(0.5, 0.6, 0.7))
-			route_row.add_child(rlabel)
-			var del_btn := Button.new()
-			del_btn.text = "✕"
-			del_btn.custom_minimum_size = Vector2(24, 24)
-			del_btn.pressed.connect(_delete_route.bind(route.id))
-			route_row.add_child(del_btn)
-
 	var squads := SquadManager.get_all_squads()
 	if squads.is_empty():
 		var empty_label := Label.new()
@@ -247,6 +417,86 @@ func _refresh_squads_list() -> void:
 	for squad: SquadData in squads:
 		var card := _create_squad_card(squad)
 		squads_tab.add_child(card)
+
+func _refresh_routes_list() -> void:
+	for child in squads_tab.get_children():
+		child.queue_free()
+
+	var route_btn := Button.new()
+	route_btn.text = "НОВЫЙ МАРШРУТ"
+	route_btn.custom_minimum_size.y = 36
+	route_btn.pressed.connect(_start_route_editor)
+	squads_tab.add_child(route_btn)
+
+	var routes := RouteManager.get_all_routes()
+	if routes.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "Нет патрульных маршрутов"
+		empty_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
+		squads_tab.add_child(empty_label)
+		return
+
+	for route: PatrolRoute in routes:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		squads_tab.add_child(row)
+		var point_count := route.node_ids.size() if not route.node_ids.is_empty() else route.waypoints.size()
+		var label := Label.new()
+		label.text = "%s · %d узлов" % [route.route_name, point_count]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.add_theme_font_size_override("font_size", 13)
+		row.add_child(label)
+		var delete_button := Button.new()
+		delete_button.text = "УДАЛИТЬ"
+		delete_button.custom_minimum_size = Vector2(92, 36)
+		delete_button.pressed.connect(_delete_route.bind(route.id))
+		row.add_child(delete_button)
+
+func _refresh_training_list() -> void:
+	for child in guards_tab.get_children():
+		child.queue_free()
+
+	var active_header := Label.new()
+	active_header.text = "АКТИВНОЕ ОБУЧЕНИЕ"
+	active_header.add_theme_font_size_override("font_size", 13)
+	active_header.add_theme_color_override("font_color", Color.GOLD)
+	guards_tab.add_child(active_header)
+	if TrainingSystem.training_slots.is_empty():
+		var empty_label := Label.new()
+		empty_label.text = "Активных тренировок нет"
+		empty_label.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5))
+		guards_tab.add_child(empty_label)
+	else:
+		for raw_guard_id in TrainingSystem.training_slots:
+			var guard: GuardData = GuardManager.get_guard(int(raw_guard_id))
+			var slot: Dictionary = TrainingSystem.training_slots[raw_guard_id]
+			if guard == null:
+				continue
+			var row := Label.new()
+			row.text = "%s · %s · осталось %d ч." % [guard.guard_name, slot.get("skill", "навык"), slot.get("hours_remaining", 0)]
+			row.add_theme_font_size_override("font_size", 12)
+			guards_tab.add_child(row)
+
+	guards_tab.add_child(HSeparator.new())
+	var available_header := Label.new()
+	available_header.text = "ДОСТУПНЫЕ СТРАЖНИКИ"
+	available_header.add_theme_font_size_override("font_size", 13)
+	available_header.add_theme_color_override("font_color", Color(0.72, 0.8, 0.92))
+	guards_tab.add_child(available_header)
+	for guard: GuardData in GuardManager.get_alive_guards():
+		if guard.status != GuardData.Status.HEALTHY or TrainingSystem.training_slots.has(guard.id):
+			continue
+		var row := HBoxContainer.new()
+		guards_tab.add_child(row)
+		var label := Label.new()
+		label.text = guard.guard_name
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		var button := Button.new()
+		button.text = "ОБУЧАТЬ"
+		button.custom_minimum_size = Vector2(90, 36)
+		button.pressed.connect(_show_training_popup.bind(guard.id))
+		row.add_child(button)
 
 func _create_squad_card(squad: SquadData) -> PanelContainer:
 	var card := PanelContainer.new()
@@ -297,8 +547,9 @@ func _create_squad_card(squad: SquadData) -> PanelContainer:
 	vbox.add_child(btn_row)
 
 	var detail_btn := Button.new()
-	detail_btn.text = "📋"
-	detail_btn.tooltip_text = "Управление"
+	detail_btn.text = "ДЕТАЛИ"
+	detail_btn.icon = load(DETAILS_ICON_PATH)
+	detail_btn.custom_minimum_size = Vector2(84, 36)
 	detail_btn.pressed.connect(_show_squad_detail.bind(squad.id))
 	btn_row.add_child(detail_btn)
 
@@ -315,8 +566,9 @@ func _create_squad_card(squad: SquadData) -> PanelContainer:
 		btn_row.add_child(recall_btn)
 
 	var disband_btn := Button.new()
-	disband_btn.text = "❌"
-	disband_btn.tooltip_text = "Распустить"
+	disband_btn.text = "РАСФОРМИРОВАТЬ"
+	disband_btn.icon = load(DISBAND_ICON_PATH)
+	disband_btn.custom_minimum_size = Vector2(144, 36)
 	disband_btn.pressed.connect(_disband_squad.bind(squad.id))
 	btn_row.add_child(disband_btn)
 
@@ -442,7 +694,7 @@ func _show_guard_detail(guard_id: int) -> void:
 	_add_detail_line("🛡 Выносливость", str(guard.endurance))
 	_add_detail_separator()
 	_add_detail_line("Мораль", "%.0f%%" % guard.morale)
-	_add_detail_line("Усталость", "%.0f%%" % guard.fatigue)
+	_add_detail_line("Усталость", "%.0f%%" % (guard.fatigue * 100.0))
 	_add_detail_line("Зарплата", "%d/день" % guard.daily_wage)
 	_add_detail_line("Боевая мощь", "%.1f" % guard.get_combat_power())
 	_add_detail_line("Обнаружение", "%.1f" % guard.get_detection_power())
@@ -463,9 +715,18 @@ func _show_guard_detail(guard_id: int) -> void:
 	equip_header.add_theme_font_size_override("font_size", 14)
 	equip_header.add_theme_color_override("font_color", Color(0.8, 0.8, 0.5))
 	detail_content.add_child(equip_header)
-	_add_detail_line("Оружие", guard.weapon.item_name if guard.weapon else "—")
-	_add_detail_line("Доспех", guard.armor.item_name if guard.armor else "—")
-	_add_detail_line("Аксессуар", guard.accessory.item_name if guard.accessory else "—")
+	for equipment_slot in [
+		{"label": "Оружие", "item": guard.weapon},
+		{"label": "Доспех", "item": guard.armor},
+		{"label": "Аксессуар", "item": guard.accessory},
+	]:
+		var equipment: EquipmentData = equipment_slot.item
+		var equipment_button := Button.new()
+		equipment_button.text = "%s   %s" % [equipment_slot.label, equipment.item_name if equipment else "Не экипировано"]
+		equipment_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		equipment_button.tooltip_text = "Открыть выбор экипировки"
+		equipment_button.pressed.connect(_show_shop_for_guard.bind(guard.id))
+		detail_content.add_child(equipment_button)
 
 	# Action buttons
 	_add_detail_separator()
@@ -476,7 +737,7 @@ func _show_guard_detail(guard_id: int) -> void:
 		train_btn.pressed.connect(_show_training_popup.bind(guard.id))
 		detail_content.add_child(train_btn)
 
-	if guard.squad_id == -1:
+	if SquadManager.can_begin_guard_assignment(guard.id):
 		var assign_header := Label.new()
 		assign_header.text = "Назначить в отряд:"
 		assign_header.add_theme_font_size_override("font_size", 12)
@@ -484,11 +745,16 @@ func _show_guard_detail(guard_id: int) -> void:
 		detail_content.add_child(assign_header)
 
 		for squad: SquadData in SquadManager.get_all_squads():
-			if not squad.is_full():
+			if SquadManager.can_move_guard_to_squad(guard.id, squad.id):
 				var assign_btn := Button.new()
 				assign_btn.text = "→ %s (%d/%d)" % [squad.squad_name, squad.get_size(), Constants.MAX_SQUAD_SIZE]
 				assign_btn.pressed.connect(_assign_guard_to_squad.bind(guard.id, squad.id))
 				detail_content.add_child(assign_btn)
+		if SquadManager.can_move_guard_to_reserve(guard.id):
+			var reserve_btn := Button.new()
+			reserve_btn.text = "ОСТАВИТЬ В РЕЗЕРВЕ"
+			reserve_btn.pressed.connect(_move_guard_to_reserve.bind(guard.id))
+			detail_content.add_child(reserve_btn)
 
 	var fire_btn := Button.new()
 	fire_btn.text = "🚫 Уволить"
@@ -595,8 +861,8 @@ func _show_squad_detail(squad_id: int) -> void:
 			remove_btn.pressed.connect(_remove_from_squad.bind(squad.id, member_id))
 			row.add_child(remove_btn)
 
-	# Add available guards
-	if not squad.is_full():
+	# Keep an equivalent keyboard path alongside drag and drop.
+	if squad.current_status == SquadData.SquadStatus.IDLE and not squad.is_full():
 		_add_detail_separator()
 		var avail_header := Label.new()
 		avail_header.text = "Добавить:"
@@ -604,7 +870,9 @@ func _show_squad_detail(squad_id: int) -> void:
 		avail_header.add_theme_color_override("font_color", Color(0.5, 0.8, 0.5))
 		detail_content.add_child(avail_header)
 
-		for guard: GuardData in GuardManager.get_available_guards():
+		for guard: GuardData in GuardManager.get_alive_guards():
+			if not SquadManager.can_move_guard_to_squad(guard.id, squad.id):
+				continue
 			var add_btn := Button.new()
 			add_btn.text = "+ %s (⚔%d 👁%d)" % [guard.guard_name, guard.strength, guard.perception]
 			add_btn.pressed.connect(_assign_guard_to_squad.bind(guard.id, squad.id))
@@ -657,6 +925,7 @@ func _start_route_editor() -> void:
 	var editor: Node = _get_tree().root.find_child("RouteEditor", true, false)
 	if editor and editor.has_method("start_editing"):
 		editor.start_editing()
+		_panel.call("close")
 		# Route editor owns its signal; the panel owns the refresh callback.
 		_connect_route_editor_refresh(editor)
 
@@ -672,24 +941,26 @@ func _delete_route(route_id: int) -> void:
 		EventBus.notification_requested.emit("Нельзя удалить маршрут, по которому идёт патруль!", "danger")
 		return
 
-	RouteManager.delete_route(route_id)
-	_refresh_active_tab()
-
-	# Need to trigger map redraw
-	var city_map = _get_tree().root.find_child("CityMap", true, false)
-	if city_map and city_map.has_method("_update_routes_and_markers"):
-		city_map._update_routes_and_markers()
+	_panel.call("request_confirmation", "Удалить маршрут", "Маршрут будет удалён без возможности восстановления.", func():
+		RouteManager.delete_route(route_id)
+		_refresh_active_tab()
+		var city_map = _get_tree().root.find_child("CityMap", true, false)
+		if city_map and city_map.has_method("_update_routes_and_markers"):
+			city_map._update_routes_and_markers()
+	)
 
 func _recall_squad(squad_id: int) -> void:
 	SquadManager.recall_squad(squad_id)
 	_refresh_active_tab()
 
 func _disband_squad(squad_id: int) -> void:
-	SquadManager.disband_squad(squad_id)
-	_refresh_active_tab()
+	_panel.call("request_confirmation", "Расформировать отряд", "Бойцы вернутся в гарнизон, а отряд будет удалён.", func():
+		SquadManager.disband_squad(squad_id)
+		_refresh_active_tab()
+	)
 
 func _assign_guard_to_squad(guard_id: int, squad_id: int) -> void:
-	var assigned := SquadManager.add_member(squad_id, guard_id)
+	var assigned := SquadManager.move_guard_to_squad(guard_id, squad_id)
 	_refresh_active_tab()
 	if assigned:
 		_refresh_guard_roster_bar()
@@ -700,6 +971,14 @@ func _assign_guard_to_squad(guard_id: int, squad_id: int) -> void:
 		elif selected_guard_id == guard_id:
 			_show_guard_detail(guard_id)
 
+func _move_guard_to_reserve(guard_id: int) -> void:
+	var removed := SquadManager.move_guard_to_reserve(guard_id)
+	_refresh_active_tab()
+	if removed:
+		_refresh_guard_roster_bar()
+	if detail_panel.visible and selected_guard_id == guard_id:
+		_show_guard_detail(guard_id)
+
 func _remove_from_squad(squad_id: int, guard_id: int) -> void:
 	var removed := SquadManager.remove_member(squad_id, guard_id)
 	_refresh_active_tab()
@@ -708,11 +987,22 @@ func _remove_from_squad(squad_id: int, guard_id: int) -> void:
 	_show_squad_detail(squad_id)
 
 func _fire_guard(guard_id: int) -> void:
-	GuardManager.fire_guard(guard_id)
-	detail_panel.visible = false
-	_refresh_active_tab()
+	_panel.call("request_confirmation", "Уволить стражника", "Стражник будет удалён из гарнизона.", func():
+		GuardManager.fire_guard(guard_id)
+		detail_panel.visible = false
+		_refresh_active_tab()
+	)
 
 func _generate_candidates() -> void:
+	regenerate_recruitment_candidates()
+	_refresh_active_tab()
+
+func get_recruitment_candidates() -> Array[GuardData]:
+	if hire_candidates.is_empty():
+		regenerate_recruitment_candidates()
+	return hire_candidates
+
+func regenerate_recruitment_candidates() -> void:
 	hire_candidates.clear()
 	# Generate 3-5 random candidates
 	var count: int = randi_range(3, 5)
@@ -723,15 +1013,18 @@ func _generate_candidates() -> void:
 	for i in range(count):
 		var candidate: GuardData = gen.generate_guard(quality * randf_range(0.7, 1.3))
 		hire_candidates.append(candidate)
-	_refresh_active_tab()
 
 func _hire_candidate(guard: GuardData, cost: int) -> void:
+	hire_recruitment_candidate(guard, cost)
+
+func hire_recruitment_candidate(guard: GuardData, cost: int) -> bool:
 	if not EconomyManager.spend_gold(cost, "найм"):
 		EventBus.notification_requested.emit("Недостаточно золота!", "warning")
-		return
+		return false
 	GuardManager.hire_guard(guard)
 	hire_candidates.erase(guard)
 	_refresh_active_tab()
+	return true
 
 
 # ====================== SHOP TAB ======================

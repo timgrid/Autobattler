@@ -28,10 +28,13 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	var popup = game_world.get_node_or_null("DilemmaPopup")
+	var hud: Node = game_world.get_node("HUD")
 	_assert_condition(popup != null, "GameWorld should contain DilemmaPopup.")
 	if popup:
 		_assert_condition(popup.visible, "DilemmaPopup should become visible after dilemma_triggered.")
+		_assert_condition(hud.get("flow").has_blocker(), "A visible dilemma should block map-first UI input without taking over its pause policy.")
 		popup._on_choice_pressed(0)
+		_assert_condition(not hud.get("flow").has_blocker(), "Resolving the final dilemma should release its passive UI blocker.")
 
 	_assert_condition(_resolved_id == "smoke_dilemma", "Dilemma choice should emit its dilemma id.")
 	_assert_condition(_resolved_choice == 0, "Dilemma choice should emit its selected index.")
@@ -56,8 +59,11 @@ func _check_random_dilemma_resume(popup: CanvasLayer) -> void:
 
 	_assert_condition(TimeManager.is_paused, "A random dilemma should pause an active simulation.")
 	_assert_condition(popup.visible, "A random dilemma should open DilemmaPopup.")
+	var hud: Node = get_tree().root.find_child("HUD", true, false)
+	_assert_condition(hud != null and hud.get("flow").has_blocker(), "Dilemma should block map-first actions while preserving manager-owned time control.")
 	popup._on_choice_pressed(0)
 	_assert_condition(not TimeManager.is_paused, "Resolving a random dilemma should resume an active simulation.")
+	_assert_condition(hud != null and not hud.get("flow").has_blocker(), "Closing a dilemma should release the map-first passive blocker.")
 
 func _check_manual_pause_is_preserved(popup: CanvasLayer) -> void:
 	GameManager.state = GameManager.GameState.SIMULATING

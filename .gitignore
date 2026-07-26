@@ -4,9 +4,9 @@
 .test-runs/
 *.import
 export.cfg
-export_presets.cfg
 import/
 *.translation
+build/
 
 # Mono-specific ignores
 .mono/

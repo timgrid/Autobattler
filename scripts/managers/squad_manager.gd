@@ -3,6 +3,8 @@ extends Node
 
 const CityNavigationScript := preload("res://scripts/utils/city_navigation.gd")
 
+signal membership_changed(guard_id: int, previous_squad_id: int, next_squad_id: int)
+
 var _squads: Dictionary = {}  # id -> SquadData
 var _next_id: int = 1
 
@@ -50,6 +52,7 @@ func disband_squad(id: int) -> bool:
 		var guard: GuardData = GuardManager.get_guard(member_id)
 		if guard:
 			guard.squad_id = -1
+			membership_changed.emit(member_id, id, -1)
 	EventBus.squad_disbanded.emit(squad)
 	_squads.erase(id)
 	print("[SquadManager] Disbanded: %s" % squad.squad_name)
@@ -66,6 +69,7 @@ func add_member(squad_id: int, guard_id: int) -> bool:
 		return false
 	squad.member_ids.append(guard_id)
 	guard.squad_id = squad_id
+	membership_changed.emit(guard_id, -1, squad_id)
 	return true
 
 func remove_member(squad_id: int, guard_id: int) -> bool:
@@ -81,6 +85,7 @@ func remove_member(squad_id: int, guard_id: int) -> bool:
 		guard.squad_id = -1
 	if squad.commander_id == guard_id:
 		squad.commander_id = -1
+	membership_changed.emit(guard_id, squad_id, -1)
 	return true
 
 func remove_guard_from_squad(guard_id: int) -> bool:
@@ -88,6 +93,64 @@ func remove_guard_from_squad(guard_id: int) -> bool:
 	if guard == null or guard.squad_id < 0:
 		return false
 	return remove_member(guard.squad_id, guard_id)
+
+func can_begin_guard_assignment(guard_id: int) -> bool:
+	var guard: GuardData = GuardManager.get_guard(guard_id)
+	if guard == null or guard.status != GuardData.Status.HEALTHY:
+		return false
+	if guard.squad_id < 0:
+		return true
+	var source_squad: SquadData = get_squad(guard.squad_id)
+	return source_squad != null and source_squad.current_status == SquadData.SquadStatus.IDLE
+
+func can_move_guard_to_squad(guard_id: int, target_squad_id: int) -> bool:
+	if not can_begin_guard_assignment(guard_id):
+		return false
+	var guard: GuardData = GuardManager.get_guard(guard_id)
+	var target_squad: SquadData = get_squad(target_squad_id)
+	if guard == null or target_squad == null:
+		return false
+	if guard.squad_id == target_squad_id:
+		return false
+	return target_squad.current_status == SquadData.SquadStatus.IDLE and not target_squad.is_full()
+
+func can_move_guard_to_reserve(guard_id: int) -> bool:
+	if not can_begin_guard_assignment(guard_id):
+		return false
+	var guard: GuardData = GuardManager.get_guard(guard_id)
+	return guard != null and guard.squad_id >= 0
+
+func move_guard_to_squad(guard_id: int, target_squad_id: int) -> bool:
+	if not can_move_guard_to_squad(guard_id, target_squad_id):
+		return false
+	var guard: GuardData = GuardManager.get_guard(guard_id)
+	var target_squad: SquadData = get_squad(target_squad_id)
+	var previous_squad_id := guard.squad_id
+	var previous_squad: SquadData = get_squad(previous_squad_id) if previous_squad_id >= 0 else null
+	# All validation happens before either roster is mutated.
+	if previous_squad:
+		previous_squad.member_ids.erase(guard_id)
+		if previous_squad.commander_id == guard_id:
+			previous_squad.commander_id = -1
+	target_squad.member_ids.append(guard_id)
+	guard.squad_id = target_squad_id
+	membership_changed.emit(guard_id, previous_squad_id, target_squad_id)
+	return true
+
+func move_guard_to_reserve(guard_id: int) -> bool:
+	if not can_move_guard_to_reserve(guard_id):
+		return false
+	var guard: GuardData = GuardManager.get_guard(guard_id)
+	var previous_squad_id := guard.squad_id
+	var previous_squad: SquadData = get_squad(previous_squad_id)
+	if previous_squad == null:
+		return false
+	previous_squad.member_ids.erase(guard_id)
+	if previous_squad.commander_id == guard_id:
+		previous_squad.commander_id = -1
+	guard.squad_id = -1
+	membership_changed.emit(guard_id, previous_squad_id, -1)
+	return true
 
 func set_commander(squad_id: int, guard_id: int) -> bool:
 	var squad: SquadData = _squads.get(squad_id)

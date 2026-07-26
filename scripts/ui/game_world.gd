@@ -11,6 +11,7 @@ var patrol_simulator_node: Node
 var _bootstrap_pending: bool = false
 
 func _ready() -> void:
+	get_window().min_size = Vector2i(1024, 576)
 	combat_resolver_node = _add_system("res://scripts/systems/combat_resolver.gd", "CombatResolver")
 	crime_generator_node = _add_system("res://scripts/systems/crime_generator.gd", "CrimeGenerator")
 	guard_generator_node = _add_system("res://scripts/systems/guard_generator.gd", "GuardGenerator")

@@ -259,6 +259,9 @@ func _has_dilemma_id(dilemma_id: String) -> bool:
 			return true
 	return false
 
+func has_pending_dilemma() -> bool:
+	return not _active_dilemma_id.is_empty() or not _queued_dilemmas.is_empty()
+
 func _present_dilemma(dilemma: Dictionary) -> void:
 	_active_dilemma = dilemma
 	_active_dilemma_id = String(dilemma.get("id", ""))
