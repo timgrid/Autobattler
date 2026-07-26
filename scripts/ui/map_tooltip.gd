@@ -13,6 +13,8 @@ var _follow_mouse: bool = false
 func _ready() -> void:
 	layer = 5
 	_build_ui()
+	EventBus.game_loaded.connect(func(_slot: int): hide_tooltip())
+	EventBus.new_game_requested.connect(hide_tooltip)
 
 func _build_ui() -> void:
 	tooltip_panel = PanelContainer.new()

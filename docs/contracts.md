@@ -25,10 +25,27 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `DilemmaManager`
   - Owns the FIFO presentation flow for runtime dilemmas.
   - Runtime producers must call `request_dilemma(dilemma)` rather than emitting `dilemma_triggered` directly.
+  - `has_pending_dilemma()` exposes only queue presence for UI ordering; it does not transfer pause ownership.
   - It pauses an active simulation once, presents queued dilemmas in order, and resumes only after the queue drains.
 
 ## UI Report Contract
 - `day_report_ready(report)` carries the snapshot used for report summary fields. UI may read managers only for detailed lists, not to replace summary values from the report.
+
+## Map-first UI Contract
+- `CityMap` emits local `entity_selected(kind: StringName, entity_id: Variant)` and `selection_cleared` signals. It does not put selection state on `EventBus`.
+- Map HUD exposes `select_entity(kind, id)`, `clear_selection()`, and `open_management(section, entity_id, entity_kind)`. Selection stores only kind and ID, and management handoff keeps the kind explicit so colliding guard/squad/route IDs cannot open the wrong detail.
+- Guard assignment drag data contains only `kind: "guard_assignment"` and `guard_id`. During a drag, map and management drawers render transient local drop targets, then restore their preceding ID-based context on completion or cancellation.
+- The squad dock always exposes a keyboard/mouse-accessible create action. During guard assignment, dropping onto `CreateSquadDropTarget` creates the squad and assigns the guard in one user action; a failed assignment must not leave an empty squad behind.
+- Guard-to-route drag assignment is intentionally unsupported: only a squad may be assigned to a route.
+- Squad order drag data contains only `kind: "squad_order"` and `squad_id`. Starting from a deployable squad temporarily replaces the map drawer with ID-based crime, investigation, and patrol-route targets; manager APIs revalidate the order at drop time and the prior drawer context is then restored.
+- `ManagementPanel` acts as the `ManagementScreen` contract: `open(section := &"garrison", entity_id := -1, entity_kind := &"")`, `close()`, and `closed`. The explicit kind prevents colliding numeric IDs from opening the wrong entity. It also owns transient recruitment candidates for both Barracks and the map dock through `get_recruitment_candidates()`, `refresh_recruitment_candidates()`, and `hire_recruitment_candidate(candidate)`.
+- `CityMap.set_layer_visibility(layer_name, visible)` and `is_layer_visible(layer_name)` expose presentation-only visibility for `crimes`, `investigations`, `squads`, `routes`, and `labels`. These preferences never mutate manager data; selected or hovered entity labels remain visible for context.
+- Runtime notifications are mirrored into the bounded session journal and a maximum of three non-blocking transient toasts. Toasts use `MOUSE_FILTER_IGNORE` and cannot own gameplay input.
+- `RouteEditor` exposes `editing_state_changed(active)`, `control_point_count_changed(count)`, `undo_last_waypoint()`, and `finish_editing()` in addition to the legacy route signals.
+- `ModalHost` owns dismissible confirmation presentation. Confirmation payloads contain action IDs or callbacks that re-resolve current manager state; confirmation UI does not retain gameplay Resources.
+- `UIFlowCoordinator` distinguishes time-owning blockers from passive presentation blockers. `DilemmaPopup` uses the latter so `DilemmaManager` remains the sole owner of dilemma pause/resume behaviour.
+- Level-up presentation queues guard IDs only. Deferring with `Esc` restores unspent skill points and allows the guard card to reopen distribution later.
+- `game_loaded` is presentation rehydration only: map UI closes management, drawer, and modal state, clears temporary selections, and does not mutate manager-owned state.
 
 ## Manager Contracts
 - Managers own mutable domain state and should expose retrieval and mutation APIs without hiding extra global state elsewhere.
@@ -50,6 +67,8 @@ This file records stable public contracts that LLM-driven changes should preserv
   - Default patrol planning must remain hierarchy-aware and route through graph nodes rather than free-map points.
 - `SquadManager`
   - Owns squad assignment state, patrol progress, and graph travel state.
+  - `can_move_guard_to_squad()`, `move_guard_to_squad()`, `can_move_guard_to_reserve()`, and `move_guard_to_reserve()` are the authoritative membership-transfer API for UI. They accept only healthy guards from reserve or an `IDLE` source squad, and target only an `IDLE` squad with capacity.
+  - `membership_changed(guard_id, previous_squad_id, next_squad_id)` is a local manager signal for presentation refresh. It does not change save data or add an `EventBus` UI signal.
   - Public dispatch methods must leave squads in a consistent status:
     - `IDLE` when available
     - `EN_ROUTE` while travelling on the road graph

@@ -1,6 +1,9 @@
 extends CanvasLayer
 ## Popup for text-based dilemma events with player choices.
 
+signal presentation_opened
+signal presentation_closed
+
 var panel: PanelContainer
 var content: VBoxContainer
 var current_dilemma_id: String = ""
@@ -72,6 +75,7 @@ func _show_dilemma_deferred(dilemma: Dictionary, generation: int) -> void:
 
 	current_dilemma_id = dilemma.get("id", "")
 	visible = true
+	presentation_opened.emit()
 
 	# Icon + Title
 	var title := Label.new()
@@ -162,14 +166,19 @@ func _show_dilemma_deferred(dilemma: Dictionary, generation: int) -> void:
 		content.add_child(btn)
 
 func _on_choice_pressed(choice_index: int) -> void:
+	var dilemma_id := current_dilemma_id
+	EventBus.dilemma_resolved.emit(dilemma_id, choice_index)
 	visible = false
-	EventBus.dilemma_resolved.emit(current_dilemma_id, choice_index)
 	current_dilemma_id = ""
+	presentation_closed.emit()
 
 func _dismiss() -> void:
 	_presentation_generation += 1
+	var was_visible := visible
 	visible = false
 	current_dilemma_id = ""
 	if content:
 		for child in content.get_children():
 			child.queue_free()
+	if was_visible:
+		presentation_closed.emit()

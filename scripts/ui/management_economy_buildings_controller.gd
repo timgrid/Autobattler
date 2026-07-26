@@ -126,7 +126,7 @@ func _create_building_card(building: BuildingData) -> PanelContainer:
 	vbox.add_child(hbox_title)
 
 	var title := Label.new()
-	title.text = "%s %s (ур. %d/%d)" % [building.icon, building.building_name, building.level, building.max_level]
+	title.text = "%s · уровень %d/%d" % [building.building_name, building.level, building.max_level]
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 13)
 	title.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0))
@@ -134,15 +134,16 @@ func _create_building_card(building: BuildingData) -> PanelContainer:
 
 	if building.is_upgrading:
 		var prog := Label.new()
-		prog.text = "🔨 %d дн." % building.upgrade_days_left
+		prog.text = "Улучшение · %d дн." % building.upgrade_days_left
 		prog.add_theme_font_size_override("font_size", 11)
 		prog.add_theme_color_override("font_color", Color.YELLOW)
 		hbox_title.add_child(prog)
 	elif building.can_upgrade():
 		var cost := building.get_upgrade_cost()
 		var btn := Button.new()
-		btn.text = "⬆ %d💰" % cost
-		btn.custom_minimum_size = Vector2(60, 26)
+		btn.text = "УЛУЧШИТЬ · %d" % cost
+		btn.tooltip_text = "Стоимость: %d золота" % cost
+		btn.custom_minimum_size = Vector2(112, 36)
 		btn.disabled = not EconomyManager.can_afford(cost)
 		btn.pressed.connect(_upgrade_building.bind(building.id))
 		hbox_title.add_child(btn)

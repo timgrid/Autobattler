@@ -44,10 +44,11 @@ The typical flow is:
 Keep managers authoritative. Systems should not become hidden state stores.
 
 ## Runtime UI Surfaces
-- `HUD` owns the top status bar, time controls, and event log.
-- `ManagementPanel` owns detailed guard, squad, hiring, shop, investigation, gang, and city tabs. It remains the navigation/modal shell; adjacent roster/squads, investigations/world, and economy/buildings controllers own category-specific rendering and input.
-- `GuardRosterBar` owns the bottom quick-select guard strip. It reads from `GuardManager`, opens guard details through `ManagementPanel`, and is documented in `docs/ui_guard_roster_bar.md`.
-- `CityMap` owns district, building, road, marker, route, and navigation overlays.
+- `MapFirstHUD` owns the top status bar, semantic map-layer controls, urgent-event rail, scrollable contextual drawer, last-event journal, transient toast stack, save/load/help modal, and bottom dock. Its persistent shell lives in `scenes/ui/hud.tscn`; code creates only dynamic lists and drawer content. Guard dock cards reserve a portrait slot and open a shared recruitment window; recruitment candidates remain owned by `ManagementPanel` and are not saved as HUD state. The HUD stores only selected kind/ID and rebuilds presentation from manager state.
+- `ManagementPanel` is now a hidden full-screen `ManagementScreen`: garrison, barracks, city, and intelligence replace the permanent right-side panel. Its master list expands into unused space and reserves the inspector column only while an entity detail is visible; the roster keeps local search/filter/sort presentation state.
+- `UIFlowCoordinator` is local presentation flow for `MAP`, `MANAGEMENT`, and `ROUTE_EDIT`; time-owning and passive blockers preserve pre-modal pause state without owning campaign state. Dilemmas register as passive blockers because `DilemmaManager` owns their pause/resume policy.
+- `ModalHost` is the shared blocking confirmation surface for save/load and irreversible management actions. It is transient and closes on load or a new campaign.
+- `CityMap` owns district, building, road, marker, route, and navigation overlays, applies presentation-only semantic layer visibility, and emits local selection signals.
 
 ## Routing and Dispatch
 - `RouteManager` builds patrol routes from control nodes by stitching shortest paths on the road graph.

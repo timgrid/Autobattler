@@ -3,13 +3,14 @@
 [ext_resource type="Script" uid="uid://b4y1slqba33ct" path="res://scripts/ui/game_world.gd" id="1_m065x"]
 [ext_resource type="Script" uid="uid://b8bxwmp6caqc7" path="res://scripts/ui/camera_controller.gd" id="2_4alnl"]
 [ext_resource type="Script" uid="uid://vv7ufljpwsh3" path="res://scripts/ui/city_map.gd" id="3_5cwbi"]
-[ext_resource type="Script" uid="uid://cjbxxvvk3dear" path="res://scripts/ui/hud.gd" id="4_4nb2m"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_4nb2m"]
 [ext_resource type="Script" uid="uid://cn2tgontn2l7w" path="res://scripts/ui/route_editor.gd" id="4_jkcxe"]
 [ext_resource type="Script" uid="uid://b56pejvb2uopc" path="res://scripts/ui/management_panel.gd" id="5_5t4o1"]
 [ext_resource type="Script" uid="uid://cum3i8d7e7ub" path="res://scripts/ui/day_report.gd" id="6_ex20u"]
 [ext_resource type="Script" uid="uid://foi77pvroe0" path="res://scripts/ui/map_tooltip.gd" id="8_u04jg"]
 [ext_resource type="Script" uid="uid://cqf1nks0hqyfi" path="res://scripts/ui/guard_roster_bar.gd" id="9_jf6yf"]
 [ext_resource type="Script" path="res://scripts/ui/dilemma_popup.gd" id="10_dilemma"]
+[ext_resource type="Script" path="res://scripts/ui/modal_host.gd" id="11_modal_host"]
 
 [node name="GameWorld" type="Node2D" unique_id=2144256503]
 script = ExtResource("1_m065x")
@@ -34,8 +35,7 @@ script = ExtResource("4_jkcxe")
 
 [node name="Entities" type="Node2D" parent="." unique_id=857461819]
 
-[node name="HUD" type="CanvasLayer" parent="." unique_id=1415871129]
-script = ExtResource("4_4nb2m")
+[node name="HUD" parent="." unique_id=1415871129 instance=ExtResource("4_4nb2m")]
 
 [node name="GuardRosterBar" type="CanvasLayer" parent="." unique_id=1899936313]
 script = ExtResource("9_jf6yf")
@@ -51,3 +51,6 @@ script = ExtResource("8_u04jg")
 
 [node name="DilemmaPopup" type="CanvasLayer" parent="."]
 script = ExtResource("10_dilemma")
+
+[node name="ModalHost" type="CanvasLayer" parent="."]
+script = ExtResource("11_modal_host")

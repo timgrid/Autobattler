@@ -17,10 +17,18 @@ var waypoint_tex: Texture2D
 
 signal route_created(route: PatrolRoute)
 signal editor_closed
+signal editing_state_changed(active: bool)
+signal control_point_count_changed(count: int)
 
 func _ready() -> void:
 	waypoint_tex = load(WAYPOINT_MARKER_PATH)
 	_create_preview_line()
+	EventBus.game_loaded.connect(func(_slot: int): _cancel_for_rehydration())
+	EventBus.new_game_requested.connect(_cancel_for_rehydration)
+
+func _cancel_for_rehydration() -> void:
+	if state != EditorState.INACTIVE:
+		cancel_editing()
 
 func _create_preview_line() -> void:
 	preview_line = Line2D.new()
@@ -38,6 +46,8 @@ func start_editing(route_name: String = "") -> void:
 	current_node_ids.clear()
 	_clear_markers()
 	state = EditorState.PLACING_WAYPOINTS
+	editing_state_changed.emit(true)
+	control_point_count_changed.emit(0)
 	preview_line.visible = true
 	preview_line.clear_points()
 	_refresh_route_annotations()
@@ -45,6 +55,8 @@ func start_editing(route_name: String = "") -> void:
 
 func cancel_editing() -> void:
 	state = EditorState.INACTIVE
+	editing_state_changed.emit(false)
+	control_point_count_changed.emit(0)
 	current_waypoints.clear()
 	current_control_node_ids.clear()
 	current_node_ids.clear()
@@ -96,13 +108,14 @@ func _place_waypoint(world_pos: Vector2) -> void:
 	if not current_node_ids.is_empty():
 		var stitched_path: Array[int] = CityNavigationScript.find_path_node_ids(layout, current_node_ids[-1], snapped_node_id)
 		if stitched_path.is_empty():
-			EventBus.notification_requested.emit("Эти точки не соединены дорожной сетью.", "error")
+			EventBus.notification_requested.emit("Эти точки не соединены дорожной сетью.", "danger")
 			return
 		for node_id in stitched_path.slice(1):
 			current_node_ids.append(node_id)
 	else:
 		current_node_ids.append(snapped_node_id)
 	current_control_node_ids.append(snapped_node_id)
+	control_point_count_changed.emit(current_control_node_ids.size())
 
 	_rebuild_route_points_from_nodes()
 	_rebuild_markers()
@@ -129,6 +142,12 @@ func _update_preview(world_pos: Vector2) -> void:
 	preview_line.points = PackedVector2Array(preview_points)
 	_refresh_route_annotations(preview_node_ids)
 
+func finish_editing() -> void:
+	if current_control_node_ids.size() < 2:
+		EventBus.notification_requested.emit("Нужно минимум 2 дорожные точки для маршрута.", "warning")
+		return
+	_finish_route()
+
 func _finish_route() -> void:
 	var route := RouteManager.create_graph_route(current_route_name, current_control_node_ids.duplicate(), true)
 	var covered_districts: Array[int] = []
@@ -143,6 +162,8 @@ func _finish_route() -> void:
 	EventBus.notification_requested.emit("Маршрут '%s' создан по дорожной сети." % current_route_name, "success")
 
 	state = EditorState.INACTIVE
+	editing_state_changed.emit(false)
+	control_point_count_changed.emit(0)
 	current_waypoints.clear()
 	current_control_node_ids.clear()
 	current_node_ids.clear()
@@ -184,6 +205,27 @@ func _clear_markers() -> void:
 
 func is_active() -> bool:
 	return state == EditorState.PLACING_WAYPOINTS
+
+func undo_last_waypoint() -> void:
+	if current_control_node_ids.is_empty():
+		return
+	current_control_node_ids.pop_back()
+	current_node_ids.clear()
+	var layout = DistrictManager.get_current_layout()
+	if layout == null:
+		return
+	for node_id in current_control_node_ids:
+		if current_node_ids.is_empty():
+			current_node_ids.append(node_id)
+			continue
+		var stitched_path: Array[int] = CityNavigationScript.find_path_node_ids(layout, current_node_ids[-1], node_id)
+		for stitched_node_id in stitched_path.slice(1):
+			current_node_ids.append(stitched_node_id)
+	_rebuild_route_points_from_nodes()
+	_rebuild_markers()
+	preview_line.points = PackedVector2Array(current_waypoints)
+	control_point_count_changed.emit(current_control_node_ids.size())
+	_refresh_route_annotations(current_node_ids)
 
 func _refresh_route_annotations(node_ids: Array[int] = []) -> void:
 	DistrictManager.clear_layout_annotations()

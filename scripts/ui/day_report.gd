@@ -4,15 +4,21 @@ extends CanvasLayer
 var panel: PanelContainer
 var content: VBoxContainer
 var is_visible: bool = false
+var footer: HBoxContainer
+var continue_button: Button
 
 func _ready() -> void:
 	layer = 10
 	visible = false
 	EventBus.day_report_ready.connect(_show_report)
 	EventBus.game_loaded.connect(_on_game_loaded)
+	EventBus.new_game_requested.connect(_dismiss_transient_report)
 	_build_ui()
 
 func _on_game_loaded(_slot: int) -> void:
+	_dismiss_transient_report()
+
+func _dismiss_transient_report() -> void:
 	visible = false
 	is_visible = false
 	if content:
@@ -53,15 +59,28 @@ func _build_ui() -> void:
 	panel.add_theme_stylebox_override("panel", style)
 	add_child(panel)
 
+	var layout := VBoxContainer.new()
+	panel.add_child(layout)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_child(scroll)
+	layout.add_child(scroll)
 
 	content = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 8)
 	scroll.add_child(content)
+
+	footer = HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_CENTER
+	footer.custom_minimum_size.y = 56
+	layout.add_child(footer)
+	continue_button = Button.new()
+	continue_button.text = "▶ Продолжить"
+	continue_button.custom_minimum_size = Vector2(220, 44)
+	continue_button.pressed.connect(_on_continue)
+	footer.add_child(continue_button)
 
 func _show_report(report: Dictionary) -> void:
 	# Defer to next frame so UI can update
@@ -195,31 +214,15 @@ func _show_report_deferred(report: Dictionary) -> void:
 			_: danger_color = Color.WHITE
 		_add_stat(district.district_name, "Угроза: %s (%.0f%%)" % [_translate_danger(district.get_danger_level()), district.current_crime_rate * 100], danger_color)
 
-	# === Continue button ===
-	var sep2 := HSeparator.new()
-	content.add_child(sep2)
-
-	var continue_btn := Button.new()
-	continue_btn.text = "▶ Следующий день"
-	continue_btn.custom_minimum_size = Vector2(200, 50)
-	continue_btn.pressed.connect(_on_continue)
-	var btn_style := StyleBoxFlat.new()
-	btn_style.bg_color = Color(0.2, 0.4, 0.2, 0.9)
-	btn_style.corner_radius_top_left = 8
-	btn_style.corner_radius_top_right = 8
-	btn_style.corner_radius_bottom_left = 8
-	btn_style.corner_radius_bottom_right = 8
-	continue_btn.add_theme_stylebox_override("normal", btn_style)
-	continue_btn.add_theme_font_size_override("font_size", 18)
-
-	var center := CenterContainer.new()
-	center.add_child(continue_btn)
-	content.add_child(center)
-
 func _on_continue() -> void:
 	visible = false
 	is_visible = false
 	GameManager.proceed_to_planning()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_on_continue()
+		get_viewport().set_input_as_handled()
 
 func _add_section(title_text: String) -> void:
 	var sep := HSeparator.new()
