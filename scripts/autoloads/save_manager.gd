@@ -2,7 +2,7 @@ extends Node
 ## Manages saving and loading game state to JSON files.
 
 const SAVE_DIR = "user://saves/"
-const SAVE_VERSION = "1.1"
+const SAVE_VERSION = "1.2"
 const AUTO_SAVE_SLOT = 99
 const AUTO_SAVE_INTERVAL = 3  # Auto-save every N days
 
@@ -24,6 +24,7 @@ func save_game(slot: int = 0) -> bool:
 		"guards": GuardManager.serialize_all(),
 		"training": TrainingSystem.serialize_all(),
 		"squads": SquadManager.serialize_all(),
+		"combat": CombatManager.serialize_all(),
 		"routes": RouteManager.serialize_all(),
 		"districts": DistrictManager.serialize_all(),
 		"crimes": CrimeManager.serialize_all(),
@@ -104,6 +105,12 @@ func load_game(slot: int = 0) -> bool:
 	InvestigationManager.deserialize_all(data.get("investigations", {}))
 	RouteManager.deserialize_all(data.get("routes", []), migrate_graph)
 	SquadManager.deserialize_all(data.get("squads", []))
+	var combat_data: Dictionary = {}
+	var saved_combat = data.get("combat", {})
+	if saved_combat is Dictionary:
+		combat_data = saved_combat
+	CombatManager.deserialize_all(combat_data)
+	CombatManager.reconcile_loaded_state()
 	SquadManager.reconcile_graph_state(migrate_graph)
 	GangManager.deserialize_all(data.get("gangs", []))
 	EventManager.deserialize_all(data.get("events", []))

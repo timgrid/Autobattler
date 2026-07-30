@@ -11,17 +11,28 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `TimeManager`
   - Owns day/time advancement and pause state.
   - Public methods must keep simulation flow predictable for smoke tests.
+  - `advance_full_day()` stops at the first mandatory pending combat; it never advances campaign time past an unresolved player decision.
 - `SaveManager`
   - Owns save/load entry points and backward-compatible defaults.
   - Save schema changes require `docs/templates/save_packet.md`.
-  - Save schema `1.1` persists `layout_identity`; when it differs from the current canonical layout, graph-backed routes and in-flight squads must be rebuilt from saved world positions before UI rehydration.
+  - Save schema `1.2` retains the `1.1` `layout_identity` contract and adds an optional `combat` block.
+  - `combat.encounters` stores pending encounters plus a bounded recent replay history, `combat.recent_ids` preserves its order, and `combat.next_id` prevents ID reuse.
+  - A missing or malformed combat block defaults to no encounters. Loading must restore combat before squad-state reconciliation.
+  - When `layout_identity` differs from the current canonical layout, graph-backed routes and in-flight squads must be rebuilt from saved world positions before UI rehydration.
   - Active training is saved as an optional `training.slots` array with `guard_id`, `skill`, and `hours_remaining` fields.
   - A missing or invalid training block must not leave a guard permanently in `TRAINING`.
+- `CombatManager`
+  - Owns serializable encounter lifecycle, snapshot construction, pure simulation invocation, and exactly-once application of campaign consequences.
+  - Public flow methods are `begin_crime_encounter()`, `begin_investigation_encounter()`, `set_plan()`, `resolve_encounter()`, `mark_presented()`, and `request_pending_presentation()`.
+  - Query methods return encounters by ID, pending encounters, and at most five recent encounters. UI must not retain manager-owned encounter objects after rebuilding presentation.
+  - A pending mandatory encounter blocks `GameManager.run_full_day()` and active time advancement.
+  - `serialize_all()`, `deserialize_all()`, and `reconcile_loaded_state()` are the persistence boundary. Reconciliation removes orphan encounters and restores valid pending squads to `IN_COMBAT`.
 - `EventBus`
   - Emits stable gameplay and UI coordination signals.
   - Renaming or removing signals requires explicit review of listeners.
   - `game_loaded(slot)` is the UI refresh boundary after a successful `GameManager.load_saved_game()` call.
   - UI listeners rebuild presentation only; they must not initialize or mutate manager-owned campaign state during `game_loaded`.
+  - `combat_encounter_requested(encounter_id)` requests presentation by ID; `combat_resolved(encounter_id, result)` announces an applied result; `combat_replay_available(encounter_id)` announces bounded replay availability.
 - `DilemmaManager`
   - Owns the FIFO presentation flow for runtime dilemmas.
   - Runtime producers must call `request_dilemma(dilemma)` rather than emitting `dilemma_triggered` directly.
@@ -44,6 +55,9 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `RouteEditor` exposes `editing_state_changed(active)`, `control_point_count_changed(count)`, `undo_last_waypoint()`, and `finish_editing()` in addition to the legacy route signals.
 - `ModalHost` owns dismissible confirmation presentation. Confirmation payloads contain action IDs or callbacks that re-resolve current manager state; confirmation UI does not retain gameplay Resources.
 - `UIFlowCoordinator` distinguishes time-owning blockers from passive presentation blockers. `DilemmaPopup` uses the latter so `DilemmaManager` remains the sole owner of dilemma pause/resume behaviour.
+- `CombatOverlay` is the sole runtime tactical-combat surface. It resolves encounter data by ID, exposes a 14×8 placement/replay grid, and registers as a time-owning blocker.
+- A mandatory combat overlay cannot be dismissed while its encounter remains `AWAITING_ORDER`. Replay speed and skip controls affect presentation only, never simulation or campaign results.
+- Combat placement carries guard IDs and cell coordinates only. `CombatManager.set_plan()` revalidates every cell before simulation and persists the last valid squad tactic/placement.
 - Level-up presentation queues guard IDs only. Deferring with `Esc` restores unspent skill points and allows the guard card to reopen distribution later.
 - `game_loaded` is presentation rehydration only: map UI closes management, drawer, and modal state, clears temporary selections, and does not mutate manager-owned state.
 
@@ -73,13 +87,17 @@ This file records stable public contracts that LLM-driven changes should preserv
     - `IDLE` when available
     - `EN_ROUTE` while travelling on the road graph
     - `ON_DUTY` only after reaching the assigned patrol/investigation/crime target
+    - `IN_COMBAT` while a valid pending encounter owns the squad
+  - `enter_combat()` and `finish_combat()` are the authoritative combat-status boundary. A patrol interception returns to `ON_DUTY` and `PATROL`; other completed encounters return the surviving squad to `IDLE`.
   - Layout migration must preserve a valid squad assignment and target when possible; it must not leave orphan crime or investigation squad IDs.
 - `CrimeManager`
   - Owns crime lifecycle and responding squad ownership.
   - If a crime has `responding_squad_id`, status must reflect that (`IN_PROGRESS` until arrival or recall).
+  - Arrival creates a combat encounter through `CombatManager`; `complete_combat()` is the only combat-result completion path.
 - `InvestigationManager`
   - Owns investigation phases and squad assignment.
   - Assignment must not skip the travel step; `GATHERING_CLUES` starts only after the assigned squad arrives.
+  - Entering the final `OPERATION` phase creates a mandatory combat encounter. `complete_operation()` applies the operation outcome once and closes the investigation.
 
 ## System Contracts
 - Systems should be deterministic given the same inputs and world state.
@@ -97,6 +115,13 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `CrimeGenerator`
   - `generate_daily_crimes()` remains stochastic for normal day progression.
   - `generate_initial_crimes()` must return at least one active crime whenever the initialized city has a district, so a new campaign has an actionable incident.
+- `CombatSimulation`
+  - Input is a complete immutable snapshot plus an integer seed; it must not read or mutate managers, autoloads, scenes, or UI.
+  - Output is a `CombatResult` with a version, final actor outcomes, and compact ordered action frames sufficient for replay.
+  - The same supported snapshot and seed must produce identical serialized output.
+  - Actors occupy one cell on immutable 14×8 arenas. Movement must remain in bounds, avoid blocked/occupied cells, and forbid diagonal corner cutting through walls.
+  - Stable actor initiative/ID ordering and deterministic pathfinding tie-breaks are part of replay compatibility.
+  - A rule change that invalidates old action semantics must increment `SIMULATION_VERSION`.
 - `TrainingSystem`
   - Owns active eight-hour training slots, including the target skill and remaining hours.
   - `serialize_all()` and `deserialize_all(data)` are the persistence boundary for those slots; guard status alone is not enough to resume training.
@@ -124,6 +149,14 @@ Use named states for multi-step flows. At minimum, document:
 - side effects on exit
 
 The day loop already depends on explicit game states and should remain the reference pattern for future flow-heavy features.
+
+Combat encounter states are:
+
+- `AWAITING_ORDER -> SIMULATED -> APPLIED -> PRESENTED`
+- Auto-resolved incidents traverse the first three states in one manager call.
+- `SIMULATED` is transient runtime bookkeeping; campaign consequences are applied before `APPLIED`.
+- Only `AWAITING_ORDER` encounters block time and are restored as actionable after load.
+- `APPLIED` and `PRESENTED` encounters are replay-only and can never apply campaign consequences again.
 
 ## Navigation Contracts
 - The city road graph is the movement source of truth.

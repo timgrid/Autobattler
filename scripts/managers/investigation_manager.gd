@@ -337,97 +337,72 @@ func make_decision(inv_id: int, decision_id: String) -> Dictionary:
 # === Финальная операция ===
 
 func execute_operation(inv_id: int, squad_id: int) -> Dictionary:
-	var inv = _get_investigation(inv_id)
+	var inv: InvestigationData = _get_investigation(inv_id)
 	if inv == null or inv.current_phase != InvestigationData.InvestigationPhase.OPERATION:
 		return {"error": "Операция невозможна"}
-	
-	var squad = SquadManager.get_squad(squad_id)
-	if squad == null:
+
+	var squad: SquadData = SquadManager.get_squad(squad_id)
+	if squad == null or inv.assigned_squad_id != squad_id:
 		return {"error": "Отряд не найден"}
-	
-	# Создать CrimeEvent-эквивалент для CombatResolver
-	var fake_crime = CrimeEvent.new()
-	fake_crime.id = 99999 + inv_id
-	fake_crime.perpetrator_count = inv.perpetrator_count
-	fake_crime.perpetrator_strength = inv.perpetrator_strength
-	if inv.crime_type in CrimeEvent.CrimeType.keys():
-		fake_crime.crime_type = CrimeEvent.CrimeType[inv.crime_type.to_upper()]
-	else:
-		fake_crime.crime_type = CrimeEvent.CrimeType.MURDER
-	
-	# Применить модификаторы решения
-	var consequences = {}
-	for d in inv.available_decisions:
-		if d.id == inv.decision_made:
-			consequences = d.get("consequences", {})
-			break
-	
-	var surprise = consequences.get("surprise_bonus", 1.0)
-	
-	var combat_resolver_node: Node = get_tree().root.find_child("CombatResolver", true, false)
-	var combat_result = combat_resolver_node.resolve(squad.id, fake_crime)
-	
-	var operation_result = {}
-	var c_outcome = combat_result.outcome
-	
-	if c_outcome in [CombatResult.Outcome.DECISIVE_VICTORY, CombatResult.Outcome.VICTORY, CombatResult.Outcome.PYRRHIC_VICTORY]:
+	if squad.current_status != SquadData.SquadStatus.ON_DUTY:
+		return {"error": "Отряд не готов к операции"}
+
+	var encounter_id := CombatManager.begin_investigation_encounter(inv_id, squad_id)
+	if encounter_id < 0:
+		return {"error": "Не удалось подготовить боевую операцию"}
+	investigation_updated.emit(inv)
+	return {"success": true, "pending": true, "encounter_id": encounter_id}
+
+func complete_operation(inv_id: int, combat_result: CombatResult) -> void:
+	var inv: InvestigationData = _get_investigation(inv_id)
+	if inv == null or inv.current_phase != InvestigationData.InvestigationPhase.OPERATION:
+		return
+	var consequences := _get_decision_consequences(inv)
+	var success := combat_result != null and combat_result.is_success()
+
+	if success:
 		inv.current_phase = InvestigationData.InvestigationPhase.RESOLVED
-		
-		# Награды
 		EconomyManager.add_gold(inv.reward_gold, "Раскрыто: %s" % inv.title)
 		ReputationManager.change_reputation(inv.reward_reputation)
-		
-		# XP всем участникам
-		for guard_id in squad.member_ids:
-			var guard = GuardManager.get_guard(guard_id)
-			if guard:
-				guard.add_xp(inv.reward_xp)
-		
-		# Раскрытие банды?
+
 		if consequences.get("reveals_gang", false) and inv.linked_gang_id >= 0:
 			GangManager.reveal_gang(inv.linked_gang_id)
 			GangManager.weaken_gang(inv.linked_gang_id, 3)
-		
-		# Следующее дело в цепочке?
+
 		if consequences.get("next_chain", false) and inv.chain_id >= 0:
 			_trigger_next_chain_investigation(inv)
-		
-		var victim_rescued = true
+
+		var victim_rescued := true
 		if consequences.has("victim_rescue_chance"):
-			victim_rescued = randf() < consequences.victim_rescue_chance
-		
-		operation_result = {
-			"success": true,
-			"combat_result": combat_result,
-			"victim_rescued": victim_rescued,
-			"reward_gold": inv.reward_gold,
-			"reward_reputation": inv.reward_reputation,
-			"gang_revealed": consequences.get("reveals_gang", false)
-		}
-		
+			var rng := RandomNumberGenerator.new()
+			rng.seed = combat_result.seed + inv.investigation_id * 65537
+			victim_rescued = rng.randf() < float(consequences.get("victim_rescue_chance", 1.0))
+		if not victim_rescued:
+			EventBus.notification_requested.emit(
+				"Дело раскрыто, но спасти жертву не удалось.",
+				"warning"
+			)
 		EventBus.notification_requested.emit(
 			"✅ Расследование '%s' раскрыто!" % inv.title, "success"
 		)
 	else:
 		inv.current_phase = InvestigationData.InvestigationPhase.FAILED
 		ReputationManager.change_reputation(inv.failure_reputation_penalty)
-		
-		operation_result = {
-			"success": false,
-			"combat_result": combat_result,
-		}
-		
 		EventBus.notification_requested.emit(
-			"❌ Операция '%s' провалена!" % inv.title, "error"
+			"❌ Операция '%s' провалена!" % inv.title, "danger"
 		)
-	
+
 	active_investigations.erase(inv)
 	closed_investigations.append(inv)
-	investigation_resolved.emit(inv, operation_result.success)
-	
-	SquadManager.recall_squad(squad.id)
-	
-	return operation_result
+	investigation_resolved.emit(inv, success)
+
+func _get_decision_consequences(inv: InvestigationData) -> Dictionary:
+	for decision in inv.available_decisions:
+		if decision.get("id", "") == inv.decision_made:
+			var consequences = decision.get("consequences", {})
+			if consequences is Dictionary:
+				return consequences
+	return {}
 
 # === Утилиты ===
 

@@ -37,6 +37,12 @@ func resolve_crime(crime_id: int, result: CombatResult) -> void:
 	crime.responding_squad_id = -1
 	EventBus.crime_resolved.emit(crime, result)
 
+func complete_combat(crime_id: int, result: CombatResult) -> void:
+	var crime: CrimeEvent = _crimes.get(crime_id)
+	if crime == null or crime.status != CrimeEvent.CrimeStatus.IN_PROGRESS:
+		return
+	resolve_crime(crime_id, result)
+
 func detect_crime(crime_id: int, squad_id: int) -> void:
 	var crime: CrimeEvent = _crimes.get(crime_id)
 	if crime == null:
@@ -94,17 +100,13 @@ func on_squad_arrived(crime_id: int, squad_id: int) -> void:
 	if crime == null or crime.responding_squad_id != squad_id:
 		return
 
-	var combat_resolver_node: Node = get_tree().root.find_child("CombatResolver", true, false)
-	if combat_resolver_node == null:
-		return
-
-	var result: CombatResult = combat_resolver_node.resolve(squad_id, crime)
-	resolve_crime(crime_id, result)
-	var squad = SquadManager.get_squad(squad_id)
-	if squad and squad.resume_patrol_after_response and squad.patrol_route_id >= 0:
-		SquadManager.resume_patrol_after_response(squad_id)
-	else:
-		SquadManager.recall_squad(squad_id)
+	var squad: SquadData = SquadManager.get_squad(squad_id)
+	var should_resume_patrol := squad != null and squad.resume_patrol_after_response
+	if CombatManager.begin_crime_encounter(crime_id, squad_id, should_resume_patrol) < 0:
+		EventBus.notification_requested.emit(
+			"Не удалось подготовить бой по преступлению.",
+			"danger"
+		)
 
 func on_squad_recalled(squad_id: int) -> void:
 	for crime: CrimeEvent in _crimes.values():

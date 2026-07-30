@@ -105,6 +105,12 @@ Invoke-Godot -SuiteName "full-day-report" -Arguments @("--headless", "--path", $
 Write-Host "==> Systems smoke suite"
 Invoke-Godot -SuiteName "systems" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/systems_smoke_test.tscn")
 
+Write-Host "==> Deterministic combat simulation suite"
+Invoke-Godot -SuiteName "combat-simulation" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/combat_simulation_test.tscn")
+
+Write-Host "==> Combat lifecycle and save suite"
+Invoke-Godot -SuiteName "combat-lifecycle" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/combat_lifecycle_test.tscn")
+
 Write-Host "==> Personnel systems suite"
 Invoke-Godot -SuiteName "personnel-systems" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/personnel_systems_test.tscn")
 

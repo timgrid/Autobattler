@@ -82,9 +82,13 @@ func skip_to_next_phase() -> void:
 
 func advance_full_day() -> void:
 	## Skip to the next morning. Used for "Next Day" button in MVP.
+	if CombatManager.has_pending_mandatory():
+		return
 	var target_day: int = current_day + 1
 	while current_day < target_day or current_hour != Constants.MORNING_START:
 		_advance_hour()
+		if CombatManager.has_pending_mandatory():
+			break
 		# Safety limit
 		if current_day > target_day + 1:
 			break

@@ -65,6 +65,14 @@ Keep managers authoritative. Systems should not become hidden state stores.
   - arterial/street/alley mix on a route affects how much coverage a district receives per hour
   - `SLUMS` and other hot districts can receive deeper local coverage than `PALACE` or `TEMPLE`
 
+## Tactical Combat Flow
+- Crime response and final investigation operations enter combat only after the squad reaches the target through the road graph.
+- `CombatManager` snapshots the participating guards, equipment effects, opponent profile, arena, intel, tactic, and deployment. Managers remain authoritative before and after this boundary.
+- `CombatSimulation` is a pure seeded 14×8 tick simulation. It reads only the snapshot and emits a versioned result plus compact action frames; it never accesses campaign managers or UI.
+- Theft and brawl incidents auto-resolve. Robberies and final investigation operations stop the day loop in `AWAITING_ORDER` until the player confirms a valid deployment and tactic.
+- `CombatOverlay` renders deployment, partial intel, and replay from encounter IDs. Replay speed/restart/skip are presentation state and cannot alter the already calculated result.
+- `CombatManager` applies injuries, rare lethal outcomes, fatigue, equipment wear, XP, source completion, and squad return exactly once, then retains at most five encounters for replay.
+
 ## Debug and Tuning
 - `CityMap` exposes a runtime navigation overlay toggle on `F3`.
 - `city_layout_preview.gd` renders the same access metadata in the editor tool.
@@ -77,14 +85,16 @@ Keep managers authoritative. Systems should not become hidden state stores.
   - `E`, `B`, `T`, `X`, and `M` for end, bend, T-junction, crossroad, and multiway graph semantics
 
 ## Persistence
-`SaveManager` serializes the main manager state and active system state into JSON under `user://saves/`. Save schema 1.1 also stores a canonical layout identity. If a legacy or mismatched layout identity is loaded, routes and in-flight squad travel are rebuilt from saved world positions on the current graph before presentation rehydrates. `TrainingSystem` persists active sessions as `training.slots`; a guard's `TRAINING` status alone cannot resume a session because the skill and remaining hours are separate state. Missing or invalid training data normalizes that status to `HEALTHY`. Smoke suites pass an explicit test-only save root under `.test-runs/`; production saves never use that path. Save changes should preserve compatibility for missing keys and default values.
+`SaveManager` serializes the main manager state and active system state into JSON under `user://saves/`. Save schema 1.2 retains the canonical layout identity introduced in 1.1 and adds the optional `combat` block. Pending combat snapshots, plans, state, and a bounded recent replay history round-trip; loading restores combat before squad reconciliation so a valid pending squad returns to `IN_COMBAT`. Missing combat data defaults to an empty manager, and already applied encounters remain replay-only.
+
+If a legacy or mismatched layout identity is loaded, routes and in-flight squad travel are rebuilt from saved world positions on the current graph before presentation rehydrates. `TrainingSystem` persists active sessions as `training.slots`; a guard's `TRAINING` status alone cannot resume a session because the skill and remaining hours are separate state. Missing or invalid training data normalizes that status to `HEALTHY`. Smoke suites pass an explicit test-only save root under `.test-runs/`; production saves never use that path. Save changes should preserve compatibility for missing keys and default values.
 
 Personnel data is part of that persistence boundary: traits, hidden traits, equipment, fatigue, morale, squad schedules, and graph-travel fields restore defensively. The shipped `pious` trait doubles the high-standing Church blessing, and the crossbow uses the `crossbow` ability id so it trains archery. A fresh campaign resets old serializable state before recreating default factions, buildings, and gangs; loading a save never performs that bootstrap.
 
 Narrative state is split deliberately: factions, gangs, global events, and story-chain progress serialize with the campaign, while the currently displayed dilemma and its FIFO queue are transient UI state. A load or new campaign dismisses the popup and leaves the simulation in paused planning.
 
 ## Testing Boundary
-Smoke tests should assert invariants at the manager/autoload boundary: game boot, default districts, generated guards, patrol routes, crimes, and save/load roundtrips.
+Smoke tests should assert invariants at the manager/autoload boundary: game boot, default districts, generated guards, patrol routes, crimes, combat lifecycle, and save/load roundtrips. Pure combat tests additionally compare serialized results for identical snapshot/seed inputs and replay every action frame against arena bounds, collision, and state invariants.
 
 ## Decision Memory
 Use `docs/adr/` for architectural decisions that explain why the system is shaped this way. Overview docs describe the structure; ADRs explain the intent and tradeoffs behind major choices.

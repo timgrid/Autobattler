@@ -39,6 +39,11 @@ signal squad_dispatched(squad: SquadData)
 signal squad_returned(squad: SquadData)
 signal squad_engaged_combat(squad: SquadData, crime: CrimeEvent)
 
+# --- Combat ---
+signal combat_encounter_requested(encounter_id: int)
+signal combat_resolved(encounter_id: int, result: CombatResult)
+signal combat_replay_available(encounter_id: int)
+
 # --- Economy ---
 signal gold_changed(new_amount: int, change: int)
 signal payday_processed(total_wages: int)

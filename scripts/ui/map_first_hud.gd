@@ -82,6 +82,8 @@ func _connect_game_signals() -> void:
 	EventBus.guard_leveled_up.connect(_on_guard_leveled_up)
 	EventBus.crime_occurred.connect(func(_crime: CrimeEvent): _refresh_rail())
 	EventBus.crime_resolved.connect(func(_crime: CrimeEvent, _result: CombatResult): _refresh_all())
+	EventBus.combat_encounter_requested.connect(func(_encounter_id: int): _refresh_rail())
+	EventBus.combat_resolved.connect(func(_encounter_id: int, _result: CombatResult): _refresh_all())
 	InvestigationManager.investigation_opened.connect(func(_investigation: InvestigationData): _refresh_rail())
 	InvestigationManager.investigation_updated.connect(func(_investigation: InvestigationData): _refresh_all())
 	InvestigationManager.investigation_resolved.connect(func(_investigation: InvestigationData, _success: bool): _refresh_all())
@@ -122,6 +124,10 @@ func _connect_map() -> void:
 	if dilemma and dilemma.has_signal("presentation_opened"):
 		dilemma.presentation_opened.connect(_on_dilemma_presentation_opened)
 		dilemma.presentation_closed.connect(_on_dilemma_presentation_closed)
+	var combat_overlay := get_tree().root.find_child("CombatOverlay", true, false)
+	if combat_overlay and combat_overlay.has_signal("presentation_opened"):
+		combat_overlay.presentation_opened.connect(func(): flow.push_blocker(&"combat"))
+		combat_overlay.presentation_closed.connect(func(): flow.pop_blocker(&"combat"))
 
 func _build_shell() -> void:
 	var top := get_node("TopBar") as PanelContainer
@@ -265,6 +271,15 @@ func _refresh_rail() -> void:
 	rail_toggle.text = "СВЕРНУТЬ" if not _compact else "СКРЫТЬ"
 	rail_toggle.tooltip_text = ""
 	var events: Array[Dictionary] = []
+	for encounter: CombatEncounter in CombatManager.get_pending_encounters():
+		events.append({
+			"kind": &"combat",
+			"id": encounter.id,
+			"days": -1,
+			"severity": 3,
+			"title": "БОЕВАЯ ОПЕРАЦИЯ",
+			"detail": String(encounter.snapshot.get("source_title", "Требуется приказ")),
+		})
 	for crime: CrimeEvent in CrimeManager.get_active_crimes():
 		var days := 999 if crime.days_until_cold < 0 else crime.days_until_cold - crime.days_active
 		events.append({"kind": &"crime", "id": crime.id, "days": days, "severity": crime.severity, "title": _crime_name(crime), "detail": _district_name(crime.district_id)})
@@ -279,7 +294,8 @@ func _refresh_rail() -> void:
 	for index in range(limit):
 		var event: Dictionary = events[index]
 		var text := "%s\n%s · %s" % [event.title, event.detail, _days_text(int(event.days))]
-		var button := _button(text, select_entity.bind(event.kind, event.id))
+		var action := _open_combat.bind(int(event.id)) if event.kind == &"combat" else select_entity.bind(event.kind, event.id)
+		var button := _button(text, action)
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.custom_minimum_size.y = 46
@@ -870,7 +886,10 @@ func _render_squad_drawer() -> void:
 			var member: GuardData = GuardManager.get_guard(member_id)
 			if member:
 				_add_drawer_line(member.guard_name, "%d/%d HP" % [member.current_hp, member.max_hp])
-	if squad.current_status != SquadData.SquadStatus.IDLE:
+	var pending_combat := _get_pending_combat_for_squad(squad.id)
+	if pending_combat:
+		drawer_content.add_child(_button("ОТКРЫТЬ БОЕВУЮ ОПЕРАЦИЮ", _open_combat.bind(pending_combat.id)))
+	elif squad.current_status != SquadData.SquadStatus.IDLE:
 		drawer_content.add_child(_button("ОТОЗВАТЬ ОТРЯД", func(): SquadManager.recall_squad(squad.id); _refresh_all()))
 	elif squad.can_deploy():
 		drawer_content.add_child(_label("НАЗНАЧИТЬ МАРШРУТ", 12, Color("d8c391")))
@@ -881,6 +900,9 @@ func _render_squad_drawer() -> void:
 			drawer_content.add_child(_button("ПАТРУЛЬ: %s" % patrol_route.route_name, _assign_squad_to_route.bind(squad.id, patrol_route.id)))
 	elif squad.get_size() < Constants.MIN_SQUAD_SIZE:
 		_add_drawer_empty_state("Для выхода нужно минимум %d бойца." % Constants.MIN_SQUAD_SIZE)
+	var latest_combat := _get_latest_combat_for_squad(squad.id)
+	if latest_combat:
+		drawer_content.add_child(_button("ПОСЛЕДНИЙ БОЕВОЙ РАПОРТ", _open_combat.bind(latest_combat.id)))
 	drawer_content.add_child(_button("ОТКРЫТЬ В ГАРНИЗОНЕ", func(): open_management(&"garrison", squad.id, &"squad")))
 
 func _render_district_drawer() -> void:
@@ -1340,15 +1362,40 @@ func _route_editor_call(method_name: String) -> void:
 	if editor and editor.has_method(method_name):
 		editor.call(method_name)
 
+func _open_combat(encounter_id: int) -> void:
+	var overlay := get_tree().root.find_child("CombatOverlay", true, false)
+	if overlay and overlay.has_method("open_encounter"):
+		overlay.open_encounter(encounter_id)
+
+func _get_pending_combat_for_squad(squad_id: int) -> CombatEncounter:
+	for encounter: CombatEncounter in CombatManager.get_pending_encounters():
+		if encounter.squad_id == squad_id:
+			return encounter
+	return null
+
+func _get_latest_combat_for_squad(squad_id: int) -> CombatEncounter:
+	var recent := CombatManager.get_recent_encounters()
+	recent.reverse()
+	for encounter: CombatEncounter in recent:
+		if encounter.squad_id == squad_id:
+			return encounter
+	return null
+
 func _pause_time() -> void:
 	TimeManager.pause_time()
 	_append_event("Симуляция остановлена.", "info")
 
 func _play_normal() -> void:
+	if CombatManager.has_pending_mandatory():
+		CombatManager.request_pending_presentation()
+		return
 	TimeManager.set_speed(1.0)
 	TimeManager.resume_time()
 
 func _play_fast() -> void:
+	if CombatManager.has_pending_mandatory():
+		CombatManager.request_pending_presentation()
+		return
 	TimeManager.set_speed(3.0)
 	TimeManager.resume_time()
 
@@ -1363,6 +1410,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var day_report := get_tree().root.find_child("DayReport", true, false)
 	if day_report and day_report.visible:
+		return
+	var combat_overlay := get_tree().root.find_child("CombatOverlay", true, false)
+	if combat_overlay and combat_overlay.has_method("is_open") and combat_overlay.is_open():
 		return
 	if _level_up_overlay:
 		return
@@ -1441,6 +1491,8 @@ func _severity_name(severity: int) -> String:
 	return ["Низкая", "Средняя", "Высокая"][clampi(severity, 0, 2)]
 
 func _days_text(days: int) -> String:
+	if days < 0:
+		return "Требуется сейчас"
 	return "Без срока" if days >= 999 else "Осталось: %d дн." % maxi(days, 0)
 
 func _squad_status(squad: SquadData) -> String:
