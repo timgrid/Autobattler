@@ -368,10 +368,10 @@ func _create_guard_dock_card(guard: GuardData) -> Button:
 	card.name = "GuardCard_%d" % guard.id
 	card.set("guard_id", guard.id)
 	card.set("drag_enabled", SquadManager.can_begin_guard_assignment(guard.id))
-	card.custom_minimum_size = Vector2(118, 68)
+	card.custom_minimum_size = Vector2(138, 68)
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var assignment := "Свободен" if guard.squad_id < 0 else "Назначен в отряд #%d" % guard.squad_id
-	card.tooltip_text = "%s\n%s · HP %d/%d · Мораль %d%% · Усталость %d%%" % [
+	card.tooltip_text = "%s\n%s · HP %d/%d · Мораль %d%% · Усталость %d%%\nЛКМ: сведения · ЭКИП.: снаряжение · перетащите: назначение" % [
 		guard.guard_name,
 		assignment,
 		guard.current_hp,
@@ -394,7 +394,7 @@ func _create_guard_dock_card(guard: GuardData) -> Button:
 	name_label.anchor_right = 1.0
 	name_label.offset_left = 4
 	name_label.offset_top = 3
-	name_label.offset_right = -4
+	name_label.offset_right = -50
 	name_label.offset_bottom = 17
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.clip_text = true
@@ -467,6 +467,22 @@ func _create_guard_dock_card(guard: GuardData) -> Button:
 	health_bar.add_theme_stylebox_override("background", health_background)
 	health_bar.add_theme_stylebox_override("fill", health_fill)
 	content.add_child(health_bar)
+
+	var equipment_button := Button.new()
+	equipment_button.name = "EquipmentQuickAction"
+	equipment_button.text = "ЭКИП."
+	equipment_button.tooltip_text = "Открыть экипировку %s" % guard.guard_name
+	equipment_button.anchor_left = 1.0
+	equipment_button.anchor_right = 1.0
+	equipment_button.offset_left = -48
+	equipment_button.offset_top = 2
+	equipment_button.offset_right = -4
+	equipment_button.offset_bottom = 18
+	equipment_button.focus_mode = Control.FOCUS_ALL
+	equipment_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	equipment_button.add_theme_font_size_override("font_size", 8)
+	equipment_button.pressed.connect(_open_guard_equipment.bind(guard.id))
+	card.add_child(equipment_button)
 	return card
 
 func _on_guard_drag_started(guard_id: int) -> void:
@@ -1032,6 +1048,11 @@ func _add_equipment_slot_button(label_text: String, equipment: EquipmentData, gu
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.tooltip_text = "Открыть выбор экипировки для этого стражника"
 	drawer_content.add_child(button)
+
+func _open_guard_equipment(guard_id: int) -> void:
+	if GuardManager.get_guard(guard_id) == null:
+		return
+	open_management(&"equipment", guard_id, &"guard")
 
 func _create_squad_for_context() -> void:
 	var names := ["Альфа", "Бета", "Гамма", "Дельта", "Эпсилон", "Зета"]
