@@ -18,6 +18,8 @@ func _run() -> void:
 	_assert_condition(EventBus.has_signal("day_started"), "EventBus should expose day_started.")
 	_assert_condition(EventBus.has_signal("crime_resolved"), "EventBus should expose crime_resolved.")
 	_assert_condition(EventBus.has_signal("game_loaded"), "EventBus should expose game_loaded.")
+	_assert_condition(EventBus.has_signal("combat_encounter_requested"), "EventBus should expose combat encounter presentation.")
+	_assert_condition(EventBus.has_signal("combat_resolved"), "EventBus should expose deterministic combat results.")
 	_assert_condition(GameManager.has_method("start_new_game"), "GameManager should expose start_new_game().")
 	_assert_condition(GameManager.has_method("load_saved_game"), "GameManager should expose load_saved_game().")
 	_assert_condition(GameManager.has_method("run_full_day"), "GameManager should expose run_full_day().")
@@ -30,6 +32,7 @@ func _run() -> void:
 	_assert_condition(FactionManager.has_method("get_all_factions"), "FactionManager should expose get_all_factions().")
 	_assert_condition(GangManager.has_method("setup_default_gangs"), "GangManager should expose setup_default_gangs().")
 	_assert_condition(BuildingManager.has_method("get_all_buildings"), "BuildingManager should expose get_all_buildings().")
+	_assert_condition(CombatManager.has_method("resolve_encounter"), "CombatManager should own encounter resolution.")
 
 	_assert_condition(GameManager.state == GameManager.GameState.PLANNING, "Fresh boot should leave GameManager in PLANNING.")
 	_assert_condition(TimeManager.is_paused, "Fresh boot should leave TimeManager paused.")

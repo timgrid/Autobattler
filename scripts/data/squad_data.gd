@@ -26,6 +26,8 @@ enum Schedule { DAY, NIGHT, FULL }
 @export var target_investigation_id: int = -1
 @export var target_crime_id: int = -1
 @export var resume_patrol_after_response: bool = false
+@export var combat_tactic: int = 1
+@export var combat_placements: Dictionary = {}
 
 func get_size() -> int:
 	return member_ids.size()
@@ -78,6 +80,8 @@ func to_dict() -> Dictionary:
 		"target_investigation_id": target_investigation_id,
 		"target_crime_id": target_crime_id,
 		"resume_patrol_after_response": resume_patrol_after_response,
+		"combat_tactic": combat_tactic,
+		"combat_placements": combat_placements.duplicate(true),
 		"travel_path_positions": _serialize_positions(travel_path_positions),
 	}
 
@@ -105,6 +109,10 @@ static func from_dict(d: Dictionary) -> SquadData:
 	s.target_investigation_id = d.get("target_investigation_id", -1)
 	s.target_crime_id = d.get("target_crime_id", -1)
 	s.resume_patrol_after_response = d.get("resume_patrol_after_response", false)
+	s.combat_tactic = clampi(int(d.get("combat_tactic", 1)), 0, 3)
+	var saved_placements = d.get("combat_placements", {})
+	if saved_placements is Dictionary:
+		s.combat_placements = saved_placements.duplicate(true)
 	s.travel_path_positions = _deserialize_positions(d.get("travel_path_positions", []))
 	return s
 

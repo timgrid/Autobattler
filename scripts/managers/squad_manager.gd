@@ -20,7 +20,11 @@ func get_all_squads() -> Array[SquadData]:
 func get_active_squads() -> Array[SquadData]:
 	var result: Array[SquadData] = []
 	for s: SquadData in _squads.values():
-		if s.current_status in [SquadData.SquadStatus.EN_ROUTE, SquadData.SquadStatus.ON_DUTY]:
+		if s.current_status in [
+			SquadData.SquadStatus.EN_ROUTE,
+			SquadData.SquadStatus.ON_DUTY,
+			SquadData.SquadStatus.IN_COMBAT,
+		]:
 			result.append(s)
 	return result
 
@@ -314,6 +318,8 @@ func recall_squad(squad_id: int) -> bool:
 	var squad: SquadData = _squads.get(squad_id)
 	if squad == null:
 		return false
+	if squad.current_status == SquadData.SquadStatus.IN_COMBAT:
+		return false
 	if squad.assignment_type == SquadData.AssignmentType.INVESTIGATE:
 		InvestigationManager.on_squad_recalled(squad.id)
 	elif squad.assignment_type == SquadData.AssignmentType.RAID:
@@ -333,7 +339,7 @@ func get_squad_world_position(squad_id: int) -> Vector2:
 	if squad == null:
 		return Vector2.ZERO
 
-	if squad.current_status == SquadData.SquadStatus.EN_ROUTE:
+	if squad.current_status in [SquadData.SquadStatus.EN_ROUTE, SquadData.SquadStatus.IN_COMBAT]:
 		return squad.get_travel_position()
 
 	var route: PatrolRoute = RouteManager.get_route(squad.patrol_route_id)
@@ -364,6 +370,28 @@ func get_squad_detection_power(squad_id: int) -> float:
 			best = maxf(best, guard.get_detection_power())
 	return best
 
+func enter_combat(squad_id: int) -> bool:
+	var squad: SquadData = _squads.get(squad_id)
+	if squad == null or squad.current_status != SquadData.SquadStatus.ON_DUTY:
+		return false
+	squad.current_status = SquadData.SquadStatus.IN_COMBAT
+	return true
+
+func finish_combat(squad_id: int, should_resume_patrol: bool) -> bool:
+	var squad: SquadData = _squads.get(squad_id)
+	if squad == null or squad.current_status != SquadData.SquadStatus.IN_COMBAT:
+		return false
+
+	if (
+		should_resume_patrol
+		and squad.member_ids.size() >= Constants.MIN_SQUAD_SIZE
+		and squad.patrol_route_id >= 0
+	):
+		return resume_patrol_after_response(squad_id)
+
+	squad.current_status = SquadData.SquadStatus.ON_DUTY
+	return recall_squad(squad_id)
+
 func serialize_all() -> Array:
 	var result: Array = []
 	for s: SquadData in _squads.values():
@@ -390,6 +418,12 @@ func reconcile_graph_state(migrate_graph: bool) -> void:
 
 func _reconcile_squad_graph_state(squad: SquadData, layout, migrate_graph: bool) -> void:
 	if squad.current_status == SquadData.SquadStatus.IDLE:
+		return
+
+	if squad.current_status == SquadData.SquadStatus.IN_COMBAT:
+		if CombatManager.has_pending_for_squad(squad.id):
+			return
+		_recover_invalid_combat_state(squad)
 		return
 
 	if squad.current_status == SquadData.SquadStatus.EN_ROUTE:
@@ -502,6 +536,18 @@ func _set_squad_idle(squad: SquadData) -> void:
 	squad.current_world_position = Vector2.ZERO
 	_clear_travel_state(squad)
 
+func _recover_invalid_combat_state(squad: SquadData) -> void:
+	if (
+		squad.resume_patrol_after_response
+		and squad.member_ids.size() >= Constants.MIN_SQUAD_SIZE
+		and squad.patrol_route_id >= 0
+	):
+		squad.current_status = SquadData.SquadStatus.ON_DUTY
+		if resume_patrol_after_response(squad.id):
+			return
+	squad.current_status = SquadData.SquadStatus.ON_DUTY
+	recall_squad(squad.id)
+
 func _reconcile_incident_assignments() -> void:
 	for crime: CrimeEvent in CrimeManager.get_all_crimes():
 		if crime.responding_squad_id < 0:
@@ -510,6 +556,7 @@ func _reconcile_incident_assignments() -> void:
 		if crime_squad == null or (
 			crime_squad.target_crime_id != crime.id
 			and not (crime_squad.assignment_type == SquadData.AssignmentType.RAID and crime_squad.current_status == SquadData.SquadStatus.EN_ROUTE)
+			and not CombatManager.has_pending_for_source(CombatEncounter.SourceType.CRIME, crime.id)
 		):
 			crime.responding_squad_id = -1
 			if crime.status == CrimeEvent.CrimeStatus.IN_PROGRESS:
@@ -519,7 +566,13 @@ func _reconcile_incident_assignments() -> void:
 		if investigation.assigned_squad_id < 0:
 			continue
 		var investigation_squad: SquadData = get_squad(investigation.assigned_squad_id)
-		if investigation_squad == null or investigation_squad.assignment_type != SquadData.AssignmentType.INVESTIGATE:
+		if investigation_squad == null or (
+			investigation_squad.assignment_type != SquadData.AssignmentType.INVESTIGATE
+			and not CombatManager.has_pending_for_source(
+				CombatEncounter.SourceType.INVESTIGATION,
+				investigation.investigation_id
+			)
+		):
 			investigation.assigned_squad_id = -1
 			if investigation.current_phase == InvestigationData.InvestigationPhase.GATHERING_CLUES:
 				investigation.current_phase = InvestigationData.InvestigationPhase.OPENED

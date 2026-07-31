@@ -18,12 +18,12 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	await _exercise_operational_transitions()
-	_advance_to_day(15)
+	await _advance_to_day(15)
 	_assert_condition(TimeManager.current_day == 15, "Campaign should reach day 15 before its save point.")
 	_check_campaign_invariants("at day-15 save point")
 	_assert_condition(SaveManager.save_game(TEST_SAVE_SLOT), "Campaign day-15 save should succeed.")
 
-	_advance_to_day(18)
+	await _advance_to_day(18)
 	EconomyManager.gold = -1
 	_assert_condition(GameManager.load_saved_game(TEST_SAVE_SLOT), "Campaign load should succeed through GameManager.")
 	_assert_condition(TimeManager.current_day == 15, "Campaign load should return to day 15.")
@@ -32,7 +32,7 @@ func _run() -> void:
 	_assert_condition(EconomyManager.gold >= 0, "Campaign load should restore non-negative economy state.")
 	_check_campaign_invariants("after day-15 reload")
 
-	_advance_to_day(30)
+	await _advance_to_day(30)
 	_assert_condition(TimeManager.current_day == 30, "Campaign should complete 30 days.")
 	_assert_condition(not RouteManager.get_all_routes().is_empty(), "Campaign routes should remain available.")
 	_assert_condition(EconomyManager.gold >= 0, "Campaign economy should not become negative.")
@@ -44,8 +44,24 @@ func _run() -> void:
 
 func _advance_to_day(target_day: int) -> void:
 	while TimeManager.current_day < target_day:
+		_resolve_pending_combats()
 		GameManager.run_full_day()
-		GameManager.proceed_to_planning()
+		_resolve_pending_combats()
+		if GameManager.state == GameManager.GameState.DAY_REPORT:
+			GameManager.proceed_to_planning()
+		await get_tree().process_frame
+
+func _resolve_pending_combats() -> void:
+	while not CombatManager.get_pending_encounters().is_empty():
+		var encounter: CombatEncounter = CombatManager.get_pending_encounters()[0]
+		var result := CombatManager.resolve_encounter(encounter.id)
+		_assert_condition(result != null, "Campaign automation should resolve mandatory combat with its saved default plan.")
+		if result == null:
+			return
+		var overlay := get_tree().root.find_child("CombatOverlay", true, false)
+		if overlay and overlay.has_method("skip_to_result") and overlay.is_open():
+			overlay.skip_to_result()
+			overlay.close()
 
 func _exercise_operational_transitions() -> void:
 	var routes := RouteManager.get_all_routes()

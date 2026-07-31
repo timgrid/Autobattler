@@ -27,6 +27,7 @@ func reset_campaign_state() -> void:
 	DistrictManager.setup_default_districts()
 	GuardManager.deserialize_all([])
 	TrainingSystem.deserialize_all({})
+	CombatManager.deserialize_all({})
 	SquadManager.deserialize_all([])
 	RouteManager.deserialize_all([])
 	CrimeManager.deserialize_all([])
@@ -53,6 +54,13 @@ func load_saved_game(slot: int) -> bool:
 
 func start_simulation() -> void:
 	## Player clicks "Start Day" — begin simulating.
+	if CombatManager.has_pending_mandatory():
+		EventBus.notification_requested.emit(
+			"Сначала завершите обязательную боевую операцию.",
+			"warning"
+		)
+		CombatManager.request_pending_presentation()
+		return
 	state = GameState.SIMULATING
 	TimeManager.resume_time()
 	print("[GameManager] Day %d simulation started" % TimeManager.current_day)
@@ -89,8 +97,17 @@ func _on_day_started(day: int) -> void:
 
 func run_full_day() -> void:
 	## Called by "Next Day" button: simulate one day and show report.
+	if CombatManager.has_pending_mandatory():
+		EventBus.notification_requested.emit(
+			"Нельзя завершить день до окончания обязательного боя.",
+			"warning"
+		)
+		CombatManager.request_pending_presentation()
+		return
 	state = GameState.SIMULATING
 	TimeManager.advance_full_day()
+	if CombatManager.has_pending_mandatory():
+		return
 	# After advancing, show report
 	if state != GameState.DAY_REPORT:
 		end_day()

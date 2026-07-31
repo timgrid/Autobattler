@@ -4,7 +4,6 @@ extends Node2D
 @onready var city_map: Node2D = $CityMap
 @onready var camera: Camera2D = $Camera2D
 
-var combat_resolver_node: Node
 var crime_generator_node: Node
 var guard_generator_node: Node
 var patrol_simulator_node: Node
@@ -12,7 +11,6 @@ var _bootstrap_pending: bool = false
 
 func _ready() -> void:
 	get_window().min_size = Vector2i(1024, 576)
-	combat_resolver_node = _add_system("res://scripts/systems/combat_resolver.gd", "CombatResolver")
 	crime_generator_node = _add_system("res://scripts/systems/crime_generator.gd", "CrimeGenerator")
 	guard_generator_node = _add_system("res://scripts/systems/guard_generator.gd", "GuardGenerator")
 	patrol_simulator_node = _add_system("res://scripts/systems/patrol_simulator.gd", "PatrolSimulator")
@@ -141,8 +139,10 @@ func _on_crime_detected(crime: CrimeEvent, squad_id: int) -> void:
 				guard.add_skill_xp("patrolling", 2)
 
 	if not CrimeManager.assign_patrol_intercept(crime.id, squad_id):
-		var result: CombatResult = combat_resolver_node.resolve(squad_id, crime)
-		CrimeManager.resolve_crime(crime.id, result)
+		EventBus.notification_requested.emit(
+			"Патруль обнаружил преступление, но не смог проложить путь к месту.",
+			"warning"
+		)
 
 func _on_day_started(_day: int) -> void:
 	for guard in GuardManager.get_all_guards():

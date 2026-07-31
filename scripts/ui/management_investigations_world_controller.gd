@@ -246,18 +246,12 @@ func _show_inv_detail(inv_id: int) -> void:
 		btn.pressed.connect(func():
 			var squad_id = inv.assigned_squad_id
 			var res = InvestigationManager.execute_operation(inv.investigation_id, squad_id)
-			var text = ""
-			if res.success:
-				text = "Успех! Взято преступников: %d. Золото: %d" % [res.combat_result.criminals_caught, res.reward_gold]
-			else:
-				text = "Провал операции! Преступники сбежали."
-			var popup = AcceptDialog.new()
-			popup.title = "Рапорт операции"
-			popup.dialog_text = text
-			_panel.add_child(popup)
-			popup.popup_centered(Vector2(300, 200))
+			if res.has("error"):
+				EventBus.notification_requested.emit(res.error, "danger")
+				return
 			detail_panel.visible = false
-			_refresh_active_tab()
+			if _panel.has_method("close"):
+				_panel.call("close")
 		)
 		detail_content.add_child(btn)
 
