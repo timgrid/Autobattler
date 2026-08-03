@@ -3,11 +3,13 @@ extends Node
 
 const RECENT_ENCOUNTER_LIMIT := 5
 const MAX_ENEMY_COUNT := 8
+const COMBAT_SCENARIO_DATA = preload("res://scripts/data/combat_scenario_data.gd")
 
 var _encounters: Dictionary = {}
 var _recent_ids: Array[int] = []
 var _next_id: int = 1
 var _last_presentation_request_id: int = -1
+var _forecast_cache: Dictionary = {}
 
 func begin_crime_encounter(crime_id: int, squad_id: int, resume_patrol: bool) -> int:
 	var crime: CrimeEvent = CrimeManager.get_crime(crime_id)
@@ -25,15 +27,15 @@ func begin_crime_encounter(crime_id: int, squad_id: int, resume_patrol: bool) ->
 	if not SquadManager.enter_combat(squad_id):
 		return -1
 
-	var arena_id := CombatArenaData.arena_id_for_crime_type(crime.crime_type)
-	var arena := CombatArenaData.create_for_id(arena_id)
+	var scenario = COMBAT_SCENARIO_DATA.create_for_crime_type(crime.crime_type)
+	var arena := CombatArenaData.create_for_id(scenario.arena_id)
 	var encounter := _create_encounter(
 		CombatEncounter.SourceType.CRIME,
 		crime.id,
 		squad,
+		scenario,
 		arena,
 		crime.detection_difficulty,
-		crime.crime_type == CrimeEvent.CrimeType.ROBBERY,
 		resume_patrol
 	)
 	var difficulty := crime.combat_difficulty
@@ -43,6 +45,7 @@ func begin_crime_encounter(crime_id: int, squad_id: int, resume_patrol: bool) ->
 	encounter.snapshot = _build_snapshot(
 		encounter,
 		squad,
+		scenario,
 		arena,
 		crime.perpetrator_count,
 		crime.perpetrator_strength,
@@ -82,19 +85,21 @@ func begin_investigation_encounter(investigation_id: int, squad_id: int) -> int:
 		return -1
 
 	var crime_type := _crime_type_from_string(investigation.crime_type)
-	var arena := CombatArenaData.create_for_id(CombatArenaData.arena_id_for_crime_type(crime_type))
+	var scenario = COMBAT_SCENARIO_DATA.create_for_investigation(investigation.crime_type)
+	var arena := CombatArenaData.create_for_id(scenario.arena_id)
 	var encounter := _create_encounter(
 		CombatEncounter.SourceType.INVESTIGATION,
 		investigation.investigation_id,
 		squad,
+		scenario,
 		arena,
 		investigation.clue_difficulty,
-		true,
 		false
 	)
 	encounter.snapshot = _build_snapshot(
 		encounter,
 		squad,
+		scenario,
 		arena,
 		investigation.perpetrator_count,
 		investigation.perpetrator_strength,
@@ -160,11 +165,21 @@ func request_pending_presentation() -> bool:
 	_request_presentation(pending[0].id)
 	return true
 
-func set_plan(encounter_id: int, tactic: int, placements: Dictionary) -> bool:
+func set_plan(
+	encounter_id: int,
+	tactic: int,
+	placements: Dictionary,
+	force_policy: int = CombatEncounter.ForcePolicy.PROPORTIONAL
+) -> bool:
 	var encounter: CombatEncounter = _encounters.get(encounter_id)
 	if encounter == null or encounter.state != CombatEncounter.State.AWAITING_ORDER:
 		return false
 	if tactic < CombatEncounter.Tactic.ASSAULT or tactic > CombatEncounter.Tactic.CAUTIOUS:
+		return false
+	if (
+		force_policy < CombatEncounter.ForcePolicy.ARREST_FIRST
+		or force_policy > CombatEncounter.ForcePolicy.LETHAL
+	):
 		return false
 
 	var normalized := _normalize_placements(encounter, placements)
@@ -172,15 +187,82 @@ func set_plan(encounter_id: int, tactic: int, placements: Dictionary) -> bool:
 		return false
 
 	encounter.tactic = tactic as CombatEncounter.Tactic
+	encounter.force_policy = force_policy as CombatEncounter.ForcePolicy
 	encounter.placements = normalized
 	encounter.snapshot["tactic"] = tactic
+	encounter.snapshot["force_policy"] = force_policy
 	_apply_placements_to_snapshot(encounter.snapshot, normalized)
+	_invalidate_forecast(encounter.id)
 
 	var squad: SquadData = SquadManager.get_squad(encounter.squad_id)
 	if squad:
 		squad.combat_tactic = tactic
+		squad.combat_force_policy = force_policy
 		squad.combat_placements = normalized.duplicate(true)
 	return true
+
+func get_risk_forecast(
+	encounter_id: int,
+	tactic: int,
+	placements: Dictionary,
+	force_policy: int,
+	sample_count: int = 24
+) -> Dictionary:
+	var encounter: CombatEncounter = _encounters.get(encounter_id)
+	if encounter == null or encounter.state != CombatEncounter.State.AWAITING_ORDER:
+		return _unknown_forecast()
+	if not CombatSimulation.supports_version(int(encounter.snapshot.get("simulation_version", -1))):
+		return _unknown_forecast()
+	var normalized := _normalize_placements(encounter, placements)
+	if normalized.is_empty():
+		return _unknown_forecast()
+	if tactic < CombatEncounter.Tactic.ASSAULT or tactic > CombatEncounter.Tactic.CAUTIOUS:
+		return _unknown_forecast()
+	if force_policy < CombatEncounter.ForcePolicy.ARREST_FIRST or force_policy > CombatEncounter.ForcePolicy.LETHAL:
+		return _unknown_forecast()
+
+	var samples := clampi(sample_count, 4, 128)
+	var cache_key := "%d|%d|%d|%d|%s" % [
+		encounter.id,
+		tactic,
+		force_policy,
+		samples,
+		JSON.stringify(normalized),
+	]
+	if _forecast_cache.has(cache_key):
+		return _forecast_cache[cache_key].duplicate(true)
+
+	var snapshot := encounter.snapshot.duplicate(true)
+	snapshot["tactic"] = tactic
+	snapshot["force_policy"] = force_policy
+	_apply_placements_to_snapshot(snapshot, normalized)
+	var failures := 0
+	var guard_injury_runs := 0
+	var civilian_harm_runs := 0
+	var escape_runs := 0
+	for index in range(samples):
+		var derived_seed := encounter.seed + (index + 1) * 7919
+		var result := CombatSimulation.simulate(snapshot, derived_seed, false)
+		if result == null:
+			return _unknown_forecast()
+		if not result.is_success():
+			failures += 1
+		if result.guards_injured > 0:
+			guard_injury_runs += 1
+		if result.civilians_injured > 0 or result.civilians_killed > 0:
+			civilian_harm_runs += 1
+		if result.criminals_escaped > 0:
+			escape_runs += 1
+
+	var forecast := {
+		"available": true,
+		"outcome_risk": String(_risk_band(float(failures) / float(samples))),
+		"guard_risk": String(_risk_band(float(guard_injury_runs) / float(samples))),
+		"civilian_risk": String(_risk_band(float(civilian_harm_runs) / float(samples))),
+		"escape_risk": String(_risk_band(float(escape_runs) / float(samples))),
+	}
+	_forecast_cache[cache_key] = forecast.duplicate(true)
+	return forecast
 
 func resolve_encounter(encounter_id: int) -> CombatResult:
 	var encounter: CombatEncounter = _encounters.get(encounter_id)
@@ -192,10 +274,12 @@ func resolve_encounter(encounter_id: int) -> CombatResult:
 		return encounter.result
 	if encounter.state != CombatEncounter.State.AWAITING_ORDER:
 		return encounter.result
-	if not set_plan(encounter.id, encounter.tactic, encounter.placements):
+	if not set_plan(encounter.id, encounter.tactic, encounter.placements, encounter.force_policy):
 		return null
 
 	var result := CombatSimulation.simulate(encounter.snapshot, encounter.seed)
+	if result == null:
+		return null
 	encounter.result = result
 	encounter.action_log = result.action_log.duplicate(true)
 	encounter.state = CombatEncounter.State.SIMULATED
@@ -236,6 +320,7 @@ func serialize_all() -> Dictionary:
 func deserialize_all(data: Dictionary) -> void:
 	_encounters.clear()
 	_recent_ids.clear()
+	_forecast_cache.clear()
 	_last_presentation_request_id = -1
 	_next_id = maxi(1, int(data.get("next_id", 1)))
 
@@ -278,9 +363,9 @@ func _create_encounter(
 	source_type: CombatEncounter.SourceType,
 	source_id: int,
 	squad: SquadData,
+	scenario: Resource,
 	arena: CombatArenaData,
 	detection_difficulty: float,
-	mandatory: bool,
 	resume_patrol: bool
 ) -> CombatEncounter:
 	var encounter := CombatEncounter.new()
@@ -289,6 +374,7 @@ func _create_encounter(
 	encounter.source_type = source_type
 	encounter.source_id = source_id
 	encounter.squad_id = squad.id
+	encounter.scenario_id = scenario.scenario_id
 	encounter.arena_id = arena.arena_id
 	encounter.seed = _build_seed(source_type, source_id, squad.id, encounter.id)
 	encounter.tactic = clampi(
@@ -296,8 +382,19 @@ func _create_encounter(
 		CombatEncounter.Tactic.ASSAULT,
 		CombatEncounter.Tactic.CAUTIOUS
 	) as CombatEncounter.Tactic
+	var remembered_force_policy: int = int(
+		squad.combat_force_policy
+		if scenario.mandatory
+		else scenario.default_force_policy
+	)
+	encounter.force_policy = clampi(
+		remembered_force_policy,
+		CombatEncounter.ForcePolicy.ARREST_FIRST,
+		CombatEncounter.ForcePolicy.LETHAL
+	) as CombatEncounter.ForcePolicy
+	encounter.objective_type = scenario.objective_type
 	encounter.intel_level = _calculate_intel_level(squad, detection_difficulty)
-	encounter.mandatory = mandatory
+	encounter.mandatory = scenario.mandatory
 	encounter.resume_patrol = resume_patrol
 	encounter.created_day = TimeManager.current_day
 	encounter.created_hour = TimeManager.current_hour
@@ -306,6 +403,7 @@ func _create_encounter(
 
 func _register_encounter(encounter: CombatEncounter) -> void:
 	_encounters[encounter.id] = encounter
+	_invalidate_forecast(encounter.id)
 
 func _request_presentation(encounter_id: int) -> void:
 	if _last_presentation_request_id == encounter_id:
@@ -316,6 +414,7 @@ func _request_presentation(encounter_id: int) -> void:
 func _build_snapshot(
 	encounter: CombatEncounter,
 	squad: SquadData,
+	scenario: Resource,
 	arena: CombatArenaData,
 	raw_enemy_count: int,
 	raw_enemy_strength: int,
@@ -358,10 +457,15 @@ func _build_snapshot(
 			raw_enemy_strength,
 			difficulty_scale,
 			crime_type,
-			has_arrest_bonus
+			has_arrest_bonus,
+			scenario.dangerous_target and index == 0
 		))
+	var civilian_count := mini(scenario.civilian_count, arena.civilian_spawn_cells.size())
+	for index in range(civilian_count):
+		actors.append(_civilian_actor(index, arena.civilian_spawn_cells[index]))
 
-	return {
+	var snapshot: Dictionary = scenario.to_snapshot()
+	snapshot.merge({
 		"simulation_version": CombatSimulation.SIMULATION_VERSION,
 		"source_type": encounter.source_type,
 		"source_id": encounter.source_id,
@@ -373,14 +477,19 @@ func _build_snapshot(
 		"crime_type": crime_type,
 		"xp_reward": maxi(5, xp_reward),
 		"tactic": encounter.tactic,
+		"force_policy": encounter.force_policy,
 		"intel_level": encounter.intel_level,
 		"enemy_count": enemy_count,
 		"blocked_cells": _serialize_cells(arena.blocked_cells),
+		"half_cover_cells": _serialize_cells(arena.half_cover_cells),
+		"difficult_cells": _serialize_cells(arena.difficult_cells),
+		"objective_cells": _serialize_cells(arena.objective_cells),
 		"guard_escape_cells": _serialize_cells(arena.guard_escape_cells),
 		"enemy_escape_cells": _serialize_cells(arena.enemy_escape_cells),
 		"actors": actors,
 		"max_ticks": CombatSimulation.DEFAULT_MAX_TICKS,
-	}
+	}, true)
+	return snapshot
 
 func _guard_actor(
 	guard: GuardData,
@@ -394,7 +503,12 @@ func _guard_actor(
 		if equipment and not equipment.special_ability.is_empty() and equipment.special_ability not in abilities:
 			abilities.append(equipment.special_ability)
 
-	var ranged := "crossbow" in abilities
+	var profile_id := StringName("unarmed")
+	if guard.weapon and not guard.weapon.combat_profile_id.is_empty():
+		profile_id = guard.weapon.combat_profile_id
+	elif "crossbow" in abilities:
+		profile_id = &"crossbow"
+	var ranged := profile_id == &"crossbow"
 	var weapon_skill := "archery" if ranged else "swordsmanship"
 	var attack_attribute := guard.perception if ranged else guard.strength
 	var weapon_attack := guard.weapon.get_effective_attack() if guard.weapon else 0
@@ -404,20 +518,45 @@ func _guard_actor(
 		attack = roundi(attack * 1.10)
 	if is_leader:
 		attack = roundi(attack * 1.15)
+	if guard.specialization == GuardData.Specialization.FIGHTER:
+		attack = roundi(attack * 1.15)
 
 	var speed := 1.0
 	if guard.weapon:
 		speed *= guard.weapon.speed_modifier
 	if guard.armor:
 		speed *= guard.armor.speed_modifier
-	var attack_range := 6 if ranged else 1
-	if (
-		not ranged
-		and guard.weapon
-		and guard.weapon.attack_bonus == 4
-		and is_equal_approx(guard.weapon.speed_modifier, 0.9)
-	):
-		attack_range = 2
+	var attack_range := 1
+	match profile_id:
+		&"crossbow":
+			attack_range = 6
+		&"spear":
+			attack_range = 2
+	var role := "vanguard"
+	if profile_id == &"crossbow":
+		role = "marksman"
+	elif profile_id == &"club":
+		role = "controller"
+	if "heal" in abilities:
+		role = "medic"
+	match guard.specialization:
+		GuardData.Specialization.SCOUT:
+			role = "skirmisher"
+		GuardData.Specialization.OFFICER:
+			role = "officer"
+		GuardData.Specialization.SPECIALIST:
+			role = "medic" if "heal" in abilities else "controller"
+	var morale_damage_multiplier := 1.0
+	if "brave" in guard.traits:
+		morale_damage_multiplier *= 0.65
+	if "coward" in guard.traits:
+		morale_damage_multiplier *= 1.45
+	var specialization_defense := 2 if guard.specialization == GuardData.Specialization.FIGHTER else 0
+	var specialization_initiative := 3 if guard.specialization == GuardData.Specialization.SCOUT else 0
+	var specialization_morale := 10.0 if guard.specialization == GuardData.Specialization.OFFICER else 0.0
+	var control_power := int(guard.skills.get("interrogation", 0))
+	if guard.specialization == GuardData.Specialization.SPECIALIST:
+		control_power += 3
 
 	return {
 		"id": "guard:%d" % guard.id,
@@ -429,13 +568,19 @@ func _guard_actor(
 		"max_hp": maxi(1, guard.max_hp),
 		"start_hp": maxi(1, guard.current_hp),
 		"attack": maxi(2, attack),
-		"defense": maxi(0, guard.endurance + armor_defense),
-		"initiative": maxi(1, 10 + guard.perception + int(guard.skills.get("command", 0)) - roundi(guard.fatigue * 4.0)),
+		"defense": maxi(0, guard.endurance + armor_defense + specialization_defense),
+		"initiative": maxi(1, 10 + guard.perception + int(guard.skills.get("command", 0)) + specialization_initiative - roundi(guard.fatigue * 4.0)),
 		"action_interval": clampi(roundi(10.0 / maxf(speed, 0.4)), 6, 18),
 		"attack_range": attack_range,
 		"archetype": "guard",
+		"role": role,
+		"combat_profile_id": String(profile_id),
 		"abilities": abilities,
-		"morale": clampf(guard.morale + (10.0 if has_morale_boost else 0.0), 0.0, 100.0),
+		"traits": guard.traits.duplicate(),
+		"morale": clampf(guard.morale + (10.0 if has_morale_boost else 0.0) + specialization_morale, 0.0, 100.0),
+		"morale_damage_multiplier": morale_damage_multiplier,
+		"control_power": control_power,
+		"healing_bonus": int(guard.skills.get("first_aid", 0)) * 2,
 		"lethal": guard.weapon.is_lethal if guard.weapon else false,
 	}
 
@@ -445,10 +590,13 @@ func _enemy_actor(
 	raw_strength: int,
 	difficulty_scale: float,
 	crime_type: CrimeEvent.CrimeType,
-	has_arrest_bonus: bool
+	has_arrest_bonus: bool,
+	is_dangerous: bool
 ) -> Dictionary:
 	var strength := maxi(1, roundi(raw_strength * difficulty_scale))
 	var archetype := _enemy_archetype(crime_type)
+	if crime_type == CrimeEvent.CrimeType.SMUGGLING and index % 2 == 1:
+		archetype = "smuggler_marksman"
 	var hp := 30 + strength * 5
 	var attack := 5 + strength * 2
 	var defense := strength
@@ -461,6 +609,22 @@ func _enemy_actor(
 		attack += 3
 	elif archetype in ["robber", "enforcer"]:
 		defense += 3
+	if is_dangerous:
+		hp = roundi(hp * 1.25)
+		attack = roundi(attack * 1.15)
+		initiative += 2
+	var role := "skirmisher"
+	var attack_range := 1
+	match archetype:
+		"brawler":
+			role = "brute"
+		"robber":
+			role = "vanguard"
+		"enforcer":
+			role = "leader" if is_dangerous else "brute"
+		"smuggler_marksman":
+			role = "marksman"
+			attack_range = 5
 
 	return {
 		"id": "enemy:%d" % (index + 1),
@@ -475,12 +639,36 @@ func _enemy_actor(
 		"defense": maxi(0, defense),
 		"initiative": initiative,
 		"action_interval": clampi(12 - int(strength / 4.0), 7, 13),
-		"attack_range": 1,
+		"attack_range": attack_range,
 		"archetype": archetype,
+		"role": role,
 		"abilities": [],
 		"morale": 60.0 + minf(strength * 2.0, 25.0),
 		"lethal": true,
-		"escape_tick": 45 if has_arrest_bonus else 30,
+		"dangerous": is_dangerous,
+		"escape_tick": 70 if is_dangerous else (80 if has_arrest_bonus else 65),
+	}
+
+func _civilian_actor(index: int, position: Vector2i) -> Dictionary:
+	return {
+		"id": "civilian:%d" % (index + 1),
+		"display_name": "Заложник %d" % (index + 1),
+		"team": "civilians",
+		"persistent_id": -(10_000 + index),
+		"position": {"x": position.x, "y": position.y},
+		"hp": 32,
+		"max_hp": 32,
+		"start_hp": 32,
+		"attack": 0,
+		"defense": 1,
+		"initiative": 7 + index,
+		"action_interval": 11,
+		"attack_range": 0,
+		"archetype": "civilian",
+		"role": "protected",
+		"abilities": [],
+		"morale": 55.0,
+		"lethal": false,
 	}
 
 func _normalize_placements(encounter: CombatEncounter, placements: Dictionary) -> Dictionary:
@@ -593,6 +781,20 @@ func _apply_campaign_result(encounter: CombatEncounter) -> void:
 		var guard: GuardData = GuardManager.get_guard(guard_id)
 		if guard and guard.is_alive():
 			_award_combat_xp(guard, encounter.squad_id, result.xp_earned)
+	_apply_public_consequences(result)
+
+func _apply_public_consequences(result: CombatResult) -> void:
+	var reputation_delta := 0.0
+	reputation_delta -= float(result.civilians_killed) * 10.0
+	reputation_delta -= float(result.civilians_injured) * 2.0
+	reputation_delta -= float(result.criminals_escaped)
+	if result.objective_type != CombatEncounter.ObjectiveType.NEUTRALIZE:
+		reputation_delta -= float(result.criminals_killed) * 0.75
+	if result.evidence_lost:
+		reputation_delta -= 5.0
+	result.reputation_delta = reputation_delta
+	if not is_zero_approx(reputation_delta):
+		ReputationManager.change_reputation(reputation_delta)
 
 func _apply_equipment_wear(guard: GuardData, outcome: Dictionary, action_log: Array) -> void:
 	var attack_count := 0
@@ -693,14 +895,14 @@ func _is_restorable_encounter(encounter: CombatEncounter) -> bool:
 		or encounter.source_id < 0
 		or encounter.squad_id < 0
 		or encounter.seed <= 0
-		or encounter.arena_id not in [&"alley", &"tavern", &"market"]
+		or encounter.arena_id not in CombatArenaData.ARENA_IDS
 		or encounter.state == CombatEncounter.State.SIMULATED
 	):
 		return false
 	if encounter.state == CombatEncounter.State.AWAITING_ORDER:
 		if encounter.applied or encounter.result != null:
 			return false
-		if int(encounter.snapshot.get("simulation_version", -1)) != CombatSimulation.SIMULATION_VERSION:
+		if not CombatSimulation.supports_version(int(encounter.snapshot.get("simulation_version", -1))):
 			return false
 		var actors = encounter.snapshot.get("actors", [])
 		if not actors is Array:
@@ -720,7 +922,7 @@ func _is_restorable_encounter(encounter: CombatEncounter) -> bool:
 	return (
 		encounter.applied
 		and encounter.result != null
-		and encounter.result.simulation_version == CombatSimulation.SIMULATION_VERSION
+		and CombatSimulation.supports_version(encounter.result.simulation_version)
 	)
 
 func _squad_has_ability(squad: SquadData, ability: String) -> bool:
@@ -810,7 +1012,33 @@ func _enemy_display_name(archetype: String, number: int) -> String:
 			title = "Грабитель"
 		"enforcer":
 			title = "Громила"
+		"smuggler_marksman":
+			title = "Арбалетчик"
 	return "%s %d" % [title, number]
+
+func _risk_band(ratio: float) -> StringName:
+	if ratio <= 0.15:
+		return &"low"
+	if ratio <= 0.35:
+		return &"medium"
+	if ratio <= 0.60:
+		return &"high"
+	return &"extreme"
+
+func _unknown_forecast() -> Dictionary:
+	return {
+		"available": false,
+		"outcome_risk": "unknown",
+		"guard_risk": "unknown",
+		"civilian_risk": "unknown",
+		"escape_risk": "unknown",
+	}
+
+func _invalidate_forecast(encounter_id: int) -> void:
+	var prefix := "%d|" % encounter_id
+	for key in _forecast_cache.keys():
+		if String(key).begins_with(prefix):
+			_forecast_cache.erase(key)
 
 func _serialize_cells(cells: Array[Vector2i]) -> Array[Dictionary]:
 	var serialized: Array[Dictionary] = []

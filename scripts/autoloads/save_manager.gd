@@ -2,7 +2,7 @@ extends Node
 ## Manages saving and loading game state to JSON files.
 
 const SAVE_DIR = "user://saves/"
-const SAVE_VERSION = "1.2"
+const SAVE_VERSION = "1.3"
 const AUTO_SAVE_SLOT = 99
 const AUTO_SAVE_INTERVAL = 3  # Auto-save every N days
 

@@ -362,18 +362,24 @@ func complete_operation(inv_id: int, combat_result: CombatResult) -> void:
 
 	if success:
 		inv.current_phase = InvestigationData.InvestigationPhase.RESOLVED
-		EconomyManager.add_gold(inv.reward_gold, "Раскрыто: %s" % inv.title)
-		ReputationManager.change_reputation(inv.reward_reputation)
+		var reward_multiplier := combat_result.get_reward_multiplier()
+		EconomyManager.add_gold(
+			roundi(float(inv.reward_gold) * reward_multiplier),
+			"Раскрыто: %s" % inv.title
+		)
+		ReputationManager.change_reputation(inv.reward_reputation * reward_multiplier)
 
-		if consequences.get("reveals_gang", false) and inv.linked_gang_id >= 0:
+		if combat_result.is_full_success() and consequences.get("reveals_gang", false) and inv.linked_gang_id >= 0:
 			GangManager.reveal_gang(inv.linked_gang_id)
 			GangManager.weaken_gang(inv.linked_gang_id, 3)
 
-		if consequences.get("next_chain", false) and inv.chain_id >= 0:
+		if combat_result.is_full_success() and consequences.get("next_chain", false) and inv.chain_id >= 0:
 			_trigger_next_chain_investigation(inv)
 
 		var victim_rescued := true
-		if consequences.has("victim_rescue_chance"):
+		if combat_result.objective_type == CombatEncounter.ObjectiveType.PROTECT:
+			victim_rescued = combat_result.civilians_rescued > 0
+		elif consequences.has("victim_rescue_chance"):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = combat_result.seed + inv.investigation_id * 65537
 			victim_rescued = rng.randf() < float(consequences.get("victim_rescue_chance", 1.0))
@@ -382,8 +388,14 @@ func complete_operation(inv_id: int, combat_result: CombatResult) -> void:
 				"Дело раскрыто, но спасти жертву не удалось.",
 				"warning"
 			)
+		var completion_text := (
+			"Расследование '%s' завершено с частичным успехом." % inv.title
+			if combat_result.is_partial_success()
+			else "✅ Расследование '%s' раскрыто!" % inv.title
+		)
 		EventBus.notification_requested.emit(
-			"✅ Расследование '%s' раскрыто!" % inv.title, "success"
+			completion_text,
+			"warning" if combat_result.is_partial_success() else "success"
 		)
 	else:
 		inv.current_phase = InvestigationData.InvestigationPhase.FAILED

@@ -5,14 +5,21 @@ signal presentation_opened
 signal presentation_closed
 
 const CELL_SIZE := Vector2(34, 34)
+const COMPACT_CELL_SIZE := Vector2(30, 30)
+const COMPACT_VIEWPORT_WIDTH := 1152.0
 const REPLAY_FRAME_SECONDS := 0.32
+const COMBAT_DRAG_TOKEN = preload("res://scripts/ui/combat_drag_token.gd")
+const COMBAT_DROP_CELL = preload("res://scripts/ui/combat_drop_cell.gd")
 
 var current_encounter_id: int = -1
 var _root: Control
 var _title: Label
 var _subtitle: Label
 var _intel_label: Label
+var _objective_label: Label
 var _tactic_picker: OptionButton
+var _force_picker: OptionButton
+var _forecast_label: Label
 var _roster: VBoxContainer
 var _board: GridContainer
 var _enemy_info: VBoxContainer
@@ -112,15 +119,45 @@ func _build_ui() -> void:
 	_intel_label = _label("", 12, Color("cad2df"))
 	_intel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(_intel_label)
+	_objective_label = _label("", 11, Color("f0cf78"))
+	_objective_label.name = "ObjectiveSummary"
+	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(_objective_label)
 	left.add_child(HSeparator.new())
 	left.add_child(_section_label("ТАКТИКА"))
 	_tactic_picker = OptionButton.new()
 	_tactic_picker.name = "TacticPicker"
+	_tactic_picker.fit_to_longest_item = false
+	_tactic_picker.clip_text = true
+	_tactic_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tactic_picker.add_item("Штурм", CombatEncounter.Tactic.ASSAULT)
 	_tactic_picker.add_item("Оцепление", CombatEncounter.Tactic.CORDON)
 	_tactic_picker.add_item("Засада", CombatEncounter.Tactic.AMBUSH)
 	_tactic_picker.add_item("Осторожно", CombatEncounter.Tactic.CAUTIOUS)
+	_tactic_picker.set_item_tooltip(0, "+10% атаки, −10% защиты; приоритет опасной цели.")
+	_tactic_picker.set_item_tooltip(1, "Приоритет выходов и беглецов; усиленное давление на мораль.")
+	_tactic_picker.set_item_tooltip(2, "Преимущество инициативы и атаки в первые 30 тиков, зависит от разведки.")
+	_tactic_picker.set_item_tooltip(3, "+15% защиты; отряд раньше отступает при тяжёлых потерях.")
+	_tactic_picker.item_selected.connect(_on_plan_option_changed)
 	left.add_child(_tactic_picker)
+	left.add_child(_section_label("ПРИМЕНЕНИЕ СИЛЫ"))
+	_force_picker = OptionButton.new()
+	_force_picker.name = "ForcePolicyPicker"
+	_force_picker.fit_to_longest_item = false
+	_force_picker.clip_text = true
+	_force_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_force_picker.add_item("Задержание прежде всего", CombatEncounter.ForcePolicy.ARREST_FIRST)
+	_force_picker.add_item("Соразмерная сила", CombatEncounter.ForcePolicy.PROPORTIONAL)
+	_force_picker.add_item("Смертельная сила", CombatEncounter.ForcePolicy.LETHAL)
+	_force_picker.set_item_tooltip(0, "Меньше физического урона, больше давления на мораль и задержаний.")
+	_force_picker.set_item_tooltip(1, "Нелетально против обычных подозреваемых, летально против опасной цели.")
+	_force_picker.set_item_tooltip(2, "Быстрая нейтрализация ценой большего числа смертей и последствий.")
+	_force_picker.item_selected.connect(_on_plan_option_changed)
+	left.add_child(_force_picker)
+	_forecast_label = _label("", 10, Color("aeb8cc"))
+	_forecast_label.name = "RiskForecast"
+	_forecast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(_forecast_label)
 	left.add_child(HSeparator.new())
 	left.add_child(_section_label("СТРАЖНИКИ"))
 	var roster_scroll := ScrollContainer.new()
@@ -157,12 +194,14 @@ func _build_ui() -> void:
 	center.add_child(_board)
 	for y in range(CombatArenaData.HEIGHT):
 		for x in range(CombatArenaData.WIDTH):
-			var cell := Button.new()
+			var cell = COMBAT_DROP_CELL.new()
 			cell.name = "Cell_%d_%d" % [x, y]
+			cell.configure(Vector2i(x, y))
 			cell.custom_minimum_size = CELL_SIZE
 			cell.focus_mode = Control.FOCUS_ALL
 			cell.add_theme_font_size_override("font_size", 11)
 			cell.pressed.connect(_on_cell_pressed.bind(Vector2i(x, y)))
+			cell.guard_dropped.connect(_on_guard_dropped)
 			_board.add_child(cell)
 			_cell_buttons[_cell_key(Vector2i(x, y))] = cell
 
@@ -205,6 +244,22 @@ func _build_ui() -> void:
 	_start_button.custom_minimum_size = Vector2(220, 42)
 	footer.add_child(_start_button)
 
+	get_viewport().size_changed.connect(_apply_responsive_layout)
+	_apply_responsive_layout()
+
+func _apply_responsive_layout() -> void:
+	var planning_column := _root.find_child("PlanningColumn", true, false) as Control
+	var intel_column := _root.find_child("IntelColumn", true, false) as Control
+	if planning_column == null or intel_column == null:
+		return
+	var compact := get_viewport().get_visible_rect().size.x <= COMPACT_VIEWPORT_WIDTH
+	planning_column.custom_minimum_size.x = 170.0 if compact else 190.0
+	intel_column.custom_minimum_size.x = 175.0 if compact else 200.0
+	var cell_size := COMPACT_CELL_SIZE if compact else CELL_SIZE
+	for cell in _cell_buttons.values():
+		if is_instance_valid(cell):
+			cell.custom_minimum_size = cell_size
+
 func _show_planning(encounter: CombatEncounter) -> void:
 	_replay_playing = false
 	set_process(false)
@@ -218,13 +273,16 @@ func _show_planning(encounter: CombatEncounter) -> void:
 	_close_button.disabled = true
 	_replay_controls.visible = false
 	_tactic_picker.disabled = false
+	_force_picker.disabled = false
 	_select_tactic(encounter.tactic)
+	_select_force_policy(encounter.force_policy)
 	_result_label.text = ""
 	_event_label.text = "Расставьте отряд и выберите тактику."
 	_update_header(encounter)
 	_render_intel(encounter)
 	_render_roster(encounter)
 	_render_planning_board(encounter)
+	_refresh_forecast(encounter)
 
 func _update_header(encounter: CombatEncounter) -> void:
 	var snapshot := encounter.snapshot
@@ -237,6 +295,10 @@ func _update_header(encounter: CombatEncounter) -> void:
 	]
 
 func _render_intel(encounter: CombatEncounter) -> void:
+	_objective_label.text = "%s\n%s" % [
+		String(encounter.snapshot.get("objective_title", _objective_name(encounter.objective_type))),
+		String(encounter.snapshot.get("objective_description", "")),
+	]
 	match encounter.intel_level:
 		CombatEncounter.IntelLevel.LOW:
 			_intel_label.text = "Низкая точность: известен только примерный масштаб угрозы. Позиции и состав скрыты."
@@ -269,16 +331,18 @@ func _render_roster(encounter: CombatEncounter) -> void:
 		var guard_id := int(guard_actor.get("persistent_id", -1))
 		if _selected_guard_id < 0:
 			_selected_guard_id = guard_id
-		var button := _button(
+		var button = COMBAT_DRAG_TOKEN.new()
+		button.text = (
 			"%s  %s\nHP %d · ATK %d · DEF %d" % [
 				_initials(String(guard_actor.get("display_name", "?"))),
 				String(guard_actor.get("display_name", "Стражник")),
 				int(guard_actor.get("hp", 0)),
 				int(guard_actor.get("attack", 0)),
 				int(guard_actor.get("defense", 0)),
-			],
-			_select_guard.bind(guard_id)
+			]
 		)
+		button.configure(guard_id)
+		button.pressed.connect(_select_guard.bind(guard_id))
 		button.name = "Guard_%d" % guard_id
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.custom_minimum_size.y = 50
@@ -320,9 +384,25 @@ func _paint_arena_base(arena: CombatArenaData) -> void:
 			button.text = ""
 			button.tooltip_text = "%d, %d" % [x + 1, y + 1]
 			button.disabled = arena.is_blocked(cell)
+			button.set(
+				"deployment_enabled",
+				not _tactic_picker.disabled and arena.is_guard_deployment_cell(cell)
+			)
 			if arena.is_blocked(cell):
 				button.text = "■"
 				_apply_cell_style(button, Color("252a33"), Color("343b48"))
+			elif arena.is_objective_cell(cell):
+				button.text = "◆"
+				button.tooltip_text = "Зона цели"
+				_apply_cell_style(button, Color("4a3c1d"), Color("b89545"))
+			elif arena.is_half_cover(cell):
+				button.text = "▰"
+				button.tooltip_text = "Укрытие: −30% дальнего урона"
+				_apply_cell_style(button, Color("2e343e"), Color("687587"))
+			elif arena.is_difficult(cell):
+				button.text = "≈"
+				button.tooltip_text = "Сложная местность: движение медленнее"
+				_apply_cell_style(button, Color("303427"), Color("68724d"))
 			elif arena.is_guard_deployment_cell(cell):
 				_apply_cell_style(button, Color("1c3042"), Color("315c7a"))
 			elif arena.is_enemy_deployment_cell(cell):
@@ -331,6 +411,13 @@ func _paint_arena_base(arena: CombatArenaData) -> void:
 				_apply_cell_style(button, Color("202632"), Color("384252"))
 
 func _on_cell_pressed(cell: Vector2i) -> void:
+	_place_selected_guard(cell)
+
+func _on_guard_dropped(guard_id: int, cell: Vector2i) -> void:
+	_selected_guard_id = guard_id
+	_place_selected_guard(cell)
+
+func _place_selected_guard(cell: Vector2i) -> void:
 	var encounter: CombatEncounter = CombatManager.get_encounter(current_encounter_id)
 	if encounter == null or encounter.state != CombatEncounter.State.AWAITING_ORDER:
 		return
@@ -348,6 +435,7 @@ func _on_cell_pressed(cell: Vector2i) -> void:
 		_placements[occupied_key] = previous.duplicate(true)
 	_placements[selected_key] = {"x": cell.x, "y": cell.y}
 	_render_planning_board(encounter)
+	_refresh_forecast(encounter)
 
 func _select_guard(guard_id: int) -> void:
 	_selected_guard_id = guard_id
@@ -360,7 +448,8 @@ func _start_combat() -> void:
 	if encounter == null:
 		return
 	var tactic := _tactic_picker.get_selected_id()
-	if not CombatManager.set_plan(encounter.id, tactic, _placements):
+	var force_policy := _force_picker.get_selected_id()
+	if not CombatManager.set_plan(encounter.id, tactic, _placements, force_policy):
 		_event_label.text = "Расстановка недействительна: каждый стражник должен занимать отдельную синюю клетку."
 		return
 	_start_button.disabled = true
@@ -379,7 +468,9 @@ func _begin_replay(encounter: CombatEncounter) -> void:
 	_clear_children(_roster)
 	_roster.add_child(_label("Построение зафиксировано в боевом журнале.", 11, Color("93a1b8")))
 	_tactic_picker.disabled = true
+	_force_picker.disabled = true
 	_select_tactic(encounter.tactic)
+	_select_force_policy(encounter.force_policy)
 	_start_button.visible = false
 	_close_button.disabled = true
 	_replay_controls.visible = true
@@ -432,8 +523,23 @@ func _apply_next_replay_frame() -> void:
 				var target_id := String(action.get("target_id", ""))
 				var target: Dictionary = _actor_states.get(target_id, {})
 				if not target.is_empty():
+					if action.has("value"):
+						target["hp"] = maxi(0, int(target.get("hp", 0)) - int(action.get("value", 0)))
+						messages.append("%s наносит %d урона" % [_actor_name(actor), int(action.get("value", 0))])
+					else:
+						messages.append("%s атакует %s" % [_actor_name(actor), _actor_name(target)])
+			"damage":
+				var target_id := String(action.get("target_id", ""))
+				var target: Dictionary = _actor_states.get(target_id, {})
+				if not target.is_empty():
 					target["hp"] = maxi(0, int(target.get("hp", 0)) - int(action.get("value", 0)))
-					messages.append("%s наносит %d урона" % [_actor_name(actor), int(action.get("value", 0))])
+					messages.append("%s получает %d урона" % [_actor_name(target), int(action.get("value", 0))])
+			"miss":
+				messages.append("%s промахивается" % _actor_name(actor))
+			"morale":
+				var target: Dictionary = _actor_states.get(String(action.get("target_id", "")), {})
+				if not target.is_empty():
+					target["morale"] = maxf(0.0, float(target.get("morale", 0.0)) - float(action.get("value", 0.0)))
 			"heal":
 				var target_id := String(action.get("target_id", ""))
 				var target: Dictionary = _actor_states.get(target_id, {})
@@ -447,10 +553,30 @@ func _apply_next_replay_frame() -> void:
 				if not actor.is_empty():
 					actor["active"] = false
 					messages.append("%s выведен из строя" % _actor_name(actor))
+			"death":
+				if not actor.is_empty():
+					actor["active"] = false
+					messages.append("%s погибает" % _actor_name(actor))
+			"surrender":
+				if not actor.is_empty():
+					actor["status"] = "surrendered"
+					messages.append("%s сдаётся" % _actor_name(actor))
+			"restrain":
+				var target: Dictionary = _actor_states.get(String(action.get("target_id", "")), {})
+				if not target.is_empty():
+					target["active"] = false
+					messages.append("%s задержан" % _actor_name(target))
+			"objective":
+				if String(action.get("status", "")) == "rescued" and not actor.is_empty():
+					actor["active"] = false
+					messages.append("%s выведен в безопасную зону" % _actor_name(actor))
+				else:
+					messages.append("Цель операции обеспечена")
 			"escape":
 				if not actor.is_empty():
 					actor["active"] = false
 					messages.append("%s покидает поле" % _actor_name(actor))
+		_pulse_action_cell(action)
 	_event_label.text = "Тик %d · %s" % [
 		int(frame.get("tick", 0)),
 		"; ".join(messages) if not messages.is_empty() else "перегруппировка",
@@ -472,8 +598,14 @@ func _render_replay_board(encounter: CombatEncounter) -> void:
 		var button: Button = _cell_buttons.get(_cell_key(cell))
 		if button == null:
 			continue
-		var guards: bool = actor.get("team") == "guards"
-		button.text = _initials(String(actor.get("display_name", "С"))) if guards else "В"
+		var team := String(actor.get("team", ""))
+		var guards := team == "guards"
+		var civilians := team == "civilians"
+		button.text = (
+			_initials(String(actor.get("display_name", "С")))
+			if guards
+			else ("Г" if civilians else ("С" if actor.get("status") == "surrendered" else "В"))
+		)
 		button.tooltip_text = "%s · HP %d/%d" % [
 			_actor_name(actor),
 			int(actor.get("hp", 0)),
@@ -481,9 +613,18 @@ func _render_replay_board(encounter: CombatEncounter) -> void:
 		]
 		_apply_cell_style(
 			button,
-			Color("315b7d") if guards else Color("6b3038"),
-			Color("73b8e6") if guards else Color("d16c78")
+			Color("315b7d") if guards else (Color("5b5630") if civilians else Color("6b3038")),
+			Color("73b8e6") if guards else (Color("d7c56d") if civilians else Color("d16c78"))
 		)
+
+func _pulse_action_cell(action: Dictionary) -> void:
+	var cell := _cell_from_variant(action.get("to", {}))
+	var button: Button = _cell_buttons.get(_cell_key(cell))
+	if button == null:
+		return
+	button.modulate = Color(1.35, 1.18, 0.82, 1.0)
+	var tween := create_tween()
+	tween.tween_property(button, "modulate", Color.WHITE, 0.18 / maxf(_replay_speed, 1.0))
 
 func _show_result(encounter: CombatEncounter) -> void:
 	_replay_playing = false
@@ -492,14 +633,35 @@ func _show_result(encounter: CombatEncounter) -> void:
 	if encounter.result == null:
 		return
 	_event_label.text = "Бой завершён за %d тиков." % encounter.result.elapsed_ticks
-	_result_label.text = "%s\nЗадержано: %d\nСбежало: %d\nРанено стражников: %d\nПогибло: %d\nОпыт: %d" % [
+	var lines := PackedStringArray([
 		_outcome_name(encounter.result.outcome),
-		encounter.result.criminals_caught,
-		encounter.result.criminals_escaped,
-		encounter.result.guards_injured,
-		encounter.result.guards_killed,
+		"Цель: %s" % _objective_status_name(encounter.result),
+		"Задержано: %d · сбежало: %d · погибло: %d" % [
+			encounter.result.criminals_caught,
+			encounter.result.criminals_escaped,
+			encounter.result.criminals_killed,
+		],
+		"Стража — ранено: %d · погибло: %d" % [
+			encounter.result.guards_injured,
+			encounter.result.guards_killed,
+		],
+	])
+	if encounter.result.civilians_total > 0:
+		lines.append("Гражданские — спасено: %d/%d · пострадало: %d · погибло: %d" % [
+			encounter.result.civilians_rescued,
+			encounter.result.civilians_total,
+			encounter.result.civilians_injured,
+			encounter.result.civilians_killed,
+		])
+	if encounter.result.objective_type == CombatEncounter.ObjectiveType.SECURE:
+		lines.append("Улики: %s" % ("изъяты" if encounter.result.evidence_secured else "не обеспечены"))
+	lines.append("Опыт: %d · политика: %s" % [
 		encounter.result.xp_earned,
-	]
+		_force_policy_name(encounter.result.force_policy),
+	])
+	if not is_zero_approx(encounter.result.reputation_delta):
+		lines.append("Общественный эффект: %+.1f репутации" % encounter.result.reputation_delta)
+	_result_label.text = "\n".join(lines)
 
 func skip_to_result() -> void:
 	while _replay_index < _replay_frames.size():
@@ -550,12 +712,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		or not event is InputEventKey
 		or not event.pressed
 		or event.echo
-		or event.keycode != KEY_ESCAPE
 	):
 		return
 	var encounter: CombatEncounter = CombatManager.get_encounter(current_encounter_id)
-	if encounter and encounter.state != CombatEncounter.State.AWAITING_ORDER:
+	if event.keycode == KEY_ESCAPE:
 		close()
+		get_viewport().set_input_as_handled()
+		return
+	if encounter == null or encounter.state != CombatEncounter.State.AWAITING_ORDER:
+		return
+	if event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		_start_combat()
+		get_viewport().set_input_as_handled()
+		return
+	if event.keycode >= KEY_1 and event.keycode <= KEY_6:
+		var guards := _snapshot_actors(encounter.snapshot, "guards")
+		var index := int(event.keycode - KEY_1)
+		if index < guards.size():
+			_select_guard(int(guards[index].get("persistent_id", -1)))
+			get_viewport().set_input_as_handled()
+		return
+	var delta := Vector2i.ZERO
+	match event.keycode:
+		KEY_LEFT:
+			delta = Vector2i.LEFT
+		KEY_RIGHT:
+			delta = Vector2i.RIGHT
+		KEY_UP:
+			delta = Vector2i.UP
+		KEY_DOWN:
+			delta = Vector2i.DOWN
+	if delta == Vector2i.ZERO or _selected_guard_id < 0:
+		return
+	var current := _cell_from_variant(_placements.get(str(_selected_guard_id), {}))
+	_place_selected_guard(current + delta)
 	get_viewport().set_input_as_handled()
 
 func _select_tactic(tactic: int) -> void:
@@ -563,6 +753,58 @@ func _select_tactic(tactic: int) -> void:
 		if _tactic_picker.get_item_id(index) == tactic:
 			_tactic_picker.select(index)
 			return
+
+func _select_force_policy(force_policy: int) -> void:
+	for index in range(_force_picker.item_count):
+		if _force_picker.get_item_id(index) == force_policy:
+			_force_picker.select(index)
+			return
+
+func _on_plan_option_changed(_index: int) -> void:
+	var encounter: CombatEncounter = CombatManager.get_encounter(current_encounter_id)
+	if encounter and encounter.state == CombatEncounter.State.AWAITING_ORDER:
+		_refresh_forecast(encounter)
+
+func _refresh_forecast(encounter: CombatEncounter) -> void:
+	var forecast := CombatManager.get_risk_forecast(
+		encounter.id,
+		_tactic_picker.get_selected_id(),
+		_placements,
+		_force_picker.get_selected_id()
+	)
+	if not bool(forecast.get("available", false)):
+		_forecast_label.text = "Прогноз недоступен: проверьте расстановку."
+		return
+	_forecast_label.text = "Оценка риска\nПровал: %s · потери: %s\nПобег: %s · гражданские: %s" % [
+		_risk_name(String(forecast.get("outcome_risk", "unknown"))),
+		_risk_name(String(forecast.get("guard_risk", "unknown"))),
+		_risk_name(String(forecast.get("escape_risk", "unknown"))),
+		_risk_name(String(forecast.get("civilian_risk", "unknown"))),
+	]
+
+func _risk_name(band: String) -> String:
+	match band:
+		"low":
+			return "низкий"
+		"medium":
+			return "средний"
+		"high":
+			return "высокий"
+		"extreme":
+			return "критический"
+		_:
+			return "неизвестно"
+
+func _objective_name(objective_type: int) -> String:
+	match objective_type:
+		CombatEncounter.ObjectiveType.PROTECT:
+			return "Защитить"
+		CombatEncounter.ObjectiveType.SECURE:
+			return "Захватить улики"
+		CombatEncounter.ObjectiveType.NEUTRALIZE:
+			return "Нейтрализовать цель"
+		_:
+			return "Задержать подозреваемых"
 
 func _snapshot_actors(snapshot: Dictionary, team: String) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -606,6 +848,26 @@ func _outcome_name(outcome: CombatResult.Outcome) -> String:
 			return "ОТСТУПЛЕНИЕ"
 		_:
 			return "ПОРАЖЕНИЕ"
+
+func _objective_status_name(result: CombatResult) -> String:
+	if result.simulation_version < 2:
+		return "выполнена" if result.is_success() else "провалена"
+	match result.objective_status:
+		CombatResult.ObjectiveStatus.FULL:
+			return "выполнена полностью"
+		CombatResult.ObjectiveStatus.PARTIAL:
+			return "частичный успех"
+		_:
+			return "провалена"
+
+func _force_policy_name(force_policy: int) -> String:
+	match force_policy:
+		CombatEncounter.ForcePolicy.ARREST_FIRST:
+			return "задержание"
+		CombatEncounter.ForcePolicy.LETHAL:
+			return "смертельная сила"
+		_:
+			return "соразмерная сила"
 
 func _clear_children(container: Node) -> void:
 	for child in container.get_children():

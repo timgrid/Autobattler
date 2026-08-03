@@ -15,7 +15,8 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `SaveManager`
   - Owns save/load entry points and backward-compatible defaults.
   - Save schema changes require `docs/templates/save_packet.md`.
-  - Save schema `1.2` retains the `1.1` `layout_identity` contract and adds an optional `combat` block.
+  - Save schema `1.3` retains the `1.2` combat block and adds optional Combat v2 scenario, objective, force-policy, terrain, actor-profile, and result fields.
+  - Pending and recent simulation-v1 encounters remain supported by the frozen v1 simulator and stored action semantics. A missing v2 field defaults to proportional force, contain objective, and the legacy arena/scenario mapping.
   - `combat.encounters` stores pending encounters plus a bounded recent replay history, `combat.recent_ids` preserves its order, and `combat.next_id` prevents ID reuse.
   - A missing or malformed combat block defaults to no encounters. Loading must restore combat before squad-state reconciliation.
   - When `layout_identity` differs from the current canonical layout, graph-backed routes and in-flight squads must be rebuilt from saved world positions before UI rehydration.
@@ -23,7 +24,8 @@ This file records stable public contracts that LLM-driven changes should preserv
   - A missing or invalid training block must not leave a guard permanently in `TRAINING`.
 - `CombatManager`
   - Owns serializable encounter lifecycle, snapshot construction, pure simulation invocation, and exactly-once application of campaign consequences.
-  - Public flow methods are `begin_crime_encounter()`, `begin_investigation_encounter()`, `set_plan()`, `resolve_encounter()`, `mark_presented()`, and `request_pending_presentation()`.
+  - Public flow methods are `begin_crime_encounter()`, `begin_investigation_encounter()`, `set_plan(encounter_id, tactic, placements, force_policy := PROPORTIONAL)`, `resolve_encounter()`, `mark_presented()`, and `request_pending_presentation()`.
+  - `get_risk_forecast()` samples derived deterministic seeds against a copied snapshot and returns qualitative risk bands only. It must not expose exact percentages or mutate the authoritative encounter.
   - Query methods return encounters by ID, pending encounters, and at most five recent encounters. UI must not retain manager-owned encounter objects after rebuilding presentation.
   - A pending mandatory encounter blocks `GameManager.run_full_day()` and active time advancement.
   - `serialize_all()`, `deserialize_all()`, and `reconcile_loaded_state()` are the persistence boundary. Reconciliation removes orphan encounters and restores valid pending squads to `IN_COMBAT`.
@@ -58,7 +60,10 @@ This file records stable public contracts that LLM-driven changes should preserv
 - `UIFlowCoordinator` distinguishes time-owning blockers from passive presentation blockers. `DilemmaPopup` uses the latter so `DilemmaManager` remains the sole owner of dilemma pause/resume behaviour.
 - `CombatOverlay` is the sole runtime tactical-combat surface. It resolves encounter data by ID, exposes a 14×8 placement/replay grid, and registers as a time-owning blocker.
 - A mandatory combat overlay cannot be dismissed while its encounter remains `AWAITING_ORDER`. Replay speed and skip controls affect presentation only, never simulation or campaign results.
-- Combat placement carries guard IDs and cell coordinates only. `CombatManager.set_plan()` revalidates every cell before simulation and persists the last valid squad tactic/placement.
+- Combat placement carries guard IDs and cell coordinates only. `CombatManager.set_plan()` revalidates every cell before simulation and persists the last valid squad tactic, force policy, and placement.
+- Tactical approach and use-of-force policy are independent choices. `ARREST_FIRST`, `PROPORTIONAL`, and `LETHAL` are always selectable; legality is not an availability gate. Campaign consequences derive from actual arrests, escapes, suspect deaths, civilian harm, and evidence outcome.
+- Combat planning supports roster-to-grid drag-and-drop plus the equivalent guard selection/cell action with mouse or keyboard. Drag payloads contain only `type: "combat_guard"` and `guard_id`; manager validation remains authoritative.
+- The overlay shows qualitative failure, guard, escape, and civilian-risk bands. Replay renders stored movement, attack/miss/damage, morale, healing, surrender/restraint, objective, downed/death, and escape actions without recalculation.
 - Level-up presentation queues guard IDs only. Deferring with `Esc` restores unspent skill points and allows the guard card to reopen distribution later.
 - `game_loaded` is presentation rehydration only: map UI closes management, drawer, and modal state, clears temporary selections, and does not mutate manager-owned state.
 
@@ -95,10 +100,12 @@ This file records stable public contracts that LLM-driven changes should preserv
   - Owns crime lifecycle and responding squad ownership.
   - If a crime has `responding_squad_id`, status must reflect that (`IN_PROGRESS` until arrival or recall).
   - Arrival creates a combat encounter through `CombatManager`; `complete_combat()` is the only combat-result completion path.
+  - Full and partial objective success close the crime as `RESOLVED`; partial success grants half reward. Failed combat marks the crime `ESCAPED`, never `RESOLVED`.
 - `InvestigationManager`
   - Owns investigation phases and squad assignment.
   - Assignment must not skip the travel step; `GATHERING_CLUES` starts only after the assigned squad arrives.
   - Entering the final `OPERATION` phase creates a mandatory combat encounter. `complete_operation()` applies the operation outcome once and closes the investigation.
+  - Full and partial operation success resolve the investigation; partial success grants half reward and does not unlock full-success gang/chain effects. Failure transitions to `FAILED`.
 
 ## System Contracts
 - Systems should be deterministic given the same inputs and world state.
@@ -123,6 +130,10 @@ This file records stable public contracts that LLM-driven changes should preserv
   - Actors occupy one cell on immutable 14×8 arenas. Movement must remain in bounds, avoid blocked/occupied cells, and forbid diagonal corner cutting through walls.
   - Stable actor initiative/ID ordering and deterministic pathfinding tie-breaks are part of replay compatibility.
   - A rule change that invalidates old action semantics must increment `SIMULATION_VERSION`.
+  - Version 2 has four objective types (`CONTAIN`, `PROTECT`, `SECURE`, `NEUTRALIZE`) and three independent force policies. Objective status is always `FULL`, `PARTIAL`, or `FAILED`.
+  - Version dispatch supports simulation versions 1 and 2. Version 1 is frozen; no v2 rule may be backported into its implementation.
+  - Six handcrafted arenas (`alley`, `tavern`, `market`, `warehouse`, `courtyard`, `gang_hideout`) expose blockers, half cover, difficult terrain, objective cells, deployments, and exits. Half cover reduces ranged damage by 30%; difficult terrain increases movement cost.
+  - The four tactical approaches have stable meanings: assault raises attack and lowers defence; cordon prioritizes exits and control; ambush grants an intel-scaled opening advantage; cautious raises defence and retreats earlier.
 - `TrainingSystem`
   - Owns active eight-hour training slots, including the target skill and remaining hours.
   - `serialize_all()` and `deserialize_all(data)` are the persistence boundary for those slots; guard status alone is not enough to resume training.
@@ -140,6 +151,7 @@ This file records stable public contracts that LLM-driven changes should preserv
 - Every trait and non-empty `EquipmentData.special_ability` exposed by shipped presets must have a runtime effect and deterministic smoke coverage.
 - `pious` doubles the morale gained from the existing high-standing Church blessing: +10 total instead of the standard +5.
 - `EquipmentPresets.crossbow()` uses the existing `crossbow` ability id, so combat and skill resolution award `archery` XP.
+- Main weapons persist a stable `combat_profile_id`: `club`, `sword`, `spear`, or `crossbow`; missing legacy values migrate once during equipment deserialization. Combat snapshot construction must not infer weapon roles from live numeric-stat signatures.
 - Guard traits, hidden traits, equipment, fatigue, morale, squad schedule, and graph-travel fields remain backward-compatible during deserialization when older saves omit them.
 
 ## State-Machine Contracts

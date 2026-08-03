@@ -181,7 +181,11 @@ func _check_patrol_crime_intercept() -> void:
 		SquadManager.advance_travel_hour()
 		hop_budget -= 1
 
-	_assert_condition(crime.status == CrimeEvent.CrimeStatus.RESOLVED, "Intercepted patrol crime should resolve on arrival.")
+	_assert_condition(
+		crime.status in [CrimeEvent.CrimeStatus.RESOLVED, CrimeEvent.CrimeStatus.ESCAPED],
+		"Intercepted patrol crime should reach a terminal combat outcome on arrival."
+	)
+	_assert_condition(crime.responding_squad_id == -1, "Patrol combat should release the responding squad id.")
 	_assert_condition(squad.current_status == SquadData.SquadStatus.ON_DUTY, "Patrol intercept squad should return to ON_DUTY.")
 	_assert_condition(squad.assignment_type == SquadData.AssignmentType.PATROL, "Patrol intercept squad should resume patrol assignment.")
 	_assert_condition(not squad.resume_patrol_after_response, "Patrol intercept resume flag should clear after returning to patrol.")
