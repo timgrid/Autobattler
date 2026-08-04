@@ -111,6 +111,12 @@ Invoke-Godot -SuiteName "combat-simulation" -Arguments @("--headless", "--path",
 Write-Host "==> Combat lifecycle and save suite"
 Invoke-Godot -SuiteName "combat-lifecycle" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/combat_lifecycle_test.tscn")
 
+Write-Host "==> Combat v1/v2 compatibility suite"
+Invoke-Godot -SuiteName "combat-compatibility" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/combat_compatibility_test.tscn")
+
+Write-Host "==> Combat deterministic balance suite"
+Invoke-Godot -SuiteName "combat-balance" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/combat_balance_test.tscn")
+
 Write-Host "==> Personnel systems suite"
 Invoke-Godot -SuiteName "personnel-systems" -Arguments @("--headless", "--path", $projectRoot, "--scene", "res://tests/smoke/personnel_systems_test.tscn")
 

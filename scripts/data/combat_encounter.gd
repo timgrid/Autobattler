@@ -6,15 +6,20 @@ enum SourceType { CRIME, INVESTIGATION }
 enum State { AWAITING_ORDER, SIMULATED, APPLIED, PRESENTED }
 enum Tactic { ASSAULT, CORDON, AMBUSH, CAUTIOUS }
 enum IntelLevel { LOW, MEDIUM, HIGH }
+enum ForcePolicy { ARREST_FIRST, PROPORTIONAL, LETHAL }
+enum ObjectiveType { CONTAIN, PROTECT, SECURE, NEUTRALIZE }
 
 @export var id: int = -1
 @export var source_type: SourceType = SourceType.CRIME
 @export var source_id: int = -1
 @export var squad_id: int = -1
+@export var scenario_id: StringName = &"theft_arrest"
 @export var arena_id: StringName = &"alley"
 @export var seed: int = 0
 @export var state: State = State.AWAITING_ORDER
 @export var tactic: Tactic = Tactic.CORDON
+@export var force_policy: ForcePolicy = ForcePolicy.PROPORTIONAL
+@export var objective_type: ObjectiveType = ObjectiveType.CONTAIN
 @export var intel_level: IntelLevel = IntelLevel.LOW
 @export var mandatory: bool = false
 @export var resume_patrol: bool = false
@@ -37,10 +42,13 @@ func to_dict() -> Dictionary:
 		"source_type": source_type,
 		"source_id": source_id,
 		"squad_id": squad_id,
+		"scenario_id": String(scenario_id),
 		"arena_id": String(arena_id),
 		"seed": seed,
 		"state": state,
 		"tactic": tactic,
+		"force_policy": force_policy,
+		"objective_type": objective_type,
 		"intel_level": intel_level,
 		"mandatory": mandatory,
 		"resume_patrol": resume_patrol,
@@ -63,6 +71,7 @@ static func from_dict(data: Dictionary) -> CombatEncounter:
 	) as SourceType
 	encounter.source_id = int(data.get("source_id", -1))
 	encounter.squad_id = int(data.get("squad_id", -1))
+	encounter.scenario_id = StringName(data.get("scenario_id", "theft_arrest"))
 	encounter.arena_id = StringName(data.get("arena_id", "alley"))
 	encounter.seed = int(data.get("seed", 0))
 	encounter.state = clampi(
@@ -75,6 +84,16 @@ static func from_dict(data: Dictionary) -> CombatEncounter:
 		Tactic.ASSAULT,
 		Tactic.CAUTIOUS
 	) as Tactic
+	encounter.force_policy = clampi(
+		int(data.get("force_policy", ForcePolicy.PROPORTIONAL)),
+		ForcePolicy.ARREST_FIRST,
+		ForcePolicy.LETHAL
+	) as ForcePolicy
+	encounter.objective_type = clampi(
+		int(data.get("objective_type", ObjectiveType.CONTAIN)),
+		ObjectiveType.CONTAIN,
+		ObjectiveType.NEUTRALIZE
+	) as ObjectiveType
 	encounter.intel_level = clampi(
 		int(data.get("intel_level", IntelLevel.LOW)),
 		IntelLevel.LOW,

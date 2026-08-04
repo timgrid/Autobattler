@@ -41,7 +41,12 @@ func complete_combat(crime_id: int, result: CombatResult) -> void:
 	var crime: CrimeEvent = _crimes.get(crime_id)
 	if crime == null or crime.status != CrimeEvent.CrimeStatus.IN_PROGRESS:
 		return
-	resolve_crime(crime_id, result)
+	if result != null and result.is_success():
+		resolve_crime(crime_id, result)
+		return
+	crime.status = CrimeEvent.CrimeStatus.ESCAPED
+	crime.responding_squad_id = -1
+	EventBus.crime_resolved.emit(crime, result)
 
 func detect_crime(crime_id: int, squad_id: int) -> void:
 	var crime: CrimeEvent = _crimes.get(crime_id)
@@ -52,7 +57,7 @@ func detect_crime(crime_id: int, squad_id: int) -> void:
 
 func assign_squad(crime_id: int, squad_id: int) -> bool:
 	var crime: CrimeEvent = _crimes.get(crime_id)
-	if crime == null or crime.status == CrimeEvent.CrimeStatus.RESOLVED:
+	if crime == null or crime.status not in [CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED]:
 		return false
 	if crime.responding_squad_id >= 0:
 		return false
@@ -76,7 +81,7 @@ func assign_squad(crime_id: int, squad_id: int) -> bool:
 
 func assign_patrol_intercept(crime_id: int, squad_id: int) -> bool:
 	var crime: CrimeEvent = _crimes.get(crime_id)
-	if crime == null or crime.status == CrimeEvent.CrimeStatus.RESOLVED:
+	if crime == null or crime.status not in [CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED]:
 		return false
 	if crime.responding_squad_id >= 0:
 		return false
@@ -139,13 +144,14 @@ func _age_crimes() -> void:
 				EventBus.crime_went_cold.emit(crime)
 
 func get_day_stats() -> Dictionary:
-	var stats := {"occurred": 0, "resolved": 0, "cold": 0, "active": 0}
+	var stats := {"occurred": 0, "resolved": 0, "cold": 0, "escaped": 0, "active": 0}
 	for crime: CrimeEvent in _crimes.values():
 		if crime.day_occurred == TimeManager.current_day:
 			stats["occurred"] += 1
 		match crime.status:
 			CrimeEvent.CrimeStatus.RESOLVED: stats["resolved"] += 1
 			CrimeEvent.CrimeStatus.COLD_CASE: stats["cold"] += 1
+			CrimeEvent.CrimeStatus.ESCAPED: stats["escaped"] += 1
 			CrimeEvent.CrimeStatus.ACTIVE, CrimeEvent.CrimeStatus.DETECTED, CrimeEvent.CrimeStatus.IN_PROGRESS: stats["active"] += 1
 	return stats
 

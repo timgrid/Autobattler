@@ -11,6 +11,7 @@ static func club() -> EquipmentData:
 	item.cost = 5
 	item.attack_bonus = 2
 	item.is_lethal = false
+	item.combat_profile_id = &"club"
 	return item
 
 static func short_sword() -> EquipmentData:
@@ -21,6 +22,7 @@ static func short_sword() -> EquipmentData:
 	item.cost = 20
 	item.attack_bonus = 5
 	item.is_lethal = true
+	item.combat_profile_id = &"sword"
 	return item
 
 static func long_sword() -> EquipmentData:
@@ -31,6 +33,7 @@ static func long_sword() -> EquipmentData:
 	item.cost = 50
 	item.attack_bonus = 8
 	item.is_lethal = true
+	item.combat_profile_id = &"sword"
 	return item
 
 static func spear() -> EquipmentData:
@@ -42,6 +45,7 @@ static func spear() -> EquipmentData:
 	item.attack_bonus = 4
 	item.is_lethal = true
 	item.speed_modifier = 0.9
+	item.combat_profile_id = &"spear"
 	return item
 
 static func crossbow() -> EquipmentData:
@@ -55,6 +59,7 @@ static func crossbow() -> EquipmentData:
 	item.is_lethal = true
 	item.speed_modifier = 0.85
 	item.special_ability = "crossbow"
+	item.combat_profile_id = &"crossbow"
 	return item
 
 # --- Armor presets ---
@@ -143,6 +148,7 @@ static func guard_sword() -> EquipmentData:
 	item.attack_bonus = 12
 	item.is_lethal = true
 	item.special_ability = "morale_boost"
+	item.combat_profile_id = &"sword"
 	return item
 
 static func heavy_armor() -> EquipmentData:

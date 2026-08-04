@@ -58,9 +58,10 @@ func _apply_wage_penalty() -> void:
 
 func _on_crime_resolved(crime: CrimeEvent, result: CombatResult) -> void:
 	if result.is_success():
-		add_gold(crime.reward_gold, "crime reward")
+		var reward := roundi(float(crime.reward_gold) * result.get_reward_multiplier())
+		add_gold(reward, "crime reward")
 		if result.gold_looted > 0:
-			add_gold(result.gold_looted, "loot")
+			add_gold(roundi(float(result.gold_looted) * result.get_reward_multiplier()), "loot")
 
 func get_daily_balance() -> int:
 	return last_day_income - last_day_expenses

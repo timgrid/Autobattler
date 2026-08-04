@@ -24,10 +24,12 @@ Use this list after every non-trivial LLM patch.
 - Crime generation still creates active crimes for a new game.
 - Investigation assignment starts with squad travel instead of immediate on-site work.
 - Manual crime response starts with squad travel instead of immediate combat resolution.
-- Theft and brawl encounters auto-resolve only after arrival; robbery and final investigation operation encounters stop in `AWAITING_ORDER`.
-- The same combat snapshot and seed produce byte-equivalent serialized results and action frames.
-- Combat movement remains inside the 14×8 arena, avoids blocked/occupied cells, and never cuts diagonally through a blocked corner.
-- Every shipped alley, tavern, and market arena provides valid guard deployment, enemy deployment, and escape cells.
+- Theft and brawl encounters auto-resolve only after arrival; robbery, kidnapping, smuggling, dangerous raids, and final investigation operations stop in `AWAITING_ORDER`.
+- The same supported v1 or v2 combat snapshot and seed produce byte-equivalent serialized results and action frames.
+- Combat movement remains inside the 14×8 arena, avoids blocked/occupied cells, never cuts diagonally through a blocked corner, pays extra difficult-terrain cost, and applies 30% ranged-damage reduction in half cover.
+- Every shipped alley, tavern, market, warehouse, courtyard, and gang-hideout arena provides valid deployment, exits, objective cells, and non-overlapping terrain semantics.
+- Contain, protect, secure, and neutralize scenarios always produce explicit full/partial/failed objective status and no orphan objective actor IDs.
+- Arrest-first produces no suspect deaths from guard attacks; proportional reserves lethal force for dangerous targets; lethal policy remains selectable and records actual deaths.
 - Resolving combat leaves no orphan responding squad ID and returns a patrol interception to `ON_DUTY`/`PATROL`.
 - Default patrol plans still use arterial trunk movement and include hotspot coverage.
 - Dangerous districts still produce patrol plans at least as deep as safe civic districts.
@@ -40,9 +42,9 @@ Use this list after every non-trivial LLM patch.
 - After load, CityMap only rebuilds visuals: district, faction, building, route, crime, and investigation counts must not change after two frames.
 - New serialized fields have safe defaults when absent.
 - Squad travel fields (`current_node_id`, travel path/progress, target ids) restore safely when absent.
-- Save/load with a mandatory pending encounter restores its snapshot, seed, tactic, placements, source ownership, and squad `IN_COMBAT` state.
+- Save/load with a mandatory pending encounter restores its snapshot, seed, tactic, force policy, objective/scenario, placements, source ownership, and squad `IN_COMBAT` state.
 - Resolving and reloading an applied encounter cannot repeat XP, rewards, injuries, deaths, equipment wear, reputation changes, or source completion.
-- Legacy saves without `combat` load with an empty encounter list and no squad stuck in `IN_COMBAT`.
+- Legacy saves without `combat` load with an empty encounter list and no squad stuck in `IN_COMBAT`; valid pending and recent simulation-v1 encounters load and replay through the frozen v1 path.
 
 ## UI and Signals
 - Signals still point to valid methods.
@@ -52,7 +54,8 @@ Use this list after every non-trivial LLM patch.
 - Guard assignment safety: moving a commander out of an idle squad clears only that squad's commander ID; failed transfers never remove the source membership; no guard can be dropped directly onto a route.
 - Squad order drag: a deployable idle squad can be dropped onto an unassigned crime, investigation, or patrol route; unavailable squads cannot start the drag, stale targets reject with feedback, and cancellation restores the previous map drawer.
 - Popups and overlays can still find their target nodes.
-- Combat overlay: low/medium/high intel reveals only the contracted enemy detail; deployment accepts valid guard cells, supports tactic selection, and rejects collisions or blocked cells.
+- Combat overlay: low/medium/high intel reveals only the contracted enemy detail; objective and terrain semantics remain readable; deployment accepts valid guard cells via drag, click, or keyboard; approach and force policy are independent; collisions and blocked cells are rejected.
+- Combat forecast: valid plans show qualitative failure/guard/escape/civilian bands only, repeated requests are deterministic/cached, and neither forecast nor presentation mutates the encounter snapshot.
 - Mandatory combat owns pause state and cannot close unresolved. Replay x1/x2/x4, restart, and skip alter presentation only; the displayed result and campaign state stay unchanged.
 - Reopening one of the five recent combats replays its stored action log without recalculating or reapplying the encounter.
 - Map markers and route visuals still build after boot.

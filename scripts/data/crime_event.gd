@@ -4,7 +4,7 @@ extends Resource
 
 enum Severity { MINOR, MODERATE, SEVERE }
 enum CrimeType { THEFT, BRAWL, ROBBERY, MURDER, KIDNAPPING, SMUGGLING, CONSPIRACY }
-enum CrimeStatus { ACTIVE, DETECTED, IN_PROGRESS, RESOLVED, COLD_CASE }
+enum CrimeStatus { ACTIVE, DETECTED, IN_PROGRESS, RESOLVED, COLD_CASE, ESCAPED }
 
 @export var id: int = -1
 @export var crime_type: CrimeType = CrimeType.THEFT

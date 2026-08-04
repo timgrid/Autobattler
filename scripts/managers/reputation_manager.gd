@@ -39,7 +39,11 @@ func get_budget_modifier() -> float:
 
 func _on_crime_resolved(crime: CrimeEvent, result: CombatResult) -> void:
 	if result.is_success():
-		var rep_gain: float = crime.reward_reputation * BuildingManager.get_court_reputation_mult()
+		var rep_gain: float = (
+			crime.reward_reputation
+			* result.get_reward_multiplier()
+			* BuildingManager.get_court_reputation_mult()
+		)
 		change_reputation(rep_gain)
 	else:
 		change_reputation(-crime.reward_reputation * 0.5)

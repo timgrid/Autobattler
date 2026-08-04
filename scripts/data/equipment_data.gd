@@ -16,6 +16,7 @@ enum Quality { COMMON, GOOD, EXCELLENT, MASTERWORK }
 @export var perception_bonus: int = 0
 @export var speed_modifier: float = 1.0
 @export var is_lethal: bool = true
+@export var combat_profile_id: StringName = &""
 
 # Durability
 @export var max_durability: int = 100
@@ -49,7 +50,8 @@ func to_dict() -> Dictionary:
 		"item_name": item_name, "slot": slot, "quality": quality, "cost": cost,
 		"attack_bonus": attack_bonus, "defense_bonus": defense_bonus,
 		"perception_bonus": perception_bonus, "speed_modifier": speed_modifier,
-		"is_lethal": is_lethal, "max_durability": max_durability,
+		"is_lethal": is_lethal, "combat_profile_id": String(combat_profile_id),
+		"max_durability": max_durability,
 		"durability": durability, "special_ability": special_ability,
 	}
 
@@ -64,7 +66,19 @@ static func from_dict(d: Dictionary) -> EquipmentData:
 	item.perception_bonus = d.get("perception_bonus", 0)
 	item.speed_modifier = d.get("speed_modifier", 1.0)
 	item.is_lethal = d.get("is_lethal", true)
+	item.special_ability = d.get("special_ability", "")
+	item.combat_profile_id = StringName(d.get("combat_profile_id", ""))
+	if item.slot == Slot.MAIN_WEAPON and item.combat_profile_id.is_empty():
+		item.combat_profile_id = _infer_legacy_combat_profile(item)
 	item.max_durability = d.get("max_durability", 100)
 	item.durability = d.get("durability", 100)
-	item.special_ability = d.get("special_ability", "")
 	return item
+
+static func _infer_legacy_combat_profile(item: EquipmentData) -> StringName:
+	if item.special_ability == "crossbow":
+		return &"crossbow"
+	if not item.is_lethal:
+		return &"club"
+	if item.attack_bonus == 4 and is_equal_approx(item.speed_modifier, 0.9):
+		return &"spear"
+	return &"sword"

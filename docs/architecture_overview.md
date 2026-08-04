@@ -67,13 +67,15 @@ Keep managers authoritative. Systems should not become hidden state stores.
 
 ## Tactical Combat Flow
 - Crime response and final investigation operations enter combat only after the squad reaches the target through the road graph.
-- `CombatManager` snapshots the participating guards, equipment effects, opponent profile, arena, intel, tactic, and deployment. Managers remain authoritative before and after this boundary.
-- `CombatSimulation` is a pure seeded 14×8 tick simulation. It reads only the snapshot and emits a versioned result plus compact action frames; it never accesses campaign managers or UI.
-- Theft and brawl incidents auto-resolve. Robberies and final investigation operations stop the day loop in `AWAITING_ORDER` until the player confirms a valid deployment and tactic.
-- `CombatOverlay` renders deployment, partial intel, and replay from encounter IDs. Replay speed/restart/skip are presentation state and cannot alter the already calculated result.
-- `CombatManager` applies injuries, rare lethal outcomes, fatigue, equipment wear, XP, source completion, and squad return exactly once, then retains at most five encounters for replay.
+- `CombatScenarioData` maps campaign incidents to one of four objectives and six handcrafted 14×8 arenas. Arena data owns blockers, half cover, difficult terrain, objective cells, deployment zones, and exits; it does not own campaign state.
+- `CombatManager` snapshots the participating guards, stable weapon/role profiles, traits, opponent roles, scenario, arena, intel, tactical approach, force policy, and deployment. Managers remain authoritative before and after this boundary.
+- `CombatSimulation` dispatches by snapshot version. The frozen v1 path preserves old pending fights and replays; v2 is a pure seeded tick simulation with contain, protect, secure, and neutralize objectives plus surrender/restraint, civilian, evidence, and dangerous-target outcomes.
+- Theft and brawl incidents auto-resolve. Robbery, kidnapping, smuggling, dangerous raids, and final investigation operations stop the day loop in `AWAITING_ORDER` until the player confirms deployment, approach, and use-of-force policy.
+- `CombatOverlay` renders objective/intel, qualitative deterministic risk bands, drag or keyboard deployment, and stored replay from encounter IDs. Replay speed/restart/skip are presentation state and cannot alter the calculated result.
+- `CombatManager` applies injuries, rare lethal guard outcomes, fatigue, equipment wear, XP, source completion, public consequences, and squad return exactly once, then retains at most five encounters for replay. Full, partial, and failed objectives drive source status and reward multiplier.
 
 ## Debug and Tuning
+- `scenes/tools/combat_balance_cli.tscn` runs deterministic balance batches without campaign managers. Pass `--combat-balance-samples=1000` after Godot's `--` separator for the manual per-scenario release report; the mandatory smoke gate uses a smaller deterministic batch.
 - `CityMap` exposes a runtime navigation overlay toggle on `F3`.
 - `city_layout_preview.gd` renders the same access metadata in the editor tool.
 - Periphery and gate/wall landmarks should remain aligned with arterial approaches; they are visual morphology first, but they must still resolve to valid road access nodes.
@@ -85,7 +87,7 @@ Keep managers authoritative. Systems should not become hidden state stores.
   - `E`, `B`, `T`, `X`, and `M` for end, bend, T-junction, crossroad, and multiway graph semantics
 
 ## Persistence
-`SaveManager` serializes the main manager state and active system state into JSON under `user://saves/`. Save schema 1.2 retains the canonical layout identity introduced in 1.1 and adds the optional `combat` block. Pending combat snapshots, plans, state, and a bounded recent replay history round-trip; loading restores combat before squad reconciliation so a valid pending squad returns to `IN_COMBAT`. Missing combat data defaults to an empty manager, and already applied encounters remain replay-only.
+`SaveManager` serializes the main manager state and active system state into JSON under `user://saves/`. Save schema 1.3 retains the canonical layout identity and combat block, adding optional v2 scenario/objective/force-policy/terrain/profile/result fields. Pending v1 and v2 snapshots, plans, state, and bounded replay history round-trip; loading restores combat before squad reconciliation so a valid pending squad returns to `IN_COMBAT`. Missing v2 fields use compatibility defaults, missing combat defaults to an empty manager, and already applied encounters remain replay-only.
 
 If a legacy or mismatched layout identity is loaded, routes and in-flight squad travel are rebuilt from saved world positions on the current graph before presentation rehydrates. `TrainingSystem` persists active sessions as `training.slots`; a guard's `TRAINING` status alone cannot resume a session because the skill and remaining hours are separate state. Missing or invalid training data normalizes that status to `HEALTHY`. Smoke suites pass an explicit test-only save root under `.test-runs/`; production saves never use that path. Save changes should preserve compatibility for missing keys and default values.
 
@@ -94,7 +96,7 @@ Personnel data is part of that persistence boundary: traits, hidden traits, equi
 Narrative state is split deliberately: factions, gangs, global events, and story-chain progress serialize with the campaign, while the currently displayed dilemma and its FIFO queue are transient UI state. A load or new campaign dismisses the popup and leaves the simulation in paused planning.
 
 ## Testing Boundary
-Smoke tests should assert invariants at the manager/autoload boundary: game boot, default districts, generated guards, patrol routes, crimes, combat lifecycle, and save/load roundtrips. Pure combat tests additionally compare serialized results for identical snapshot/seed inputs and replay every action frame against arena bounds, collision, and state invariants.
+Smoke tests should assert invariants at the manager/autoload boundary: game boot, default districts, generated guards, patrol routes, crimes, combat lifecycle, and save/load roundtrips. Pure combat tests additionally compare serialized v1/v2 results for identical snapshot/seed inputs, validate all arena semantics and objectives, replay every action frame against arena bounds/collision invariants, and run deterministic multi-seed balance batches.
 
 ## Decision Memory
 Use `docs/adr/` for architectural decisions that explain why the system is shaped this way. Overview docs describe the structure; ADRs explain the intent and tradeoffs behind major choices.
