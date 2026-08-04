@@ -22,6 +22,7 @@ func _run() -> void:
 		_finish_test("MapFirstSelectionTest")
 		return
 	_assert_map_layer_controls(hud, city_map)
+	await _assert_guard_dock_equipment_access(game_world, hud, guards[0])
 
 	await _assert_empty_squad_assignment(hud, guards[0])
 	var squad := SquadManager.create_squad("Selection Squad")
@@ -166,6 +167,46 @@ func _assert_recruitment_dock(game_world: Node, hud: Node) -> void:
 		await get_tree().process_frame
 		_assert_condition(GuardManager.get_guard_count() == guard_count_before + 1, "Hiring from the dock should add the selected recruit to the garrison.")
 	hud.call("_close_modal")
+
+func _assert_guard_dock_equipment_access(game_world: Node, hud: Node, guard: GuardData) -> void:
+	hud.call("_set_dock_mode", &"guards")
+	await _wait_for_frames(2)
+	var cards: HBoxContainer = hud.get("dock_cards")
+	var card := cards.get_node_or_null("GuardCard_%d" % guard.id) as Button
+	_assert_condition(card != null, "Guard dock should expose the selected guard card.")
+	if card == null:
+		return
+	card.pressed.emit()
+	await _wait_for_frames(2)
+	_assert_condition(
+		hud.get("selected_kind") == &"guard" and int(hud.get("selected_id")) == guard.id,
+		"Clicking a guard portrait card should open its ID-based context."
+	)
+	var drawer_content: VBoxContainer = hud.get("drawer_content")
+	_assert_condition(
+		drawer_content.find_child("EquipmentSlot_weapon", true, false) != null,
+		"Guard portrait context should retain the equipment-slot path."
+	)
+
+	card = cards.get_node_or_null("GuardCard_%d" % guard.id) as Button
+	var equipment_button := card.find_child("EquipmentQuickAction", true, false) as Button if card else null
+	_assert_condition(equipment_button != null, "Every guard portrait card should expose an explicit equipment quick action.")
+	if equipment_button == null:
+		return
+	equipment_button.pressed.emit()
+	await _wait_for_frames(2)
+	var management: CanvasLayer = game_world.get_node("ManagementPanel") as CanvasLayer
+	_assert_condition(management.visible, "Guard dock equipment action should open ManagementScreen.")
+	_assert_condition(
+		management.get("current_category") == 1 and management.get("current_subtab") == 1,
+		"Guard dock equipment action should open the equipment subsection."
+	)
+	_assert_condition(
+		(management.get("detail_panel") as Control).visible,
+		"Guard dock equipment action should open the selected guard's equipment detail."
+	)
+	management.call("close")
+	await get_tree().process_frame
 
 func _assert_guard_assignment_drag(hud: Node, guard: GuardData, source_squad: SquadData) -> void:
 	var target_squad := SquadManager.create_squad("Drag Target")
